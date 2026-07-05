@@ -1,4 +1,4 @@
-package com.example.xaesthetic.ui.theme
+package com.xaesthetic.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

@@ -5,13 +5,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.xaesthetic"
+    namespace = "com.xaesthetic.app"
     compileSdk {
         version = release(36)
     }
 
     defaultConfig {
-        applicationId = "com.example.xaesthetic"
+        applicationId = "com.xaesthetic.app"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -44,7 +44,12 @@ android {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)

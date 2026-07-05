@@ -57,4 +57,83 @@ class CameraViewModelTest {
 
         assertNull(viewModel.uiState.value.error)
     }
+
+    @Test
+    fun settingsPanelToggled_flipsExpandedState() {
+        val viewModel = CameraViewModel()
+
+        assertTrue(viewModel.uiState.value.isSettingsPanelExpanded)
+
+        viewModel.onEvent(CameraUiEvent.SettingsPanelToggled)
+        assertFalse(viewModel.uiState.value.isSettingsPanelExpanded)
+
+        viewModel.onEvent(CameraUiEvent.SettingsPanelToggled)
+        assertTrue(viewModel.uiState.value.isSettingsPanelExpanded)
+    }
+
+    @Test
+    fun advancedSettingsOpenedAndClosed_updatesVisibility() {
+        val viewModel = CameraViewModel()
+
+        viewModel.onEvent(CameraUiEvent.AdvancedSettingsOpened)
+        assertTrue(viewModel.uiState.value.isAdvancedSettingsVisible)
+
+        viewModel.onEvent(CameraUiEvent.AdvancedSettingsClosed)
+        assertFalse(viewModel.uiState.value.isAdvancedSettingsVisible)
+    }
+
+    @Test
+    fun compositionPickerOpenedAndClosed_updatesVisibility() {
+        val viewModel = CameraViewModel()
+
+        viewModel.onEvent(CameraUiEvent.CompositionPickerOpened)
+        assertTrue(viewModel.uiState.value.isCompositionPickerVisible)
+
+        viewModel.onEvent(CameraUiEvent.CompositionPickerClosed)
+        assertFalse(viewModel.uiState.value.isCompositionPickerVisible)
+    }
+
+    @Test
+    fun aspectRatioSelected_updatesState() {
+        val viewModel = CameraViewModel()
+
+        viewModel.onEvent(CameraUiEvent.AspectRatioSelected(AspectRatio.OneOne))
+
+        assertEquals(AspectRatio.OneOne, viewModel.uiState.value.aspectRatio)
+    }
+
+    @Test
+    fun zoomSelected_updatesState() {
+        val viewModel = CameraViewModel()
+
+        viewModel.onEvent(CameraUiEvent.ZoomSelected(ZoomLevel.Two))
+
+        assertEquals(ZoomLevel.Two, viewModel.uiState.value.zoomLevel)
+    }
+
+    @Test
+    fun compositionSelected_updatesGuideAndClosesPicker() {
+        val viewModel = CameraViewModel()
+
+        viewModel.onEvent(CameraUiEvent.CompositionPickerOpened)
+        viewModel.onEvent(CameraUiEvent.CompositionSelected(CompositionGuide.GoldenRatio))
+
+        val state = viewModel.uiState.value
+        assertEquals(CompositionGuide.GoldenRatio, state.compositionGuide)
+        assertFalse(state.isCompositionPickerVisible)
+    }
+
+    @Test
+    fun guideToggles_updateGuideState() {
+        val viewModel = CameraViewModel()
+
+        viewModel.onEvent(CameraUiEvent.HorizonGuideToggled(false))
+        viewModel.onEvent(CameraUiEvent.CompositionGuideToggled(false))
+        viewModel.onEvent(CameraUiEvent.AiCoachToggled(false))
+
+        val toggles = viewModel.uiState.value.guideToggles
+        assertFalse(toggles.showHorizon)
+        assertFalse(toggles.showCompositionGuide)
+        assertFalse(toggles.showAiCoach)
+    }
 }

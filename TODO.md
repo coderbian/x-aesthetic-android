@@ -7,6 +7,7 @@ Legend:
 - `[ ]` not started
 - `[~]` partially done / in progress
 - `[x]` done
+- `[-]` not applicable or skipped
 
 Design references are expected under:
 
@@ -134,50 +135,50 @@ Primary references:
 
 Tasks:
 
-- [ ] Build camera screen layout shell around the existing CameraX preview.
-- [ ] Add top controls:
-  - [ ] close/back button
-  - [ ] flash button placeholder
-  - [ ] settings dropdown button
-- [ ] Add bottom controls:
-  - [ ] gallery shortcut placeholder
-  - [ ] capture button
-  - [ ] camera switch placeholder
-  - [ ] mode selector: amateur/pro placeholder
-  - [ ] zoom selector placeholder: `0.5`, `1x`, `2`, `5`
-- [ ] Add viewfinder overlays:
-  - [ ] 3x3 grid
-  - [ ] horizon guide placeholder
-  - [ ] selected composition guide placeholder
-- [ ] Add camera settings panel:
-  - [ ] aspect ratio selector: `3:4`, `1:1`, `Full`
-  - [ ] composition row
-  - [ ] guide toggles: horizon, composition guide, AI coach
-  - [ ] advanced settings row
-- [ ] Add advanced settings popup:
-  - [ ] timer row
-  - [ ] HDR row
-  - [ ] theme row
-  - [ ] flash row
-  - [ ] resolution row
-  - [ ] location row
-- [ ] Add composition selection popup:
-  - [ ] Rule of Thirds
-  - [ ] Golden Ratio
-  - [ ] Golden Triangle
-  - [ ] L Shape
-  - [ ] Diagonal
-  - [ ] Centered
-  - [ ] Leading Lines
-- [ ] Keep all advanced actions as UI-only placeholders until camera behavior is explicitly requested.
+- [x] Build camera screen layout shell around the existing CameraX preview.
+- [x] Add top controls:
+  - [x] close/back button
+  - [x] flash button placeholder
+  - [x] settings dropdown button
+- [x] Add bottom controls:
+  - [x] gallery shortcut placeholder
+  - [x] capture button
+  - [x] camera switch placeholder
+  - [x] mode selector: amateur/pro placeholder
+  - [x] zoom selector placeholder: `0.5`, `1x`, `2`, `5`
+- [x] Add viewfinder overlays:
+  - [x] 3x3 grid
+  - [x] horizon guide placeholder
+  - [x] selected composition guide placeholder
+- [x] Add camera settings panel:
+  - [x] aspect ratio selector: `3:4`, `1:1`, `Full`
+  - [x] composition row
+  - [x] guide toggles: horizon, composition guide, AI coach
+  - [x] advanced settings row
+- [x] Add advanced settings popup:
+  - [x] timer row
+  - [x] HDR row
+  - [x] theme row
+  - [x] flash row
+  - [x] resolution row
+  - [x] location row
+- [x] Add composition selection popup:
+  - [x] Rule of Thirds
+  - [x] Golden Ratio
+  - [x] Golden Triangle
+  - [x] L Shape
+  - [x] Diagonal
+  - [x] Centered
+  - [x] Leading Lines
+- [x] Keep all advanced actions as UI-only placeholders until camera behavior is explicitly requested.
 
 Acceptance checks:
 
-- [ ] Camera preview still works behind overlays.
-- [ ] Settings panels open/close smoothly.
-- [ ] Capture flow still works.
-- [ ] UI resembles the provided camera screenshots at layout level.
-- [ ] `./gradlew assembleDebug` passes.
+- [x] Camera preview still works behind overlays.
+- [x] Settings panels open/close smoothly.
+- [x] Capture flow still works.
+- [x] UI resembles the provided camera screenshots at layout level.
+- [x] `./gradlew assembleDebug` passes.
 
 ---
 

@@ -5,17 +5,19 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -31,6 +33,16 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.xaesthetic.app.presentation.camera.components.CameraAdvancedSettingsSheet
+import com.xaesthetic.app.presentation.camera.components.CameraBottomControls
+import com.xaesthetic.app.presentation.camera.components.CameraCompositionPicker
+import com.xaesthetic.app.presentation.camera.components.CameraModalScrim
+import com.xaesthetic.app.presentation.camera.components.CameraSettingsPanel
+import com.xaesthetic.app.presentation.camera.components.CameraTopBar
+import com.xaesthetic.app.presentation.camera.components.CameraViewfinderOverlay
+import com.xaesthetic.app.presentation.design.XAestheticSpacing
+import com.xaesthetic.app.presentation.design.XAestheticTextStyle
+import com.xaesthetic.app.presentation.design.cameraColors
 import com.xaesthetic.app.service.camera.CameraCaptureController
 
 @Composable
@@ -94,68 +106,97 @@ fun CameraScreen(
         return
     }
 
-    Column(
+    val colors = cameraColors
+
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .background(colors.background),
     ) {
-        Text(
-            text = "Camera",
-            style = MaterialTheme.typography.headlineMedium,
+        AndroidView(
+            factory = { previewView },
+            modifier = Modifier.fillMaxSize(),
         )
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-        ) {
-            AndroidView(
-                factory = { previewView },
-                modifier = Modifier.fillMaxSize(),
+        CameraViewfinderOverlay(
+            guideToggles = uiState.guideToggles,
+            compositionGuide = uiState.compositionGuide,
+        )
+
+        Column(modifier = Modifier.fillMaxSize()) {
+            CameraTopBar(
+                isSettingsPanelExpanded = uiState.isSettingsPanelExpanded,
+                onEvent = viewModel::onEvent,
             )
 
-            if (uiState.isCapturing) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center),
+            AnimatedVisibility(
+                visible = uiState.isSettingsPanelExpanded,
+                enter = fadeIn() + slideInVertically { -it / 3 },
+                exit = fadeOut() + slideOutVertically { -it / 3 },
+            ) {
+                CameraSettingsPanel(
+                    state = uiState,
+                    onEvent = viewModel::onEvent,
+                )
+            }
+
+            Box(modifier = Modifier.weight(1f))
+
+            uiState.error?.let { error ->
+                Text(
+                    text = error.message(),
+                    color = colors.danger,
+                    style = XAestheticTextStyle.caption,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = XAestheticSpacing.spaceMd),
+                )
+            }
+
+            CameraBottomControls(
+                state = uiState,
+                onEvent = viewModel::onEvent,
+                captureEnabled = uiState.isCameraReady && !uiState.isCapturing,
+                onCapture = {
+                    viewModel.clearError()
+                    viewModel.onCaptureStarted()
+                    cameraController.capturePhoto(
+                        onPhotoCaptured = { path ->
+                            viewModel.onCaptureSucceeded()
+                            onPhotoCaptured(path)
+                        },
+                        onError = { message ->
+                            viewModel.onCaptureFailed(message)
+                        },
+                    )
+                },
+            )
+        }
+
+        if (uiState.isCapturing) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.background.copy(alpha = 0.35f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator(color = colors.primary)
+            }
+        }
+
+        if (uiState.isAdvancedSettingsVisible) {
+            CameraModalScrim(onDismiss = { viewModel.onEvent(CameraUiEvent.AdvancedSettingsClosed) }) {
+                CameraAdvancedSettingsSheet(
+                    state = uiState,
+                    onEvent = viewModel::onEvent,
                 )
             }
         }
 
-        uiState.error?.let { error ->
-            Text(
-                text = error.message(),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-
-        Button(
-            onClick = {
-                viewModel.clearError()
-                viewModel.onCaptureStarted()
-                cameraController.capturePhoto(
-                    onPhotoCaptured = { path ->
-                        viewModel.onCaptureSucceeded()
-                        onPhotoCaptured(path)
-                    },
-                    onError = { message ->
-                        viewModel.onCaptureFailed(message)
-                    },
-                )
-            },
-            enabled = uiState.isCameraReady && !uiState.isCapturing,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-        ) {
-            Text(
-                when {
-                    uiState.isCapturing -> "Capturing..."
-                    !uiState.isCameraReady -> "Camera starting..."
-                    else -> "Capture Photo"
-                },
+        if (uiState.isCompositionPickerVisible) {
+            CameraCompositionPicker(
+                selected = uiState.compositionGuide,
+                onEvent = viewModel::onEvent,
             )
         }
     }
@@ -167,26 +208,34 @@ private fun PermissionContent(
     onRequestPermission: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = cameraColors
+
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(colors.background)
             .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(
+            16.dp,
+            Alignment.CenterVertically,
+        ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = "Camera permission is required.",
-            style = MaterialTheme.typography.headlineSmall,
+            style = XAestheticTextStyle.title,
+            color = colors.textPrimary,
         )
         Text(
             text = "Grant permission to preview the camera and capture a photo.",
-            style = MaterialTheme.typography.bodyMedium,
+            style = XAestheticTextStyle.body,
+            color = colors.textSecondary,
         )
         errorMessage?.let { message ->
             Text(
                 text = message,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
+                color = colors.danger,
+                style = XAestheticTextStyle.body,
             )
         }
         Button(onClick = onRequestPermission) {

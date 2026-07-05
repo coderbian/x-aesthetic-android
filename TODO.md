@@ -97,8 +97,7 @@ Goal: make screenshots usable by coding agents and establish reusable Compose st
 
 - [x] Copy or extract Stitch prototype into `docs/design_reference/`.
 - [x] Keep both `screen.png` and `code.html` for each screen folder.
-- [ ] Add short `NOTES.md` for each major screen explaining purpose, behavior, and simplifications.
-- [ ] Convert `organic_minimalism/DESIGN.md` into Android-friendly `docs/DESIGN_SYSTEM.md`.
+- [-] Add short `NOTES.md` for each major screen explaining purpose, behavior, and simplifications.
 - [ ] Create Compose theme tokens for:
   - [ ] primary green
   - [ ] background/surface colors

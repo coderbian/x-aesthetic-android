@@ -1,0 +1,912 @@
+# X-Aesthetic Design System
+
+## 1. Design Direction
+
+X-Aesthetic uses a hybrid visual system:
+
+1. **Camera Native Dark UI**
+  - Used for camera viewfinder and camera-related overlays.
+  - Always dark, regardless of app Light/Dark Mode.
+  - Optimized for focus, visibility, and minimal distraction while shooting.
+2. **Ocean Minimalism**
+  - Used for non-camera screens:
+    - Photo review
+    - AI diagnostic feedback
+    - Gallery
+    - Photo details
+    - Target style library
+    - Dashboard
+    - Learning/progress screens
+  - Supports both Light Mode and Dark Mode.
+  - Calm, modern, precise, and educational.
+  - Uses blue/ocean-inspired colors instead of green/organic tones.
+
+The app should feel like:
+
+> A native camera app when shooting, and a calm ocean-inspired AI photography coach when reviewing and learning.
+
+---
+
+
+
+## 2. Scope
+
+
+
+### Camera Native Dark UI
+
+Applies to:
+
+- Camera viewfinder
+- Capture controls
+- Camera settings popup
+- Composition selection popup
+- Real-time guidance overlay
+- AI diagnostic overlay shown directly on camera preview
+
+Camera UI should remain dark even when the app is in Light Mode.
+
+Reason:
+
+- Camera preview is visually unpredictable.
+- Dark controls reduce distraction.
+- Most native camera apps use dark overlays.
+- Light UI over camera preview can reduce readability.
+
+---
+
+
+
+### Ocean Minimalism UI
+
+Applies to:
+
+- Photo review screen
+- Photo details screen
+- Gallery
+- Target style library
+- Dashboard
+- Skill radar
+- Learning feedback
+- Saved photo analysis
+- Settings outside the camera viewfinder
+
+These screens should respond to Light/Dark Mode.
+
+---
+
+
+
+## 3. Core Principles
+
+
+
+### 3.1 Calm like water, clear like glass
+
+The app teaches users photography. UI should feel supportive, spacious, and focused.
+
+Use:
+
+- Soft blue surfaces
+- Clear visual hierarchy
+- Large whitespace
+- Rounded cards
+- Gentle contrast
+- Minimal borders
+- Calm accent colors
+
+Avoid:
+
+- Heavy gradients everywhere
+- Neon blue overuse
+- Dense controls
+- Too many competing CTAs
+- Long AI explanations on first view
+
+---
+
+
+
+### 3.2 Camera first, coaching second
+
+On camera screens, the image preview is the main content.
+
+UI should:
+
+- Stay visually quiet
+- Use translucent dark surfaces
+- Show only essential controls
+- Reveal advanced settings progressively
+- Avoid long text during shooting
+
+---
+
+
+
+### 3.3 Explainable but not noisy
+
+AI feedback should be understandable, but short.
+
+Default view:
+
+- Show score
+- Show 1–2 most important issues
+- Show one primary recommendation
+
+Expanded view:
+
+- Show detailed explanation
+- Show metric breakdown
+- Show before/after or crop suggestions if available
+
+---
+
+
+
+### 3.4 Learning-oriented
+
+The app should not only rate photos. It should help the user improve.
+
+Use language like:
+
+- “Try moving the subject slightly left.”
+- “The background is a bit distracting.”
+- “This photo has strong symmetry.”
+- “You are improving in composition.”
+
+Avoid overly judgmental language like:
+
+- “Bad photo”
+- “Wrong composition”
+- “Poor result”
+
+---
+
+
+
+## 4. Theme Structure
+
+The app should define three design layers:
+
+```text
+CameraDarkTheme
+OceanLightTheme
+OceanDarkTheme
+```
+
+
+
+### Usage
+
+
+| Area                  | Theme                                |
+| --------------------- | ------------------------------------ |
+| Camera viewfinder     | `CameraDarkTheme`                    |
+| Camera settings popup | `CameraDarkTheme`                    |
+| Composition popup     | `CameraDarkTheme`                    |
+| Real-time overlay     | `CameraDarkTheme`                    |
+| Review screen         | `OceanLightTheme` / `OceanDarkTheme` |
+| Gallery               | `OceanLightTheme` / `OceanDarkTheme` |
+| Photo details         | `OceanLightTheme` / `OceanDarkTheme` |
+| Style library         | `OceanLightTheme` / `OceanDarkTheme` |
+| Dashboard             | `OceanLightTheme` / `OceanDarkTheme` |
+
+
+---
+
+
+
+## 5. Color Tokens
+
+
+
+## 5.1 Camera Native Dark UI
+
+Camera UI should not change between Light Mode and Dark Mode.
+
+
+| Token                      | Suggested Value             | Usage                          |
+| -------------------------- | --------------------------- | ------------------------------ |
+| `cameraBackground`         | `#05070A`                   | Fullscreen fallback background |
+| `cameraSurface`            | `#101418`                   | Solid dark popup surface       |
+| `cameraSurfaceTranslucent` | `rgba(16, 20, 24, 0.84)`    | Floating controls, panels      |
+| `cameraSurfaceSoft`        | `rgba(255, 255, 255, 0.08)` | Secondary buttons              |
+| `cameraTextPrimary`        | `#FFFFFF`                   | Main camera text               |
+| `cameraTextSecondary`      | `rgba(255, 255, 255, 0.68)` | Labels, inactive text          |
+| `cameraTextDisabled`       | `rgba(255, 255, 255, 0.38)` | Disabled controls              |
+| `cameraActive`             | `#FFD54A`                   | Active camera controls         |
+| `cameraPrimary`            | `#4DA3FF`                   | AI/coaching accent             |
+| `cameraInfo`               | `#72C7FF`                   | Informational guidance         |
+| `cameraWarning`            | `#FFB74D`                   | Warnings                       |
+| `cameraDanger`             | `#FF6B6B`                   | Critical issues                |
+| `cameraSuccess`            | `#6EE7B7`                   | Good alignment / success       |
+| `cameraDivider`            | `rgba(255, 255, 255, 0.12)` | Thin separators                |
+
+
+Notes:
+
+- Yellow should be used for **camera active controls**.
+- Ocean blue should be used for **AI guidance / coaching / selected states**.
+- Red/orange should be used sparingly.
+- Green can appear only as a success signal, not as the main brand color.
+
+---
+
+
+
+## 5.2 Ocean Light Theme
+
+
+| Token             | Suggested Value | Usage                         |
+| ----------------- | --------------- | ----------------------------- |
+| `background`      | `#F4F9FD`       | App background                |
+| `surface`         | `#FFFFFF`       | Cards, sheets                 |
+| `surfaceSoft`     | `#EAF4FC`       | Secondary surfaces            |
+| `surfaceElevated` | `#FFFFFF`       | Elevated cards                |
+| `textPrimary`     | `#102033`       | Main text                     |
+| `textSecondary`   | `#52687D`       | Secondary text                |
+| `textMuted`       | `#8295A8`       | Captions                      |
+| `primary`         | `#1E6FE8`       | Primary actions               |
+| `primarySoft`     | `#DDEBFF`       | Soft selected state           |
+| `primaryMuted`    | `#8CBDF7`       | Subtle accent                 |
+| `secondary`       | `#0E9CCF`       | Secondary ocean accent        |
+| `aqua`            | `#2BBFD9`       | Charts, highlights, freshness |
+| `warning`         | `#B87920`       | Needs attention               |
+| `danger`          | `#C94A4A`       | Error / serious issue         |
+| `success`         | `#2D9B72`       | Improvement / success         |
+| `border`          | `#D8E6F2`       | Subtle outline                |
+| `divider`         | `#E5EEF6`       | Separators                    |
+
+
+Light mode should feel airy, clear, and slightly cool.
+
+Avoid using too many saturated blues at once. Prefer a mostly white/ice-blue base with blue accents.
+
+---
+
+## 5.3 Ocean Dark Theme
+
+
+| Token             | Suggested Value | Usage                         |
+| ----------------- | --------------- | ----------------------------- |
+| `background`      | `#08111D`       | App background                |
+| `surface`         | `#101C2A`       | Cards, sheets                 |
+| `surfaceSoft`     | `#16263A`       | Secondary surfaces            |
+| `surfaceElevated` | `#1B3047`       | Elevated cards                |
+| `textPrimary`     | `#F2F8FF`       | Main text                     |
+| `textSecondary`   | `#B8CBE0`       | Secondary text                |
+| `textMuted`       | `#7F95AA`       | Captions                      |
+| `primary`         | `#72B7FF`       | Primary actions               |
+| `primarySoft`     | `#123A5F`       | Soft selected state           |
+| `primaryMuted`    | `#3F7FB8`       | Subtle accent                 |
+| `secondary`       | `#45D0F0`       | Secondary ocean accent        |
+| `aqua`            | `#5BE0E6`       | Charts, highlights, freshness |
+| `warning`         | `#E2A94F`       | Needs attention               |
+| `danger`          | `#FF7777`       | Error / serious issue         |
+| `success`         | `#6EE7B7`       | Improvement / success         |
+| `border`          | `#24384D`       | Subtle outline                |
+| `divider`         | `#1F3042`       | Separators                    |
+
+
+Dark mode should feel deep, quiet, and ocean-like without becoming too black or too neon.
+
+---
+
+
+
+## 5.4 Semantic Color Usage
+
+
+| Meaning          | Preferred Color Family                |
+| ---------------- | ------------------------------------- |
+| Primary action   | Ocean blue                            |
+| Selected state   | Soft blue background + blue text/icon |
+| AI guidance      | Blue / aqua                           |
+| Information      | Light blue                            |
+| Improvement      | Aqua or green-success                 |
+| Warning          | Amber                                 |
+| Serious issue    | Red                                   |
+| Neutral metadata | Muted blue-gray                       |
+
+
+Do not use green as the main brand color. Green is reserved for success states only.
+
+---
+
+
+
+## 6. Typography
+
+Use a clean Android-native sans-serif.
+
+Recommended:
+
+- Default: Android system font / Roboto
+- Optional later: Inter or Google Sans if the project adds custom fonts
+
+
+
+### Type Scale
+
+
+| Role          | Size    | Weight   | Usage                              |
+| ------------- | ------- | -------- | ---------------------------------- |
+| Display       | 28–32sp | SemiBold | Dashboard hero score, large titles |
+| Title         | 22–24sp | SemiBold | Screen titles                      |
+| Section title | 18–20sp | SemiBold | Card sections                      |
+| Body          | 15–16sp | Regular  | Main content                       |
+| Body strong   | 15–16sp | Medium   | Important values                   |
+| Caption       | 12–13sp | Regular  | Metadata, hints                    |
+| Camera label  | 11–13sp | Medium   | Camera controls                    |
+
+
+Camera UI should use shorter labels and smaller text than review/dashboard screens.
+
+---
+
+
+
+## 7. Shape and Spacing
+
+
+
+### Corner Radius
+
+
+| Component              | Radius           |
+| ---------------------- | ---------------- |
+| Small button           | 12dp             |
+| Pills / chips          | 999dp            |
+| Cards                  | 20–24dp          |
+| Bottom sheets          | 28dp top corners |
+| Camera floating panels | 20–24dp          |
+| Image thumbnails       | 16–20dp          |
+
+
+
+
+### Spacing
+
+Use an 8dp spacing system.
+
+
+| Token     | Value |
+| --------- | ----- |
+| `spaceXs` | 4dp   |
+| `spaceSm` | 8dp   |
+| `spaceMd` | 16dp  |
+| `spaceLg` | 24dp  |
+| `spaceXl` | 32dp  |
+
+
+---
+
+
+
+## 8. Elevation and Surfaces
+
+Ocean Minimalism should avoid heavy shadows.
+
+Prefer:
+
+- Soft tonal contrast
+- Subtle borders
+- Slightly layered surfaces
+- Rounded cards
+- Minimal shadows
+
+
+
+### Light Mode
+
+Cards can use:
+
+- White background
+- Ice-blue app background
+- Very subtle blue-gray border
+- Soft shadow only when needed
+
+
+
+### Dark Mode
+
+Cards should use:
+
+- Deep navy background
+- Slightly lighter blue-navy surfaces
+- Subtle border
+- Minimal shadow
+
+
+
+### Camera UI
+
+Use translucency instead of traditional card elevation.
+
+Example:
+
+```text
+Camera popup = dark translucent panel + blur if available
+```
+
+---
+
+
+
+## 9. Component Guidelines
+
+
+
+## 9.1 Camera Viewfinder
+
+Camera viewfinder should feel native and focused.
+
+Required qualities:
+
+- Fullscreen preview
+- Dark overlay controls
+- Large capture button
+- Minimal text
+- Clear active states
+- Fast feedback
+
+Avoid:
+
+- Large white cards
+- Full ocean light surfaces
+- Long AI explanations
+- Dashboard-style widgets
+
+Camera controls should be placed in zones:
+
+```text
+Top zone:
+- Flash
+- Settings
+- Aspect ratio
+- Optional status indicators
+
+Center zone:
+- Composition overlays
+- Horizon line
+- Subject frame
+- AI guidance tooltip
+
+Bottom zone:
+- Gallery shortcut
+- Capture button
+- Camera switch
+- Mode selector
+```
+
+---
+
+
+
+## 9.2 Camera Settings Popup
+
+Use `CameraDarkTheme`.
+
+Style:
+
+- Floating dark translucent panel
+- Rounded corners
+- Grouped settings
+- Large touch targets
+- Active setting highlighted with `cameraActive`
+- AI-related toggles can use `cameraPrimary`
+
+Behavior:
+
+- Tap outside to dismiss
+- Keep panel compact
+- Do not cover the whole preview unless necessary
+
+---
+
+
+
+## 9.3 Composition Selection Popup
+
+Use `CameraDarkTheme`.
+
+Style:
+
+- Dark bottom sheet or floating panel
+- Visual options with icons or thumbnails
+- Short labels:
+  - Rule of Thirds
+  - Center
+  - Symmetry
+  - Leading Lines
+  - Golden Ratio
+
+Only one primary selection should be highlighted.
+
+---
+
+
+
+## 9.4 Photo Review Screen
+
+Use Ocean Light/Dark Theme.
+
+The review screen should show:
+
+1. Captured photo
+2. Overall score
+3. Key feedback
+4. Metric breakdown
+5. Suggested action
+
+Default state should be simple:
+
+```text
+Score
+Top 2 issues
+Primary suggestion
+```
+
+Detailed state can show:
+
+```text
+Composition
+Lighting
+Subject
+Background
+Color
+Contrast
+```
+
+Visual style:
+
+- Large photo preview with rounded corners
+- Soft blue cards
+- Blue/aqua score indicators
+- Clear CTA for saving, retaking, or improving
+
+---
+
+
+
+## 9.5 AI Diagnostic Feedback
+
+AI feedback should be structured as cards.
+
+Recommended hierarchy:
+
+```text
+Overall result
+↓
+Main issue
+↓
+Why it happens
+↓
+How to improve
+```
+
+Example:
+
+```text
+Main issue:
+Background is distracting.
+
+Why:
+The bright object behind the subject draws attention away.
+
+Try:
+Move slightly to the left or crop the right side.
+```
+
+Use severity colors carefully:
+
+
+| Severity      | Color          |
+| ------------- | -------------- |
+| Good          | Success / Aqua |
+| Suggestion    | Primary blue   |
+| Warning       | Warning amber  |
+| Serious issue | Danger red     |
+
+
+---
+
+
+
+## 9.6 Gallery
+
+Use Ocean Light/Dark Theme.
+
+Style:
+
+- Clean grid
+- Rounded thumbnails
+- Minimal metadata
+- Soft selected states
+- Avoid visual clutter
+
+Gallery items may show:
+
+- Photo thumbnail
+- Date
+- Score
+- Small improvement badge
+
+Use blue score chips or aqua badges instead of green badges.
+
+---
+
+
+
+## 9.7 Photo Details
+
+Use Ocean Light/Dark Theme.
+
+The photo detail screen should feel like a learning page, not just an image viewer.
+
+Recommended sections:
+
+- Photo
+- Score summary
+- Feedback cards
+- Metadata
+- Options menu
+- Retake / improve action
+
+Use ocean-blue cards for AI insight sections and neutral blue-gray surfaces for metadata.
+
+---
+
+
+
+## 9.8 Target Style Library
+
+Use Ocean Light/Dark Theme.
+
+Style cards should include:
+
+- Preview image or illustration
+- Style name
+- Short description
+- Tags
+- Selected state
+
+Examples:
+
+- Minimal
+- Cinematic
+- Cool Tone
+- Warm Portrait
+- Street
+- Architecture
+- Food
+- Film Look
+
+Selected state:
+
+- Soft blue background
+- Blue border
+- Primary blue check icon
+
+---
+
+
+
+## 9.9 Dashboard
+
+Use Ocean Light/Dark Theme.
+
+Dashboard should emphasize progress.
+
+Recommended sections:
+
+- Weekly score
+- Skill radar
+- Most improved skill
+- Skill needing practice
+- Recent photos
+- Suggested practice challenge
+
+Dashboard should feel encouraging.
+
+Use language like:
+
+```text
+You improved in composition this week.
+Practice lighting next.
+```
+
+Visual style:
+
+- Blue/aqua charts
+- Calm navy text
+- Soft cards
+- Progress badges with ocean accents
+
+---
+
+
+
+## 10. Light / Dark Mode Behavior
+
+
+
+### Camera Screens
+
+Camera screens ignore app Light/Dark Mode.
+
+```text
+CameraScreen always uses CameraDarkTheme.
+```
+
+
+
+### Non-camera Screens
+
+Non-camera screens follow system or user-selected theme.
+
+```text
+ReviewScreen uses OceanLightTheme or OceanDarkTheme.
+GalleryScreen uses OceanLightTheme or OceanDarkTheme.
+DashboardScreen uses OceanLightTheme or OceanDarkTheme.
+```
+
+
+
+### Transition Between Camera and Review
+
+When moving from camera to review:
+
+- Camera: dark immersive UI
+- Review: app theme UI
+
+The transition should feel intentional.
+
+Suggested behavior:
+
+```text
+Capture photo
+↓
+Brief dark loading/processing state
+↓
+Review screen appears in current app theme
+```
+
+---
+
+
+
+## 11. Screenshot Reference Rules
+
+When implementing screens from `docs/design_reference/`:
+
+1. Use `screen.png` as the primary visual reference.
+2. Use `code.html` only for:
+  - Text labels
+  - Layout hierarchy
+  - Approximate spacing
+  - Color hints
+3. Do not translate HTML directly into Compose.
+4. Compose implementation should be native, reusable, and maintainable.
+5. Match structure and interaction before pixel-perfect styling.
+
+If a screenshot uses green/organic tones, adapt it to Ocean Minimalism using this file as the source of truth.
+
+---
+
+
+
+## 12. Implementation Notes for Jetpack Compose
+
+Recommended structure:
+
+```text
+presentation/design/
+  XAestheticTheme.kt
+  XAestheticColors.kt
+  XAestheticTypography.kt
+  XAestheticShapes.kt
+  CameraTheme.kt
+  OceanTheme.kt
+```
+
+Suggested theme API:
+
+```kotlin
+@Composable
+fun XAestheticTheme(
+    darkTheme: Boolean,
+    content: @Composable () -> Unit
+)
+
+@Composable
+fun CameraDarkTheme(
+    content: @Composable () -> Unit
+)
+```
+
+Usage:
+
+```kotlin
+CameraDarkTheme {
+    CameraScreen(...)
+}
+```
+
+```kotlin
+XAestheticTheme(darkTheme = isSystemInDarkTheme()) {
+    ReviewScreen(...)
+}
+```
+
+Do not force camera UI to follow system dark mode.
+
+---
+
+
+
+## 13. Accessibility
+
+All screens should support:
+
+- Large touch targets, at least 48dp
+- Sufficient contrast in both Light and Dark Mode
+- Content descriptions for important icons
+- Avoid relying only on color to communicate feedback
+- Clear text hierarchy
+
+Camera overlays should remain visible over both bright and dark scenes.
+
+Blue UI states should be paired with text/icons so color-blind users can still understand the meaning.
+
+---
+
+
+
+## 14. Motion and Interaction
+
+Use motion lightly.
+
+Recommended:
+
+- Smooth bottom sheet expand/collapse
+- Gentle card appearance
+- Short loading transitions
+- Subtle progress animation
+
+Avoid:
+
+- Slow transitions in camera
+- Excessive animations while shooting
+- Animated AI feedback that distracts from preview
+
+Camera interactions must feel instant.
+
+---
+
+
+
+## 15. Design Summary
+
+X-Aesthetic should use:
+
+```text
+Camera Native Dark UI
+for shooting
+
+Ocean Minimalism Light/Dark UI
+for reviewing, learning, gallery, and dashboard
+```
+
+The camera experience should feel professional and native.
+
+The learning experience should feel calm, clear, and supportive.
+
+The AI should behave like a photography coach, not a noisy judge.
+
+The main brand feeling is:
+
+```text
+Clear, calm, blue, focused, intelligent, and educational.
+```
+

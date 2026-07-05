@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
 import com.xaesthetic.app.presentation.AppShell
-import com.xaesthetic.app.ui.theme.XAestheticTheme
+import com.xaesthetic.app.presentation.design.XAestheticTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

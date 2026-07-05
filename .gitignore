@@ -1,5 +1,6 @@
 .cursor
 AGENTS.md
+.kotlin
 
 *.iml
 .gradle

@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xaesthetic.app.presentation.camera.CameraScreen
+import com.xaesthetic.app.presentation.design.CameraDarkTheme
 import com.xaesthetic.app.presentation.review.ReviewScreen
 
 @Composable
@@ -16,10 +17,12 @@ fun AppNavigation(
     val capturedPhotoPath by viewModel.capturedPhotoPath.collectAsStateWithLifecycle()
 
     when (val photoPath = capturedPhotoPath) {
-        null -> CameraScreen(
-            modifier = modifier,
-            onPhotoCaptured = viewModel::onPhotoCaptured,
-        )
+        null -> CameraDarkTheme {
+            CameraScreen(
+                modifier = modifier,
+                onPhotoCaptured = viewModel::onPhotoCaptured,
+            )
+        }
 
         else -> ReviewScreen(
             modifier = modifier,

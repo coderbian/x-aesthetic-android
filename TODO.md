@@ -98,27 +98,27 @@ Goal: make screenshots usable by coding agents and establish reusable Compose st
 - [x] Copy or extract Stitch prototype into `docs/design_reference/`.
 - [x] Keep both `screen.png` and `code.html` for each screen folder.
 - [-] Add short `NOTES.md` for each major screen explaining purpose, behavior, and simplifications.
-- [ ] Create Compose theme tokens for:
-  - [ ] primary green
-  - [ ] background/surface colors
-  - [ ] card surfaces
-  - [ ] warning/success states
-  - [ ] rounded shapes
-  - [ ] spacing constants
-- [ ] Create reusable UI primitives:
-  - [ ] `XCard`
-  - [ ] `XIconButton`
-  - [ ] `XBottomBar`
-  - [ ] `XScoreBadge`
-  - [ ] `XMetricBar`
-  - [ ] `XChip`
-- [ ] Ensure design primitives are reusable across camera, review, gallery, style library, and dashboard.
+- [x] Create Compose theme tokens for:
+  - [x] primary ocean blue (+ success green semantic)
+  - [x] background/surface colors
+  - [x] card surfaces
+  - [x] warning/success states
+  - [x] rounded shapes
+  - [x] spacing constants
+- [x] Create reusable UI primitives:
+  - [x] `XCard`
+  - [x] `XIconButton`
+  - [x] `XBottomBar`
+  - [x] `XScoreBadge`
+  - [x] `XMetricBar`
+  - [x] `XChip`
+- [x] Ensure design primitives are reusable across camera, review, gallery, style library, and dashboard.
 
 Acceptance checks:
 
-- [ ] UI primitives compile and can be previewed.
-- [ ] Design names and colors are documented.
-- [ ] No screen-specific hardcoding in shared primitives.
+- [x] UI primitives compile and can be previewed.
+- [x] Design names and colors are documented.
+- [x] No screen-specific hardcoding in shared primitives.
 
 ---
 

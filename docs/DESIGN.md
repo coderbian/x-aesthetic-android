@@ -798,6 +798,8 @@ If a screenshot uses green/organic tones, adapt it to Ocean Minimalism using thi
 
 ## 12. Implementation Notes for Jetpack Compose
 
+**Implemented in code:** `app/src/main/java/com/xaesthetic/app/presentation/design/` — tokens, `XAestheticTheme`, `CameraDarkTheme`, and shared components under `presentation/design/components/`.
+
 Recommended structure:
 
 ```text

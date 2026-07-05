@@ -21,10 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,15 +29,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xaesthetic.app.service.camera.CameraCaptureController
 
 @Composable
 fun CameraScreen(
     onPhotoCaptured: (String) -> Unit,
     modifier: Modifier = Modifier,
+    viewModel: CameraViewModel = viewModel(),
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val previewView = remember {
         PreviewView(context).apply {
             scaleType = PreviewView.ScaleType.FILL_CENTER
@@ -49,36 +50,30 @@ fun CameraScreen(
     val cameraController = remember(context) {
         CameraCaptureController(context)
     }
-    var hasPermission by rememberSaveable {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.CAMERA,
-            ) == PackageManager.PERMISSION_GRANTED,
-        )
-    }
-    var isCapturing by rememberSaveable { mutableStateOf(false) }
-    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        hasPermission = granted
-        if (!granted) {
-            errorMessage = "Camera permission is required to preview and capture photos."
-        }
+        viewModel.onPermissionChecked(granted)
     }
 
     LaunchedEffect(Unit) {
-        if (!hasPermission) {
+        val granted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CAMERA,
+        ) == PackageManager.PERMISSION_GRANTED
+        viewModel.onPermissionChecked(granted)
+        if (!granted) {
             permissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 
-    DisposableEffect(hasPermission, lifecycleOwner, previewView) {
-        if (hasPermission) {
+    DisposableEffect(uiState.hasPermission, lifecycleOwner, previewView) {
+        if (uiState.hasPermission) {
             cameraController.bindToLifecycle(
                 lifecycleOwner = lifecycleOwner,
                 previewView = previewView,
+                onReady = viewModel::onCameraReady,
+                onError = viewModel::onCameraUnavailable,
             )
         }
 
@@ -87,12 +82,12 @@ fun CameraScreen(
         }
     }
 
-    if (!hasPermission) {
+    if (!uiState.hasPermission) {
         PermissionContent(
             modifier = modifier,
-            errorMessage = errorMessage,
+            errorMessage = uiState.error?.message(),
             onRequestPermission = {
-                errorMessage = null
+                viewModel.clearError()
                 permissionLauncher.launch(Manifest.permission.CAMERA)
             },
         )
@@ -121,16 +116,16 @@ fun CameraScreen(
                 modifier = Modifier.fillMaxSize(),
             )
 
-            if (isCapturing) {
+            if (uiState.isCapturing) {
                 CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
         }
 
-        errorMessage?.let { message ->
+        uiState.error?.let { error ->
             Text(
-                text = message,
+                text = error.message(),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -138,25 +133,30 @@ fun CameraScreen(
 
         Button(
             onClick = {
-                errorMessage = null
-                isCapturing = true
+                viewModel.clearError()
+                viewModel.onCaptureStarted()
                 cameraController.capturePhoto(
                     onPhotoCaptured = { path ->
-                        isCapturing = false
+                        viewModel.onCaptureSucceeded()
                         onPhotoCaptured(path)
                     },
                     onError = { message ->
-                        isCapturing = false
-                        errorMessage = message
+                        viewModel.onCaptureFailed(message)
                     },
                 )
             },
-            enabled = !isCapturing,
+            enabled = uiState.isCameraReady && !uiState.isCapturing,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
         ) {
-            Text(if (isCapturing) "Capturing..." else "Capture Photo")
+            Text(
+                when {
+                    uiState.isCapturing -> "Capturing..."
+                    !uiState.isCameraReady -> "Camera starting..."
+                    else -> "Capture Photo"
+                },
+            )
         }
     }
 }

@@ -2,27 +2,29 @@ package com.xaesthetic.app.presentation.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xaesthetic.app.presentation.camera.CameraScreen
 import com.xaesthetic.app.presentation.review.ReviewScreen
 
 @Composable
-fun AppNavigation(modifier: Modifier = Modifier) {
-    var capturedPhotoPath by rememberSaveable { mutableStateOf<String?>(null) }
+fun AppNavigation(
+    modifier: Modifier = Modifier,
+    viewModel: AppViewModel = viewModel(),
+) {
+    val capturedPhotoPath by viewModel.capturedPhotoPath.collectAsStateWithLifecycle()
 
     when (val photoPath = capturedPhotoPath) {
         null -> CameraScreen(
             modifier = modifier,
-            onPhotoCaptured = { capturedPhotoPath = it },
+            onPhotoCaptured = viewModel::onPhotoCaptured,
         )
 
         else -> ReviewScreen(
             modifier = modifier,
             photoPath = photoPath,
-            onRetake = { capturedPhotoPath = null },
+            onRetake = viewModel::onRetake,
         )
     }
 }

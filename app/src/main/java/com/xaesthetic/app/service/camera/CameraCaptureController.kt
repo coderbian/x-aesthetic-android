@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.ExecutionException
 
 class CameraCaptureController(
     private val context: Context,
@@ -21,25 +22,38 @@ class CameraCaptureController(
     fun bindToLifecycle(
         lifecycleOwner: LifecycleOwner,
         previewView: PreviewView,
+        onReady: () -> Unit = {},
+        onError: (String) -> Unit = {},
     ) {
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
         cameraProviderFuture.addListener(
             {
-                cameraProvider = cameraProviderFuture.get()
-                val preview = Preview.Builder()
-                    .build()
-                    .also { it.surfaceProvider = previewView.surfaceProvider }
-                imageCapture = ImageCapture.Builder()
-                    .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
-                    .build()
+                try {
+                    val provider = cameraProviderFuture.get()
+                    val preview = Preview.Builder()
+                        .build()
+                        .also { it.surfaceProvider = previewView.surfaceProvider }
+                    imageCapture = ImageCapture.Builder()
+                        .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                        .build()
 
-                cameraProvider?.unbindAll()
-                cameraProvider?.bindToLifecycle(
-                    lifecycleOwner,
-                    CameraSelector.DEFAULT_BACK_CAMERA,
-                    preview,
-                    imageCapture,
-                )
+                    provider.unbindAll()
+                    provider.bindToLifecycle(
+                        lifecycleOwner,
+                        CameraSelector.DEFAULT_BACK_CAMERA,
+                        preview,
+                        imageCapture,
+                    )
+                    cameraProvider = provider
+                    onReady()
+                } catch (exception: ExecutionException) {
+                    onError(exception.cause?.message ?: "Camera is unavailable.")
+                } catch (exception: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    onError("Camera initialization was interrupted.")
+                } catch (exception: Exception) {
+                    onError(exception.message ?: "Camera is unavailable.")
+                }
             },
             ContextCompat.getMainExecutor(context),
         )
@@ -78,5 +92,6 @@ class CameraCaptureController(
 
     fun unbind() {
         cameraProvider?.unbindAll()
+        imageCapture = null
     }
 }

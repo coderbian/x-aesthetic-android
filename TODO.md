@@ -11,7 +11,7 @@ Legend:
 Design references are expected under:
 
 ```text
-docs/design_reference/stitch_x_prototype/
+docs/design_reference/
 ```
 
 Primary visual references:
@@ -68,19 +68,26 @@ Goal: make the basic native camera flow stable before styling or AI work.
 - [x] Capture image to app-specific temporary file.
 - [x] Navigate to a simple review screen after capture.
 - [x] Display the captured image on review screen.
-- [ ] Add `CameraViewModel` or equivalent state holder for camera/review state.
-- [ ] Preserve captured image state across rotation/config changes.
-- [ ] Add basic camera error states: permission denied, camera unavailable, capture failed.
-- [ ] Keep CameraX binding and capture logic outside Composables.
-- [ ] Verify on a real Android device.
+- [x] Add `CameraViewModel` or equivalent state holder for camera/review state.
+- [x] Preserve captured image state across rotation/config changes.
+- [x] Add basic camera error states: permission denied, camera unavailable, capture failed.
+- [x] Keep CameraX binding and capture logic outside Composables.
+- [~] Verify on a real Android device.
 
 Acceptance checks:
 
-- [ ] App opens camera reliably.
-- [ ] Capture button saves one image without freezing UI.
-- [ ] Review screen still shows the captured photo after rotation.
-- [ ] `./gradlew assembleDebug` passes.
-- [ ] `./gradlew test` passes.
+- [~] App opens camera reliably.
+- [~] Capture button saves one image without freezing UI.
+- [~] Review screen still shows the captured photo after rotation.
+- [x] `./gradlew assembleDebug` passes.
+- [x] `./gradlew test` passes.
+
+Notes:
+
+- `CameraViewModel` owns camera permission, readiness, capture, and error state.
+- `AppViewModel` persists `capturedPhotoPath` via `SavedStateHandle` for review navigation.
+- Camera bind/capture logic stays in `CameraCaptureController`.
+- Device-level acceptance still needs manual verification on a physical Android phone.
 
 ---
 
@@ -88,8 +95,8 @@ Acceptance checks:
 
 Goal: make screenshots usable by coding agents and establish reusable Compose styling.
 
-- [ ] Copy or extract Stitch prototype into `docs/design_reference/stitch_x_prototype/`.
-- [ ] Keep both `screen.png` and `code.html` for each screen folder.
+- [x] Copy or extract Stitch prototype into `docs/design_reference/`.
+- [x] Keep both `screen.png` and `code.html` for each screen folder.
 - [ ] Add short `NOTES.md` for each major screen explaining purpose, behavior, and simplifications.
 - [ ] Convert `organic_minimalism/DESIGN.md` into Android-friendly `docs/DESIGN_SYSTEM.md`.
 - [ ] Create Compose theme tokens for:

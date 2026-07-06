@@ -2,6 +2,12 @@ package com.xaesthetic.app.presentation.camera
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.xaesthetic.app.domain.CameraCapabilities
+import com.xaesthetic.app.domain.CameraLensFacing
+import com.xaesthetic.app.domain.CaptureMetadata
+import com.xaesthetic.app.domain.ProCameraSettings
+import com.xaesthetic.app.domain.ProFocusMode
+import com.xaesthetic.app.domain.WhiteBalanceMode
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,11 +51,24 @@ class CameraViewModel : ViewModel() {
             CameraUiEvent.ViewfinderTapped -> closeViewfinderChrome()
             CameraUiEvent.CountdownCancelled -> cancelCountdown()
             CameraUiEvent.GalleryClicked -> Unit
-            CameraUiEvent.FlipCameraClicked -> Unit
+            CameraUiEvent.FlipCameraClicked -> switchCamera()
+            CameraUiEvent.CameraHintDismissed -> _uiState.update { it.copy(cameraHint = null) }
             is CameraUiEvent.ModeSelected -> {
                 dismissOverlays()
                 collapseTray()
-                _uiState.update { it.copy(cameraMode = event.mode) }
+                _uiState.update { current ->
+                    current.copy(
+                        cameraMode = event.mode,
+                        cameraHint = if (
+                            event.mode == CameraMode.Professional &&
+                            !current.cameraCapabilities.anyProControlSupported
+                        ) {
+                            "Professional controls are limited on this device."
+                        } else {
+                            null
+                        },
+                    )
+                }
             }
             is CameraUiEvent.AspectRatioSelected -> {
                 _uiState.update { current ->
@@ -71,7 +90,13 @@ class CameraViewModel : ViewModel() {
                 dismissOverlays()
             }
             is CameraUiEvent.LensZoomSelected -> {
-                _uiState.update { it.copy(selectedZoom = event.zoom) }
+                _uiState.update { current ->
+                    if (event.zoom in current.availableZoomOptions) {
+                        current.copy(selectedZoom = event.zoom, cameraHint = null)
+                    } else {
+                        current.copy(cameraHint = "This zoom level is not supported on this device.")
+                    }
+                }
             }
             is CameraUiEvent.TimerModeSelected -> {
                 _uiState.update { current ->
@@ -85,6 +110,28 @@ class CameraViewModel : ViewModel() {
             }
             is CameraUiEvent.HorizonToggled -> {
                 _uiState.update { it.copy(horizonEnabled = event.enabled) }
+            }
+            is CameraUiEvent.HorizonAngleChanged -> {
+                _uiState.update { it.copy(horizonAngleDegrees = event.degrees) }
+            }
+            is CameraUiEvent.CameraCapabilitiesUpdated -> updateCapabilities(event.capabilities)
+            is CameraUiEvent.ProIsoSelected -> updateProIso(event.iso)
+            is CameraUiEvent.ProExposureTimeSelected -> updateProExposureTime(event.exposureTimeNs)
+            is CameraUiEvent.ProWhiteBalanceSelected -> updateProWhiteBalance(event.mode)
+            is CameraUiEvent.ProExposureCompensationChanged -> updateProExposureCompensation(event.compensation)
+            is CameraUiEvent.ProFocusModeSelected -> updateProFocusMode(event.mode)
+            is CameraUiEvent.ProFocusDistanceChanged -> updateProFocusDistance(event.distance)
+            is CameraUiEvent.FocusPointSelected -> {
+                _uiState.update { current ->
+                    if (
+                        current.cameraCapabilities.tapToFocusSupported &&
+                        current.proCameraSettings.focusMode == ProFocusMode.TapToFocus
+                    ) {
+                        current.copy(focusPoint = FocusPoint(event.x, event.y), cameraHint = null)
+                    } else {
+                        current.copy(cameraHint = "Tap-to-focus is not supported on this device.")
+                    }
+                }
             }
         }
     }
@@ -112,8 +159,36 @@ class CameraViewModel : ViewModel() {
         }
     }
 
-    fun onPhotoCaptured(path: String) {
-        _uiState.update { it.copy(lastCapturedPhotoPath = path) }
+    fun onPhotoCaptured(
+        path: String,
+        metadata: CaptureMetadata = currentCaptureMetadata(),
+    ) {
+        _uiState.update {
+            it.copy(
+                lastCapturedPhotoPath = path,
+                lastCaptureMetadata = metadata,
+            )
+        }
+    }
+
+    fun currentCaptureMetadata(): CaptureMetadata {
+        val state = _uiState.value
+        val proSettings = state.proCameraSettings.takeIf {
+            state.cameraMode == CameraMode.Professional
+        }
+        return CaptureMetadata(
+            captureMode = state.cameraMode.label,
+            aspectRatio = state.aspectRatio.label,
+            compositionGuide = state.compositionGuide?.name,
+            timerSeconds = state.timerMode.seconds.takeIf { it > 0 },
+            iso = proSettings?.iso,
+            exposureTimeNs = proSettings?.exposureTimeNs,
+            whiteBalanceMode = proSettings?.whiteBalanceMode?.name,
+            exposureCompensation = proSettings?.exposureCompensation,
+            focusMode = proSettings?.focusMode?.name,
+            focusDistance = proSettings?.focusDistance,
+            horizonAngleDegrees = state.horizonAngleDegrees.takeIf { state.horizonEnabled },
+        )
     }
 
     fun onPermissionChecked(granted: Boolean) {
@@ -175,6 +250,12 @@ class CameraViewModel : ViewModel() {
 
     private fun cycleFlash() {
         _uiState.update { current ->
+            if (!current.cameraCapabilities.flashSupported) {
+                return@update current.copy(
+                    flashMode = FlashMode.Off,
+                    cameraHint = "Flash is not supported on this device.",
+                )
+            }
             val nextFlash = when (current.flashMode) {
                 FlashMode.Off -> FlashMode.Auto
                 FlashMode.Auto -> FlashMode.On
@@ -203,6 +284,153 @@ class CameraViewModel : ViewModel() {
 
     private fun toggleHorizon() {
         _uiState.update { it.copy(horizonEnabled = !it.horizonEnabled) }
+    }
+
+    private fun switchCamera() {
+        _uiState.update { current ->
+            val nextFacing = when (current.lensFacing) {
+                CameraLensFacing.Back -> CameraLensFacing.Front
+                CameraLensFacing.Front -> CameraLensFacing.Back
+            }
+            val supported = when (nextFacing) {
+                CameraLensFacing.Back -> current.cameraCapabilities.backCameraSupported
+                CameraLensFacing.Front -> current.cameraCapabilities.frontCameraSupported
+            }
+            if (supported) {
+                current.copy(
+                    lensFacing = nextFacing,
+                    isCameraReady = false,
+                    flashMode = FlashMode.Off,
+                    selectedZoom = LensZoom.OneX,
+                    availableZoomOptions = listOf(LensZoom.OneX),
+                    cameraHint = null,
+                )
+            } else {
+                current.copy(cameraHint = "This device does not have a ${nextFacing.name.lowercase()} camera.")
+            }
+        }
+    }
+
+    private fun updateCapabilities(capabilities: CameraCapabilities) {
+        _uiState.update { current ->
+            val availableZoomOptions = LensZoom.entries
+                .filter { capabilities.zoomRatioRange.max >= it.value }
+                .ifEmpty { listOf(LensZoom.OneX) }
+            val selectedZoom = current.selectedZoom.takeIf { it in availableZoomOptions }
+                ?: availableZoomOptions.first()
+            current.copy(
+                cameraCapabilities = capabilities,
+                availableZoomOptions = availableZoomOptions,
+                selectedZoom = selectedZoom,
+                flashMode = if (capabilities.flashSupported) current.flashMode else FlashMode.Off,
+                proCameraSettings = defaultProSettings(
+                    current.proCameraSettings,
+                    capabilities,
+                ).clampedTo(capabilities),
+                cameraHint = current.cameraHint.takeUnless {
+                    current.cameraMode == CameraMode.Professional &&
+                        capabilities.anyProControlSupported
+                },
+            )
+        }
+    }
+
+    private fun updateProIso(iso: Int?) {
+        _uiState.update { current ->
+            if (!current.cameraCapabilities.manualExposureSupported) {
+                current.copy(cameraHint = "Manual ISO is not supported on this device.")
+            } else {
+                current.copy(
+                    proCameraSettings = current.proCameraSettings.copy(
+                        iso = iso?.let { current.cameraCapabilities.isoRange?.clamp(it) },
+                    ),
+                    cameraHint = null,
+                )
+            }
+        }
+    }
+
+    private fun updateProExposureTime(exposureTimeNs: Long?) {
+        _uiState.update { current ->
+            if (!current.cameraCapabilities.manualExposureSupported) {
+                current.copy(cameraHint = "Manual shutter speed is not supported on this device.")
+            } else {
+                current.copy(
+                    proCameraSettings = current.proCameraSettings.copy(
+                        exposureTimeNs = exposureTimeNs?.let {
+                            current.cameraCapabilities.exposureTimeRangeNs?.clamp(it)
+                        },
+                    ),
+                    cameraHint = null,
+                )
+            }
+        }
+    }
+
+    private fun updateProWhiteBalance(mode: WhiteBalanceMode) {
+        _uiState.update { current ->
+            if (mode !in current.cameraCapabilities.whiteBalanceModes) {
+                current.copy(cameraHint = "This white balance option is not supported on this device.")
+            } else {
+                current.copy(
+                    proCameraSettings = current.proCameraSettings.copy(whiteBalanceMode = mode),
+                    cameraHint = null,
+                )
+            }
+        }
+    }
+
+    private fun updateProExposureCompensation(compensation: Float) {
+        _uiState.update { current ->
+            val range = current.cameraCapabilities.exposureCompensationRange
+            if (range == null) {
+                current.copy(cameraHint = "Exposure compensation is not supported on this device.")
+            } else {
+                current.copy(
+                    proCameraSettings = current.proCameraSettings.copy(
+                        exposureCompensation = range.clamp(compensation),
+                    ),
+                    cameraHint = null,
+                )
+            }
+        }
+    }
+
+    private fun updateProFocusMode(mode: ProFocusMode) {
+        _uiState.update { current ->
+            val supported = when (mode) {
+                ProFocusMode.Auto -> true
+                ProFocusMode.TapToFocus -> current.cameraCapabilities.tapToFocusSupported
+                ProFocusMode.Manual -> current.cameraCapabilities.manualFocusSupported
+            }
+            if (supported) {
+                current.copy(
+                    proCameraSettings = current.proCameraSettings.copy(focusMode = mode),
+                    focusPoint = current.focusPoint.takeIf { mode == ProFocusMode.TapToFocus },
+                    cameraHint = null,
+                )
+            } else {
+                current.copy(cameraHint = "This focus mode is not supported on this device.")
+            }
+        }
+    }
+
+    private fun updateProFocusDistance(distance: Float?) {
+        _uiState.update { current ->
+            if (!current.cameraCapabilities.manualFocusSupported) {
+                current.copy(cameraHint = "Manual focus is not supported on this device.")
+            } else {
+                current.copy(
+                    proCameraSettings = current.proCameraSettings.copy(
+                        focusDistance = distance?.let {
+                            current.cameraCapabilities.focusDistanceRange?.clamp(it)
+                        },
+                        focusMode = ProFocusMode.Manual,
+                    ),
+                    cameraHint = null,
+                )
+            }
+        }
     }
 
     private fun openOverlay(overlay: CameraOverlay) {
@@ -265,5 +493,21 @@ class CameraViewModel : ViewModel() {
         countdownJob = null
         pendingCapture = null
         _uiState.update { it.copy(countdownRemaining = null) }
+    }
+
+    private fun defaultProSettings(
+        current: ProCameraSettings,
+        capabilities: CameraCapabilities,
+    ): ProCameraSettings {
+        return current.copy(
+            iso = current.iso ?: capabilities.isoRange?.let { (it.min + it.max) / 2 },
+            exposureTimeNs = current.exposureTimeNs ?: capabilities.exposureTimeRangeNs?.let {
+                it.min + (it.max - it.min) / 2L
+            },
+            exposureCompensation = capabilities.exposureCompensationRange
+                ?.clamp(current.exposureCompensation)
+                ?: 0f,
+            focusDistance = current.focusDistance ?: capabilities.focusDistanceRange?.min,
+        )
     }
 }

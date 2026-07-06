@@ -1,0 +1,59 @@
+package com.xaesthetic.app.domain
+
+data class CameraCapabilities(
+    val lensFacing: CameraLensFacing = CameraLensFacing.Back,
+    val backCameraSupported: Boolean = true,
+    val frontCameraSupported: Boolean = false,
+    val flashSupported: Boolean = false,
+    val zoomRatioRange: FloatValueRange = FloatValueRange.FixedOne,
+    val manualExposureSupported: Boolean = false,
+    val isoRange: IntValueRange? = null,
+    val exposureTimeRangeNs: LongValueRange? = null,
+    val whiteBalanceModes: Set<WhiteBalanceMode> = setOf(WhiteBalanceMode.Auto),
+    val exposureCompensationRange: FloatValueRange? = null,
+    val exposureCompensationStep: Float? = null,
+    val tapToFocusSupported: Boolean = false,
+    val manualFocusSupported: Boolean = false,
+    val focusDistanceRange: FloatValueRange? = null,
+) {
+    val anyProControlSupported: Boolean
+        get() = manualExposureSupported ||
+            whiteBalanceModes.any { it != WhiteBalanceMode.Auto } ||
+            exposureCompensationRange != null ||
+            tapToFocusSupported ||
+            manualFocusSupported
+
+    companion object {
+        val Default = CameraCapabilities()
+    }
+}
+
+enum class CameraLensFacing {
+    Back,
+    Front,
+}
+
+data class IntValueRange(
+    val min: Int,
+    val max: Int,
+) {
+    fun clamp(value: Int): Int = value.coerceIn(min, max)
+}
+
+data class LongValueRange(
+    val min: Long,
+    val max: Long,
+) {
+    fun clamp(value: Long): Long = value.coerceIn(min, max)
+}
+
+data class FloatValueRange(
+    val min: Float,
+    val max: Float,
+) {
+    fun clamp(value: Float): Float = value.coerceIn(min, max)
+
+    companion object {
+        val FixedOne = FloatValueRange(min = 1f, max = 1f)
+    }
+}

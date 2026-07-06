@@ -22,12 +22,17 @@ fun FlashModeIcon(
     flashMode: FlashMode,
     modifier: Modifier = Modifier,
     iconSize: Dp = 24.dp,
+    enabled: Boolean = true,
 ) {
     val colors = cameraColors
-    val tint = when (flashMode) {
-        FlashMode.Off -> colors.textPrimary
-        FlashMode.On -> colors.active
-        FlashMode.Auto -> colors.textPrimary
+    val tint = if (!enabled) {
+        colors.textDisabled
+    } else {
+        when (flashMode) {
+            FlashMode.Off -> colors.textPrimary
+            FlashMode.On -> colors.active
+            FlashMode.Auto -> colors.textPrimary
+        }
     }
     val imageVector = when (flashMode) {
         FlashMode.Off -> Icons.Default.FlashOff
@@ -44,7 +49,7 @@ fun FlashModeIcon(
         if (flashMode == FlashMode.Auto) {
             Text(
                 text = "A",
-                color = colors.textPrimary,
+                color = if (enabled) colors.textPrimary else colors.textDisabled,
                 fontSize = (iconSize.value * 0.34f).sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.BottomEnd),

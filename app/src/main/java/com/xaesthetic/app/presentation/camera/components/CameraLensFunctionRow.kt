@@ -94,6 +94,7 @@ fun CameraLensFunctionRow(
                 ) {
                     LensZoomPill(
                         selected = state.selectedZoom,
+                        availableOptions = state.availableZoomOptions,
                         onZoomSelected = { onEvent(CameraUiEvent.LensZoomSelected(it)) },
                     )
                 }
@@ -144,10 +145,11 @@ private fun InlineOptionBar(
 @Composable
 private fun LensZoomPill(
     selected: LensZoom,
+    availableOptions: List<LensZoom>,
     onZoomSelected: (LensZoom) -> Unit,
 ) {
     TrayPillRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        LensZoom.entries.forEach { zoom ->
+        availableOptions.forEach { zoom ->
             TrayTextChip(
                 label = zoom.label,
                 selected = zoom == selected,
@@ -175,6 +177,7 @@ private fun CameraExpandedFunctionTray(
             )
             TrayFlashButton(
                 flashMode = state.flashMode,
+                enabled = state.cameraCapabilities.flashSupported,
                 onClick = { onEvent(CameraUiEvent.TrayFlashClicked) },
             )
             TrayIconButton(
@@ -204,22 +207,24 @@ private fun CameraExpandedFunctionTray(
 @Composable
 private fun TrayFlashButton(
     flashMode: FlashMode,
+    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = cameraColors
-    val active = flashMode.showsActiveHighlight()
+    val active = enabled && flashMode.showsActiveHighlight()
 
     Box(
         modifier = Modifier
             .size(32.dp)
             .clip(CircleShape)
             .background(if (active) colors.active.copy(alpha = 0.18f) else Color.Transparent)
-            .clickable(onClick = onClick),
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         FlashModeIcon(
             flashMode = flashMode,
             iconSize = 20.dp,
+            enabled = enabled,
         )
     }
 }

@@ -1,5 +1,10 @@
 package com.xaesthetic.app.presentation.camera
 
+import com.xaesthetic.app.domain.CameraCapabilities
+import com.xaesthetic.app.domain.FloatValueRange
+import com.xaesthetic.app.domain.IntValueRange
+import com.xaesthetic.app.domain.LongValueRange
+import com.xaesthetic.app.domain.WhiteBalanceMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -134,8 +139,111 @@ class CameraViewModelTest {
     }
 
     @Test
+    fun modeSelected_professionalWithoutManualControls_setsLimitedSupportHint() {
+        val viewModel = CameraViewModel()
+
+        viewModel.onEvent(CameraUiEvent.ModeSelected(CameraMode.Professional))
+
+        val state = viewModel.uiState.value
+        assertEquals(CameraMode.Professional, state.cameraMode)
+        assertTrue(state.proPanelVisible)
+        assertEquals("Professional controls are limited on this device.", state.cameraHint)
+    }
+
+    @Test
+    fun cameraCapabilitiesUpdated_filtersZoomOptionsAndDisablesFlash() {
+        val viewModel = CameraViewModel()
+        val capabilities = CameraCapabilities(
+            flashSupported = false,
+            zoomRatioRange = FloatValueRange(min = 1f, max = 2f),
+        )
+
+        viewModel.onEvent(CameraUiEvent.FlashClicked)
+        viewModel.onEvent(CameraUiEvent.LensZoomSelected(LensZoom.Three))
+        viewModel.onEvent(CameraUiEvent.CameraCapabilitiesUpdated(capabilities))
+
+        val state = viewModel.uiState.value
+        assertEquals(FlashMode.Off, state.flashMode)
+        assertEquals(listOf(LensZoom.OneX, LensZoom.Two), state.availableZoomOptions)
+        assertEquals(LensZoom.OneX, state.selectedZoom)
+    }
+
+    @Test
+    fun proIsoSelected_clampsToCapabilityRange() {
+        val viewModel = CameraViewModel()
+        viewModel.onEvent(
+            CameraUiEvent.CameraCapabilitiesUpdated(
+                CameraCapabilities(
+                    manualExposureSupported = true,
+                    isoRange = IntValueRange(min = 100, max = 800),
+                    exposureTimeRangeNs = LongValueRange(min = 1_000_000L, max = 1_000_000_000L),
+                ),
+            ),
+        )
+
+        viewModel.onEvent(CameraUiEvent.ProIsoSelected(1200))
+
+        assertEquals(800, viewModel.uiState.value.proCameraSettings.iso)
+        assertNull(viewModel.uiState.value.cameraHint)
+    }
+
+    @Test
+    fun proIsoSelected_unsupportedSetsHint() {
+        val viewModel = CameraViewModel()
+
+        viewModel.onEvent(CameraUiEvent.ProIsoSelected(400))
+
+        assertNull(viewModel.uiState.value.proCameraSettings.iso)
+        assertEquals("Manual ISO is not supported on this device.", viewModel.uiState.value.cameraHint)
+    }
+
+    @Test
+    fun proWhiteBalanceSelected_updatesWhenSupported() {
+        val viewModel = CameraViewModel()
+        viewModel.onEvent(
+            CameraUiEvent.CameraCapabilitiesUpdated(
+                CameraCapabilities(
+                    whiteBalanceModes = setOf(WhiteBalanceMode.Auto, WhiteBalanceMode.Daylight),
+                ),
+            ),
+        )
+
+        viewModel.onEvent(CameraUiEvent.ProWhiteBalanceSelected(WhiteBalanceMode.Daylight))
+
+        assertEquals(WhiteBalanceMode.Daylight, viewModel.uiState.value.proCameraSettings.whiteBalanceMode)
+    }
+
+    @Test
+    fun currentCaptureMetadata_includesProSettingsWhenProfessional() {
+        val viewModel = CameraViewModel()
+        viewModel.onEvent(
+            CameraUiEvent.CameraCapabilitiesUpdated(
+                CameraCapabilities(
+                    manualExposureSupported = true,
+                    isoRange = IntValueRange(min = 100, max = 1600),
+                    exposureTimeRangeNs = LongValueRange(min = 1_000_000L, max = 2_000_000_000L),
+                ),
+            ),
+        )
+        viewModel.onEvent(CameraUiEvent.ModeSelected(CameraMode.Professional))
+        viewModel.onEvent(CameraUiEvent.ProIsoSelected(400))
+        viewModel.onEvent(CameraUiEvent.ProExposureTimeSelected(30_000_000L))
+
+        val metadata = viewModel.currentCaptureMetadata()
+
+        assertEquals("PROFESSIONAL", metadata.captureMode)
+        assertEquals(400, metadata.iso)
+        assertEquals(30_000_000L, metadata.exposureTimeNs)
+    }
+
+    @Test
     fun flashClicked_cyclesFlashMode() {
         val viewModel = CameraViewModel()
+        viewModel.onEvent(
+            CameraUiEvent.CameraCapabilitiesUpdated(
+                CameraCapabilities(flashSupported = true),
+            ),
+        )
 
         assertEquals(FlashMode.Off, viewModel.uiState.value.flashMode)
 

@@ -26,6 +26,7 @@ import kotlin.math.min
 fun CameraViewfinderOverlay(
     compositionGuide: CompositionGuide?,
     horizonEnabled: Boolean,
+    horizonAngleDegrees: Float,
     modifier: Modifier = Modifier,
 ) {
     val guideColor = Color.White.copy(alpha = 0.4f)
@@ -50,11 +51,14 @@ fun CameraViewfinderOverlay(
 
         if (horizonEnabled) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val y = size.height / 2f
+                val angle = Math.toRadians(horizonAngleDegrees.toDouble())
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val dx = kotlin.math.cos(angle).toFloat() * size.width / 2f
+                val dy = kotlin.math.sin(angle).toFloat() * size.width / 2f
                 drawLine(
                     color = colors.primary.copy(alpha = 0.55f),
-                    start = Offset(0f, y),
-                    end = Offset(size.width, y),
+                    start = Offset(center.x - dx, center.y - dy),
+                    end = Offset(center.x + dx, center.y + dy),
                     strokeWidth = 2f,
                 )
             }

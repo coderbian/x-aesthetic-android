@@ -305,7 +305,7 @@ Acceptance checks:
 - [~] Timer countdown blocks capture correctly; cancel works.
 - [x] Capture flow still works after wiring.
 - [x] `./gradlew test` passes for ViewModel behavior tests.
-- [ ] PROFESSIONAL mode exposes Pro panel state (controls may be disabled until Phase 6 service wiring).
+- [x] PROFESSIONAL mode exposes Pro panel state (controls may be disabled until Phase 6 service wiring).
 
 ---
 
@@ -323,51 +323,51 @@ Cross-reference Phase 4 (UI) and Phase 5 (behavior state).
 
 ### General capability & CameraX wiring
 
-- [ ] Implement `CameraCapabilitiesRepository` (or `CameraCapabilityProbe`) — lenses, flash, ratio, timer, zoom support
-- [ ] Hide or disable unsupported lens/zoom options (`1x` / `2` / `3`; future ultra-wide / tele)
-- [ ] Wire flash mode to CameraX when supported
-- [ ] Wire aspect ratio to capture/preview when supported
-- [ ] Wire timer to capture when supported
-- [ ] Wire lens/zoom selection to CameraX when supported
-- [ ] Front/back camera switch with capability recompute (flash, zoom, Pro support)
-- [ ] Tap-to-focus + focus ring when feasible
-- [ ] Horizon overlay with sensor when feasible (placeholder until then)
+- [x] Implement `CameraCapabilitiesRepository` (or `CameraCapabilityProbe`) — lenses, flash, ratio, timer, zoom support
+- [x] Hide or disable unsupported lens/zoom options (`1x` / `2` / `3`; future ultra-wide / tele)
+- [x] Wire flash mode to CameraX when supported
+- [~] Wire aspect ratio to capture/preview when supported (CameraX target ratio wired; physical 1:1 crop remains future)
+- [x] Wire timer to capture when supported
+- [x] Wire lens/zoom selection to CameraX when supported
+- [x] Front/back camera switch with capability recompute (flash, zoom, Pro support)
+- [x] Tap-to-focus + focus ring when feasible
+- [x] Horizon overlay with sensor when feasible (placeholder until then)
 - [ ] Location metadata only after privacy decision
-- [ ] Do not add hardware-heavy features unless tested on real device
+- [x] Do not add hardware-heavy features unless tested on real device
 
 ### Camera capability detection (PROFESSIONAL prerequisites)
 
-- [ ] Query `CameraCharacteristics` per active camera (back/front, lens)
-- [ ] Query ISO / sensitivity range (`SENSOR_INFO_SENSITIVITY_RANGE`)
-- [ ] Query shutter speed / exposure time range (`SENSOR_INFO_EXPOSURE_TIME_RANGE`)
-- [ ] Query AE modes (`CONTROL_AE_AVAILABLE_MODES`) — detect manual exposure support
-- [ ] Query AWB modes (`CONTROL_AWB_AVAILABLE_MODES`) and manual WB if available
-- [ ] Query focus modes / manual focus support (`CONTROL_AF_AVAILABLE_MODES`, min focus distance)
-- [ ] Expose `CameraCapabilities` domain model to ViewModel (supported flags + ranges)
-- [ ] Recompute capabilities after camera switch or lens change
+- [x] Query `CameraCharacteristics` per active camera (back/front, lens)
+- [x] Query ISO / sensitivity range (`SENSOR_INFO_SENSITIVITY_RANGE`)
+- [x] Query shutter speed / exposure time range (`SENSOR_INFO_EXPOSURE_TIME_RANGE`)
+- [x] Query AE modes (`CONTROL_AE_AVAILABLE_MODES`) — detect manual exposure support
+- [x] Query AWB modes (`CONTROL_AWB_AVAILABLE_MODES`) and manual WB if available
+- [x] Query focus modes / manual focus support (`CONTROL_AF_AVAILABLE_MODES`, min focus distance)
+- [x] Expose `CameraCapabilities` domain model to ViewModel (supported flags + ranges)
+- [x] Recompute capabilities after camera switch or lens change
 
 ### PROFESSIONAL mode — domain & service layer
 
-- [ ] Define `ProCameraSettings` domain model (ISO, shutter speed, WB, EV, focus distance / AF mode)
-- [ ] Define `CameraCapabilities` with per-control `supported` + min/max/step where applicable
-- [ ] Implement `ManualCameraControl` in `service/camera/` using `Camera2CameraControl` + `CaptureRequestOptions`
-- [ ] Apply manual exposure: `CONTROL_AE_MODE_OFF`, `SENSOR_SENSITIVITY`, `SENSOR_EXPOSURE_TIME`
-- [ ] Apply WB when supported (`CONTROL_AWB_MODE` or manual color correction)
-- [ ] Apply EV compensation when AE is not fully manual
-- [ ] Apply tap-to-focus / manual focus when supported
-- [ ] Disable or hide control in UI when capability flag is false; optional short “not supported on this device” hint
-- [ ] Keep all Camera2Interop calls in `service/camera/` — **not** in Composables or ViewModel
+- [x] Define `ProCameraSettings` domain model (ISO, shutter speed, WB, EV, focus distance / AF mode)
+- [x] Define `CameraCapabilities` with per-control `supported` + min/max/step where applicable
+- [x] Implement `ManualCameraControl` in `service/camera/` using `Camera2CameraControl` + `CaptureRequestOptions`
+- [x] Apply manual exposure: `CONTROL_AE_MODE_OFF`, `SENSOR_SENSITIVITY`, `SENSOR_EXPOSURE_TIME`
+- [x] Apply WB when supported (`CONTROL_AWB_MODE` or manual color correction)
+- [x] Apply EV compensation when AE is not fully manual
+- [x] Apply tap-to-focus / manual focus when supported
+- [x] Disable or hide control in UI when capability flag is false; optional short “not supported on this device” hint
+- [x] Keep all Camera2Interop calls in `service/camera/` — **not** in Composables or ViewModel
 
 ### PROFESSIONAL mode — UI & ViewModel
 
-- [ ] Pro control panel UI when `cameraMode == Professional` (ISO, shutter, WB, EV, focus)
-- [ ] Panel uses capability flags to show enabled/disabled/hidden controls
-- [ ] `CameraViewModel` holds `ProCameraSettings` + applies changes via service callbacks
-- [ ] AUTO mode: hide Pro panel; use CameraX auto exposure (restore auto AE/AWB on switch)
-- [ ] PROFESSIONAL mode: show Pro panel; manual values drive `ManualCameraControl`
-- [ ] Grid icon sync remains independent of mode (top bar + tray)
-- [ ] Extend `CaptureMetadata` with Pro fields (ISO, shutter ns, WB mode, EV, focus) on capture
-- [ ] Unit tests for Pro state transitions and capability-gated UI flags
+- [x] Pro control panel UI when `cameraMode == Professional` (ISO, shutter, WB, EV, focus)
+- [x] Panel uses capability flags to show enabled/disabled/hidden controls
+- [x] `CameraViewModel` holds `ProCameraSettings` + applies changes via service callbacks
+- [x] AUTO mode: hide Pro panel; use CameraX auto exposure (restore auto AE/AWB on switch)
+- [x] PROFESSIONAL mode: show Pro panel; manual values drive `ManualCameraControl`
+- [x] Grid icon sync remains independent of mode (top bar + tray)
+- [x] Extend `CaptureMetadata` with Pro fields (ISO, shutter ns, WB mode, EV, focus) on capture
+- [x] Unit tests for Pro state transitions and capability-gated UI flags
 
 ### Future (not MVP)
 
@@ -378,12 +378,12 @@ Cross-reference Phase 4 (UI) and Phase 5 (behavior state).
 
 Acceptance checks:
 
-- [ ] Every camera feature degrades safely on unsupported devices.
-- [ ] PROFESSIONAL controls reflect real device capability; unsupported controls are disabled or hidden.
-- [ ] Switching AUTO ↔ PROFESSIONAL does not crash or leave camera in inconsistent AE state.
-- [ ] Captured `CaptureMetadata` includes Pro settings when PROFESSIONAL mode was active.
-- [ ] Camera preview remains smooth.
-- [ ] Capture remains reliable.
+- [~] Every camera feature degrades safely on unsupported devices (code-gated; physical device matrix still needed).
+- [x] PROFESSIONAL controls reflect real device capability; unsupported controls are disabled or hidden.
+- [x] Switching AUTO ↔ PROFESSIONAL does not crash or leave camera in inconsistent AE state.
+- [x] Captured `CaptureMetadata` includes Pro settings when PROFESSIONAL mode was active.
+- [~] Camera preview remains smooth (build verified; physical device verification still needed).
+- [~] Capture remains reliable (unit/build verified; physical device verification still needed).
 - [ ] Manual verification on a physical Android device.
 
 Notes:

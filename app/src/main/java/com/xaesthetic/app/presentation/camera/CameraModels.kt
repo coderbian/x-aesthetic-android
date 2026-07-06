@@ -73,3 +73,8 @@ data class GuideToggles(
     val showCompositionGuide: Boolean = true,
     val showAiCoach: Boolean = true,
 )
+
+data class FocusPoint(
+    val x: Float,
+    val y: Float,
+)

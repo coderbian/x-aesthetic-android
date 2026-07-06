@@ -1,5 +1,9 @@
 package com.xaesthetic.app.presentation.camera
 
+import com.xaesthetic.app.domain.CameraCapabilities
+import com.xaesthetic.app.domain.ProFocusMode
+import com.xaesthetic.app.domain.WhiteBalanceMode
+
 sealed interface CameraUiEvent {
     data object FlashClicked : CameraUiEvent
     data object HorizonClicked : CameraUiEvent
@@ -20,6 +24,16 @@ sealed interface CameraUiEvent {
     data class LensZoomSelected(val zoom: LensZoom) : CameraUiEvent
     data class TimerModeSelected(val timerMode: TimerMode) : CameraUiEvent
     data class HorizonToggled(val enabled: Boolean) : CameraUiEvent
+    data class HorizonAngleChanged(val degrees: Float) : CameraUiEvent
+    data class CameraCapabilitiesUpdated(val capabilities: CameraCapabilities) : CameraUiEvent
+    data class ProIsoSelected(val iso: Int?) : CameraUiEvent
+    data class ProExposureTimeSelected(val exposureTimeNs: Long?) : CameraUiEvent
+    data class ProWhiteBalanceSelected(val mode: WhiteBalanceMode) : CameraUiEvent
+    data class ProExposureCompensationChanged(val compensation: Float) : CameraUiEvent
+    data class ProFocusModeSelected(val mode: ProFocusMode) : CameraUiEvent
+    data class ProFocusDistanceChanged(val distance: Float?) : CameraUiEvent
+    data class FocusPointSelected(val x: Float, val y: Float) : CameraUiEvent
+    data object CameraHintDismissed : CameraUiEvent
 
     data object TraySettingsClicked : CameraUiEvent
     data object TrayFlashClicked : CameraUiEvent

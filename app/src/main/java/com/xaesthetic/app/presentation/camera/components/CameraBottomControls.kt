@@ -42,6 +42,10 @@ fun CameraBottomControls(
 ) {
     val colors = cameraColors
     val controlsEnabled = captureEnabled && state.countdownRemaining == null
+    val switchCameraEnabled = when (state.lensFacing) {
+        com.xaesthetic.app.domain.CameraLensFacing.Back -> state.cameraCapabilities.frontCameraSupported
+        com.xaesthetic.app.domain.CameraLensFacing.Front -> state.cameraCapabilities.backCameraSupported
+    }
 
     Column(
         modifier = modifier
@@ -76,14 +80,16 @@ fun CameraBottomControls(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(colors.surfaceSoft)
-                    .clickable { onEvent(CameraUiEvent.FlipCameraClicked) },
+                    .background(
+                        if (switchCameraEnabled) colors.surfaceSoft else colors.surfaceSoft.copy(alpha = 0.45f),
+                    )
+                    .clickable(enabled = switchCameraEnabled) { onEvent(CameraUiEvent.FlipCameraClicked) },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Default.Cameraswitch,
                     contentDescription = "Switch camera",
-                    tint = colors.textPrimary,
+                    tint = if (switchCameraEnabled) colors.textPrimary else colors.textDisabled,
                 )
             }
         }

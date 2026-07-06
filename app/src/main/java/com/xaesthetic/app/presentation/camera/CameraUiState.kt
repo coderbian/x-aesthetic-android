@@ -1,10 +1,17 @@
 package com.xaesthetic.app.presentation.camera
 
+import com.xaesthetic.app.domain.CameraCapabilities
+import com.xaesthetic.app.domain.CameraLensFacing
+import com.xaesthetic.app.domain.CaptureMetadata
+import com.xaesthetic.app.domain.ProCameraSettings
+
 data class CameraUiState(
     val hasPermission: Boolean = false,
     val isCapturing: Boolean = false,
     val isCameraReady: Boolean = false,
     val error: CameraError? = null,
+    val lensFacing: CameraLensFacing = CameraLensFacing.Back,
+    val cameraCapabilities: CameraCapabilities = CameraCapabilities.Default,
     val aspectRatio: AspectRatio = AspectRatio.ThreeFour,
     val cameraMode: CameraMode = CameraMode.Auto,
     val flashMode: FlashMode = FlashMode.Off,
@@ -13,12 +20,21 @@ data class CameraUiState(
     val activeOverlay: CameraOverlay? = null,
     val isFunctionTrayExpanded: Boolean = false,
     val selectedZoom: LensZoom = LensZoom.OneX,
+    val availableZoomOptions: List<LensZoom> = LensZoom.entries,
     val timerMode: TimerMode = TimerMode.Off,
     val horizonEnabled: Boolean = false,
+    val horizonAngleDegrees: Float = 0f,
+    val proCameraSettings: ProCameraSettings = ProCameraSettings.Default,
+    val focusPoint: FocusPoint? = null,
+    val cameraHint: String? = null,
     val lastCapturedPhotoPath: String? = null,
+    val lastCaptureMetadata: CaptureMetadata? = null,
     val countdownRemaining: Int? = null,
     val reopenFunctionTrayAfterOverlay: Boolean = false,
 ) {
     val gridActive: Boolean
         get() = compositionGuide != null
+
+    val proPanelVisible: Boolean
+        get() = cameraMode == CameraMode.Professional
 }

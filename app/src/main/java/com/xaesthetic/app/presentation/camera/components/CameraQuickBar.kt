@@ -48,10 +48,12 @@ fun CameraQuickBar(
             contentDescription = "Flash",
             active = state.flashMode.showsActiveHighlight(),
             activeColor = colors.active,
+            enabled = state.cameraCapabilities.flashSupported,
         ) {
             FlashModeIcon(
                 flashMode = state.flashMode,
                 iconSize = 24.dp,
+                enabled = state.cameraCapabilities.flashSupported,
             )
         }
 
@@ -112,6 +114,7 @@ private fun QuickBarIconButton(
     active: Boolean,
     activeColor: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val colors = cameraColors
@@ -120,8 +123,14 @@ private fun QuickBarIconButton(
         modifier = modifier
             .size(48.dp)
             .clip(CircleShape)
-            .background(if (active) activeColor.copy(alpha = 0.18f) else colors.surfaceSoft)
-            .clickable(onClick = onClick),
+            .background(
+                when {
+                    active -> activeColor.copy(alpha = 0.18f)
+                    enabled -> colors.surfaceSoft
+                    else -> colors.surfaceSoft.copy(alpha = 0.45f)
+                },
+            )
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         content()

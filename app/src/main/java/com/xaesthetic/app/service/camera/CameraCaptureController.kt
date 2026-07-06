@@ -1,7 +1,10 @@
 package com.xaesthetic.app.service.camera
 
 import android.content.Context
+import androidx.camera.core.AspectRatio
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
@@ -9,20 +12,33 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import com.xaesthetic.app.domain.CameraCapabilities
+import com.xaesthetic.app.domain.CameraLensFacing
+import com.xaesthetic.app.domain.CaptureMetadata
+import com.xaesthetic.app.domain.ProCameraSettings
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
 
 class CameraCaptureController(
     private val context: Context,
 ) {
+    private val capabilitiesRepository = CameraCapabilitiesRepository(context)
+    private val manualCameraControl = ManualCameraControl()
+
     private var cameraProvider: ProcessCameraProvider? = null
     private var imageCapture: ImageCapture? = null
+    private var camera: Camera? = null
+    private var lensFacing: CameraLensFacing = CameraLensFacing.Back
 
     fun bindToLifecycle(
         lifecycleOwner: LifecycleOwner,
         previewView: PreviewView,
+        lensFacing: CameraLensFacing = CameraLensFacing.Back,
+        targetAspectRatio: Int? = AspectRatio.RATIO_4_3,
         onReady: () -> Unit = {},
+        onCapabilitiesReady: (CameraCapabilities) -> Unit = {},
         onError: (String) -> Unit = {},
     ) {
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
@@ -31,20 +47,26 @@ class CameraCaptureController(
                 try {
                     val provider = cameraProviderFuture.get()
                     val preview = Preview.Builder()
+                        .applyTargetAspectRatio(targetAspectRatio)
                         .build()
                         .also { it.surfaceProvider = previewView.surfaceProvider }
                     imageCapture = ImageCapture.Builder()
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                        .applyTargetAspectRatio(targetAspectRatio)
                         .build()
 
                     provider.unbindAll()
-                    provider.bindToLifecycle(
+                    this.lensFacing = lensFacing
+                    camera = provider.bindToLifecycle(
                         lifecycleOwner,
-                        CameraSelector.DEFAULT_BACK_CAMERA,
+                        CameraSelector.Builder()
+                            .requireLensFacing(lensFacing.toCameraSelectorLensFacing())
+                            .build(),
                         preview,
                         imageCapture,
                     )
                     cameraProvider = provider
+                    onCapabilitiesReady(capabilitiesRepository.getCapabilities(lensFacing))
                     onReady()
                 } catch (exception: ExecutionException) {
                     onError(exception.cause?.message ?: "Camera is unavailable.")
@@ -59,8 +81,47 @@ class CameraCaptureController(
         )
     }
 
+    fun refreshCapabilities(): CameraCapabilities = capabilitiesRepository.getCapabilities(lensFacing)
+
+    fun setFlashMode(flashMode: Int) {
+        imageCapture?.flashMode = flashMode
+    }
+
+    fun setZoomRatio(zoomRatio: Float, capabilities: CameraCapabilities) {
+        camera?.cameraControl?.setZoomRatio(capabilities.zoomRatioRange.clamp(zoomRatio))
+    }
+
+    fun focusAt(
+        previewView: PreviewView,
+        x: Float,
+        y: Float,
+        capabilities: CameraCapabilities,
+    ) {
+        if (!capabilities.tapToFocusSupported) return
+        val meteringPoint = previewView.meteringPointFactory.createPoint(x, y)
+        val action = FocusMeteringAction.Builder(
+            meteringPoint,
+            FocusMeteringAction.FLAG_AF,
+        )
+            .setAutoCancelDuration(3, TimeUnit.SECONDS)
+            .build()
+        camera?.cameraControl?.startFocusAndMetering(action)
+    }
+
+    fun applyProSettings(
+        settings: ProCameraSettings,
+        capabilities: CameraCapabilities,
+    ) {
+        manualCameraControl.apply(camera, settings, capabilities)
+    }
+
+    fun resetAutoControls() {
+        manualCameraControl.resetAuto(camera)
+    }
+
     fun capturePhoto(
-        onPhotoCaptured: (String) -> Unit,
+        metadata: CaptureMetadata = CaptureMetadata(),
+        onPhotoCaptured: (String, CaptureMetadata) -> Unit,
         onError: (String) -> Unit,
     ) {
         val activeImageCapture = imageCapture
@@ -80,7 +141,7 @@ class CameraCaptureController(
             ContextCompat.getMainExecutor(context),
             object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
-                    onPhotoCaptured(outputFile.absolutePath)
+                    onPhotoCaptured(outputFile.absolutePath, metadata)
                 }
 
                 override fun onError(exception: ImageCaptureException) {
@@ -92,6 +153,30 @@ class CameraCaptureController(
 
     fun unbind() {
         cameraProvider?.unbindAll()
+        camera = null
         imageCapture = null
+    }
+}
+
+private fun CameraLensFacing.toCameraSelectorLensFacing(): Int {
+    return when (this) {
+        CameraLensFacing.Back -> CameraSelector.LENS_FACING_BACK
+        CameraLensFacing.Front -> CameraSelector.LENS_FACING_FRONT
+    }
+}
+
+private fun Preview.Builder.applyTargetAspectRatio(targetAspectRatio: Int?): Preview.Builder {
+    return if (targetAspectRatio != null) {
+        setTargetAspectRatio(targetAspectRatio)
+    } else {
+        this
+    }
+}
+
+private fun ImageCapture.Builder.applyTargetAspectRatio(targetAspectRatio: Int?): ImageCapture.Builder {
+    return if (targetAspectRatio != null) {
+        setTargetAspectRatio(targetAspectRatio)
+    } else {
+        this
     }
 }

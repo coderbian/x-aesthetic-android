@@ -18,9 +18,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.xaesthetic.app.presentation.camera.CompositionGuide
+import com.xaesthetic.app.presentation.camera.centeredEquilateralTriangle
+import com.xaesthetic.app.presentation.camera.centeredLShape
+import com.xaesthetic.app.presentation.camera.guideContentRect
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.cameraColors
-import kotlin.math.min
+
+private const val CompositionGuideStrokeWidthPx = 2f
+private const val HorizonStrokeWidthPx = 3f
 
 @Composable
 fun CameraViewfinderOverlay(
@@ -59,7 +64,7 @@ fun CameraViewfinderOverlay(
                     color = colors.primary.copy(alpha = 0.55f),
                     start = Offset(center.x - dx, center.y - dy),
                     end = Offset(center.x + dx, center.y + dy),
-                    strokeWidth = 2f,
+                    strokeWidth = HorizonStrokeWidthPx,
                 )
             }
             Box(
@@ -92,8 +97,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCenterCross(
     width: Float,
     height: Float,
 ) {
-    drawLine(color, Offset(width / 2f, 0f), Offset(width / 2f, height), 1f)
-    drawLine(color, Offset(0f, height / 2f), Offset(width, height / 2f), 1f)
+    drawLine(color, Offset(width / 2f, 0f), Offset(width / 2f, height), CompositionGuideStrokeWidthPx)
+    drawLine(color, Offset(0f, height / 2f), Offset(width, height / 2f), CompositionGuideStrokeWidthPx)
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGoldenRatio(
@@ -104,10 +109,10 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGoldenRatio(
     val phi = 0.618f
     val vertical = width * phi
     val horizontal = height * phi
-    drawLine(color, Offset(vertical, 0f), Offset(vertical, height), 1f)
-    drawLine(color, Offset(width - vertical, 0f), Offset(width - vertical, height), 1f)
-    drawLine(color, Offset(0f, horizontal), Offset(width, horizontal), 1f)
-    drawLine(color, Offset(0f, height - horizontal), Offset(width, height - horizontal), 1f)
+    drawLine(color, Offset(vertical, 0f), Offset(vertical, height), CompositionGuideStrokeWidthPx)
+    drawLine(color, Offset(width - vertical, 0f), Offset(width - vertical, height), CompositionGuideStrokeWidthPx)
+    drawLine(color, Offset(0f, horizontal), Offset(width, horizontal), CompositionGuideStrokeWidthPx)
+    drawLine(color, Offset(0f, height - horizontal), Offset(width, height - horizontal), CompositionGuideStrokeWidthPx)
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDiagonal(
@@ -115,8 +120,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDiagonal(
     width: Float,
     height: Float,
 ) {
-    drawLine(color, Offset(0f, 0f), Offset(width, height), 1f)
-    drawLine(color, Offset(width, 0f), Offset(0f, height), 1f)
+    drawLine(color, Offset(0f, 0f), Offset(width, height), CompositionGuideStrokeWidthPx)
+    drawLine(color, Offset(width, 0f), Offset(0f, height), CompositionGuideStrokeWidthPx)
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGoldenTriangle(
@@ -124,14 +129,14 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGoldenTriangle(
     width: Float,
     height: Float,
 ) {
+    val triangle = centeredEquilateralTriangle(width, height)
     val path = Path().apply {
-        moveTo(0f, height)
-        lineTo(width, 0f)
-        lineTo(width, height)
+        moveTo(triangle.baseLeft.x, triangle.baseLeft.y)
+        lineTo(triangle.baseRight.x, triangle.baseRight.y)
+        lineTo(triangle.apex.x, triangle.apex.y)
         close()
     }
-    drawPath(path, color, style = Stroke(width = 1f))
-    drawLine(color, Offset(width * 0.5f, height * 0.5f), Offset(width, 0f), 1f)
+    drawPath(path, color, style = Stroke(width = CompositionGuideStrokeWidthPx))
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLShape(
@@ -139,11 +144,19 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLShape(
     width: Float,
     height: Float,
 ) {
-    val arm = min(width, height) * 0.35f
-    drawLine(color, Offset(0f, height - arm), Offset(0f, height), 1f)
-    drawLine(color, Offset(0f, height), Offset(arm, height), 1f)
-    drawLine(color, Offset(width - arm, 0f), Offset(width, 0f), 1f)
-    drawLine(color, Offset(width, 0f), Offset(width, arm), 1f)
+    val lShape = centeredLShape(width, height)
+    drawLine(
+        color,
+        lShape.verticalTop,
+        lShape.corner,
+        CompositionGuideStrokeWidthPx,
+    )
+    drawLine(
+        color,
+        lShape.corner,
+        lShape.horizontalEnd,
+        CompositionGuideStrokeWidthPx,
+    )
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLeadingLines(
@@ -151,9 +164,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLeadingLines(
     width: Float,
     height: Float,
 ) {
-    drawLine(color, Offset(width * 0.2f, height), Offset(width * 0.55f, height * 0.35f), 1f)
-    drawLine(color, Offset(width * 0.8f, height), Offset(width * 0.45f, height * 0.35f), 1f)
-    drawLine(color, Offset(width * 0.35f, height * 0.65f), Offset(width * 0.65f, height * 0.65f), 1f)
+    drawLine(color, Offset(width * 0.2f, height), Offset(width * 0.55f, height * 0.35f), CompositionGuideStrokeWidthPx)
+    drawLine(color, Offset(width * 0.8f, height), Offset(width * 0.45f, height * 0.35f), CompositionGuideStrokeWidthPx)
+    drawLine(color, Offset(width * 0.35f, height * 0.65f), Offset(width * 0.65f, height * 0.65f), CompositionGuideStrokeWidthPx)
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGrid(
@@ -165,10 +178,10 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGrid(
 ) {
     for (column in 1 until columns) {
         val x = width * column / columns
-        drawLine(color, Offset(x, 0f), Offset(x, height), 1f)
+        drawLine(color, Offset(x, 0f), Offset(x, height), CompositionGuideStrokeWidthPx)
     }
     for (row in 1 until rows) {
         val y = height * row / rows
-        drawLine(color, Offset(0f, y), Offset(width, y), 1f)
+        drawLine(color, Offset(0f, y), Offset(width, y), CompositionGuideStrokeWidthPx)
     }
 }

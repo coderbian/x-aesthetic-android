@@ -30,6 +30,22 @@ data class CameraCapabilities(
             multiFocusSupported ||
             manualFocusSupported
 
+    val anyProFocusModeSupported: Boolean
+        get() = continuousFocusSupported || multiFocusSupported || manualFocusSupported
+
+    fun isProFocusModeSupported(mode: ProFocusMode): Boolean = when (mode) {
+        ProFocusMode.Continuous -> continuousFocusSupported
+        ProFocusMode.Multi -> multiFocusSupported
+        ProFocusMode.Manual -> manualFocusSupported
+    }
+
+    fun preferredProFocusMode(): ProFocusMode? = when {
+        continuousFocusSupported -> ProFocusMode.Continuous
+        multiFocusSupported -> ProFocusMode.Multi
+        manualFocusSupported -> ProFocusMode.Manual
+        else -> null
+    }
+
     companion object {
         val Default = CameraCapabilities()
     }

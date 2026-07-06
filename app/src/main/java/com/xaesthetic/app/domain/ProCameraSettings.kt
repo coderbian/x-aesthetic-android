@@ -22,13 +22,8 @@ data class ProCameraSettings(
                 ?.clamp(exposureCompensation)
                 ?: 0f,
             focusMode = when {
-                focusMode == ProFocusMode.Manual && capabilities.manualFocusSupported -> focusMode
-                focusMode == ProFocusMode.Multi && capabilities.multiFocusSupported -> focusMode
-                focusMode == ProFocusMode.Continuous && capabilities.continuousFocusSupported -> focusMode
-                capabilities.continuousFocusSupported -> ProFocusMode.Continuous
-                capabilities.multiFocusSupported -> ProFocusMode.Multi
-                capabilities.manualFocusSupported -> ProFocusMode.Manual
-                else -> ProFocusMode.Continuous
+                capabilities.isProFocusModeSupported(focusMode) -> focusMode
+                else -> capabilities.preferredProFocusMode() ?: focusMode
             },
             focusDistance = focusDistance?.let { capabilities.focusDistanceRange?.clamp(it) },
         )

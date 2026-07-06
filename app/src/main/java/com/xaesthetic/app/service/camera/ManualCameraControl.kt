@@ -132,12 +132,6 @@ class ManualCameraControl {
                     CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE,
                 )
             }
-            else -> {
-                builder.setCaptureRequestOption(
-                    CaptureRequest.CONTROL_AF_MODE,
-                    CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE,
-                )
-            }
         }
     }
 }

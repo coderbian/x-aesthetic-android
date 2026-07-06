@@ -50,6 +50,7 @@ class CameraCapabilitiesRepository(
             }
         val minFocusDistance = characteristics.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE)
             ?: 0f
+        val maxAfRegions = characteristics.get(CameraCharacteristics.CONTROL_MAX_REGIONS_AF) ?: 0
         val maxDigitalZoom = characteristics.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM)
             ?.takeIf { it >= 1f }
             ?: 1f
@@ -69,11 +70,19 @@ class CameraCapabilitiesRepository(
             isoRange = isoRange,
             exposureTimeRangeNs = exposureTimeRange,
             whiteBalanceModes = characteristics.supportedWhiteBalanceModes(),
+            manualWhiteBalanceSupported = characteristics.supportsManualWhiteBalance(),
             exposureCompensationRange = exposureRange,
             exposureCompensationStep = exposureStep,
             tapToFocusSupported = afModes.any {
                 it == CameraCharacteristics.CONTROL_AF_MODE_AUTO ||
                     it == CameraCharacteristics.CONTROL_AF_MODE_MACRO ||
+                    it == CameraCharacteristics.CONTROL_AF_MODE_CONTINUOUS_PICTURE
+            },
+            continuousFocusSupported = afModes.contains(
+                CameraCharacteristics.CONTROL_AF_MODE_CONTINUOUS_PICTURE,
+            ),
+            multiFocusSupported = maxAfRegions > 0 && afModes.any {
+                it == CameraCharacteristics.CONTROL_AF_MODE_AUTO ||
                     it == CameraCharacteristics.CONTROL_AF_MODE_CONTINUOUS_PICTURE
             },
             manualFocusSupported = minFocusDistance > 0f &&
@@ -133,4 +142,9 @@ private fun CameraCharacteristics.supportedWhiteBalanceModes(): Set<WhiteBalance
         }
     }
     return mapped.ifEmpty { setOf(WhiteBalanceMode.Auto) }
+}
+
+private fun CameraCharacteristics.supportsManualWhiteBalance(): Boolean {
+    val modes = get(CameraCharacteristics.CONTROL_AWB_AVAILABLE_MODES)?.toSet().orEmpty()
+    return modes.contains(CameraCharacteristics.CONTROL_AWB_MODE_OFF)
 }

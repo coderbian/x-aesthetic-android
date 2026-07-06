@@ -10,17 +10,24 @@ data class CameraCapabilities(
     val isoRange: IntValueRange? = null,
     val exposureTimeRangeNs: LongValueRange? = null,
     val whiteBalanceModes: Set<WhiteBalanceMode> = setOf(WhiteBalanceMode.Auto),
+    val manualWhiteBalanceSupported: Boolean = false,
+    val whiteBalanceTemperatureRange: IntValueRange = IntValueRange(min = 2500, max = 8000),
     val exposureCompensationRange: FloatValueRange? = null,
     val exposureCompensationStep: Float? = null,
     val tapToFocusSupported: Boolean = false,
+    val continuousFocusSupported: Boolean = false,
+    val multiFocusSupported: Boolean = false,
     val manualFocusSupported: Boolean = false,
     val focusDistanceRange: FloatValueRange? = null,
 ) {
     val anyProControlSupported: Boolean
         get() = manualExposureSupported ||
             whiteBalanceModes.any { it != WhiteBalanceMode.Auto } ||
+            manualWhiteBalanceSupported ||
             exposureCompensationRange != null ||
             tapToFocusSupported ||
+            continuousFocusSupported ||
+            multiFocusSupported ||
             manualFocusSupported
 
     companion object {

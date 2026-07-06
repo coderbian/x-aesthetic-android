@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.xaesthetic.app.domain.CameraCapabilities
 import com.xaesthetic.app.domain.CameraLensFacing
 import com.xaesthetic.app.domain.CaptureMetadata
+import com.xaesthetic.app.domain.LiveCameraReadout
 import com.xaesthetic.app.domain.ProCameraSettings
 import com.xaesthetic.app.domain.ProFocusMode
 import com.xaesthetic.app.domain.WhiteBalanceMode
@@ -59,6 +60,7 @@ class CameraViewModel : ViewModel() {
                 _uiState.update { current ->
                     current.copy(
                         cameraMode = event.mode,
+                        activeProControl = null,
                         cameraHint = if (
                             event.mode == CameraMode.Professional &&
                             !current.cameraCapabilities.anyProControlSupported
@@ -115,21 +117,33 @@ class CameraViewModel : ViewModel() {
                 _uiState.update { it.copy(horizonAngleDegrees = event.degrees) }
             }
             is CameraUiEvent.CameraCapabilitiesUpdated -> updateCapabilities(event.capabilities)
+            is CameraUiEvent.LiveCameraReadoutUpdated -> updateLiveReadout(event.readout)
             is CameraUiEvent.ProIsoSelected -> updateProIso(event.iso)
             is CameraUiEvent.ProExposureTimeSelected -> updateProExposureTime(event.exposureTimeNs)
             is CameraUiEvent.ProWhiteBalanceSelected -> updateProWhiteBalance(event.mode)
+            is CameraUiEvent.ProWhiteBalanceTemperatureSelected -> updateProWhiteBalanceTemperature(event.kelvin)
             is CameraUiEvent.ProExposureCompensationChanged -> updateProExposureCompensation(event.compensation)
             is CameraUiEvent.ProFocusModeSelected -> updateProFocusMode(event.mode)
             is CameraUiEvent.ProFocusDistanceChanged -> updateProFocusDistance(event.distance)
+            is CameraUiEvent.ProControlSelected -> {
+                _uiState.update { current ->
+                    current.copy(
+                        activeProControl = event.control,
+                        activeOverlay = null,
+                        isFunctionTrayExpanded = false,
+                        reopenFunctionTrayAfterOverlay = false,
+                    )
+                }
+            }
             is CameraUiEvent.FocusPointSelected -> {
                 _uiState.update { current ->
                     if (
-                        current.cameraCapabilities.tapToFocusSupported &&
-                        current.proCameraSettings.focusMode == ProFocusMode.TapToFocus
+                        current.cameraCapabilities.multiFocusSupported &&
+                        current.proCameraSettings.focusMode == ProFocusMode.Multi
                     ) {
                         current.copy(focusPoint = FocusPoint(event.x, event.y), cameraHint = null)
                     } else {
-                        current.copy(cameraHint = "Tap-to-focus is not supported on this device.")
+                        current.copy(cameraHint = "AF-M is not supported on this device.")
                     }
                 }
             }
@@ -184,6 +198,7 @@ class CameraViewModel : ViewModel() {
             iso = proSettings?.iso,
             exposureTimeNs = proSettings?.exposureTimeNs,
             whiteBalanceMode = proSettings?.whiteBalanceMode?.name,
+            whiteBalanceTemperatureKelvin = proSettings?.whiteBalanceTemperatureKelvin,
             exposureCompensation = proSettings?.exposureCompensation,
             focusMode = proSettings?.focusMode?.name,
             focusDistance = proSettings?.focusDistance,
@@ -327,6 +342,7 @@ class CameraViewModel : ViewModel() {
                     current.proCameraSettings,
                     capabilities,
                 ).clampedTo(capabilities),
+                liveCameraReadout = LiveCameraReadout.Empty,
                 cameraHint = current.cameraHint.takeUnless {
                     current.cameraMode == CameraMode.Professional &&
                         capabilities.anyProControlSupported
@@ -335,15 +351,32 @@ class CameraViewModel : ViewModel() {
         }
     }
 
+    private fun updateLiveReadout(readout: LiveCameraReadout) {
+        _uiState.update { current ->
+            if (current.liveCameraReadout == readout) {
+                current
+            } else {
+                current.copy(liveCameraReadout = readout)
+            }
+        }
+    }
+
     private fun updateProIso(iso: Int?) {
         _uiState.update { current ->
             if (!current.cameraCapabilities.manualExposureSupported) {
                 current.copy(cameraHint = "Manual ISO is not supported on this device.")
             } else {
+                val resolvedIso = when {
+                    iso == null -> null
+                    current.proCameraSettings.iso == null -> {
+                        current.liveCameraReadout.iso
+                            ?.let { current.cameraCapabilities.isoRange?.clamp(it) }
+                            ?: iso.let { current.cameraCapabilities.isoRange?.clamp(it) }
+                    }
+                    else -> iso.let { current.cameraCapabilities.isoRange?.clamp(it) }
+                }
                 current.copy(
-                    proCameraSettings = current.proCameraSettings.copy(
-                        iso = iso?.let { current.cameraCapabilities.isoRange?.clamp(it) },
-                    ),
+                    proCameraSettings = current.proCameraSettings.copy(iso = resolvedIso),
                     cameraHint = null,
                 )
             }
@@ -355,11 +388,22 @@ class CameraViewModel : ViewModel() {
             if (!current.cameraCapabilities.manualExposureSupported) {
                 current.copy(cameraHint = "Manual shutter speed is not supported on this device.")
             } else {
+                val resolvedExposure = when {
+                    exposureTimeNs == null -> null
+                    current.proCameraSettings.exposureTimeNs == null -> {
+                        current.liveCameraReadout.exposureTimeNs
+                            ?.let { current.cameraCapabilities.exposureTimeRangeNs?.clamp(it) }
+                            ?: exposureTimeNs.let {
+                                current.cameraCapabilities.exposureTimeRangeNs?.clamp(it)
+                            }
+                    }
+                    else -> exposureTimeNs.let {
+                        current.cameraCapabilities.exposureTimeRangeNs?.clamp(it)
+                    }
+                }
                 current.copy(
                     proCameraSettings = current.proCameraSettings.copy(
-                        exposureTimeNs = exposureTimeNs?.let {
-                            current.cameraCapabilities.exposureTimeRangeNs?.clamp(it)
-                        },
+                        exposureTimeNs = resolvedExposure,
                     ),
                     cameraHint = null,
                 )
@@ -373,7 +417,36 @@ class CameraViewModel : ViewModel() {
                 current.copy(cameraHint = "This white balance option is not supported on this device.")
             } else {
                 current.copy(
-                    proCameraSettings = current.proCameraSettings.copy(whiteBalanceMode = mode),
+                    proCameraSettings = current.proCameraSettings.copy(
+                        whiteBalanceMode = mode,
+                        whiteBalanceTemperatureKelvin = null,
+                    ),
+                    cameraHint = null,
+                )
+            }
+        }
+    }
+
+    private fun updateProWhiteBalanceTemperature(kelvin: Int?) {
+        _uiState.update { current ->
+            if (kelvin == null) {
+                current.copy(
+                    proCameraSettings = current.proCameraSettings.copy(
+                        whiteBalanceMode = WhiteBalanceMode.Auto,
+                        whiteBalanceTemperatureKelvin = null,
+                    ),
+                    cameraHint = null,
+                )
+            } else if (!current.cameraCapabilities.manualWhiteBalanceSupported) {
+                current.copy(cameraHint = "Manual white balance is not supported on this device.")
+            } else {
+                current.copy(
+                    proCameraSettings = current.proCameraSettings.copy(
+                        whiteBalanceMode = WhiteBalanceMode.Daylight,
+                        whiteBalanceTemperatureKelvin = current.cameraCapabilities
+                            .whiteBalanceTemperatureRange
+                            .clamp(kelvin),
+                    ),
                     cameraHint = null,
                 )
             }
@@ -399,14 +472,14 @@ class CameraViewModel : ViewModel() {
     private fun updateProFocusMode(mode: ProFocusMode) {
         _uiState.update { current ->
             val supported = when (mode) {
-                ProFocusMode.Auto -> true
-                ProFocusMode.TapToFocus -> current.cameraCapabilities.tapToFocusSupported
+                ProFocusMode.Continuous -> current.cameraCapabilities.continuousFocusSupported
+                ProFocusMode.Multi -> current.cameraCapabilities.multiFocusSupported
                 ProFocusMode.Manual -> current.cameraCapabilities.manualFocusSupported
             }
             if (supported) {
                 current.copy(
                     proCameraSettings = current.proCameraSettings.copy(focusMode = mode),
-                    focusPoint = current.focusPoint.takeIf { mode == ProFocusMode.TapToFocus },
+                    focusPoint = current.focusPoint.takeIf { mode == ProFocusMode.Multi },
                     cameraHint = null,
                 )
             } else {
@@ -464,6 +537,7 @@ class CameraViewModel : ViewModel() {
         _uiState.update {
             it.copy(
                 activeOverlay = null,
+                activeProControl = null,
                 isFunctionTrayExpanded = false,
                 reopenFunctionTrayAfterOverlay = false,
             )
@@ -500,10 +574,6 @@ class CameraViewModel : ViewModel() {
         capabilities: CameraCapabilities,
     ): ProCameraSettings {
         return current.copy(
-            iso = current.iso ?: capabilities.isoRange?.let { (it.min + it.max) / 2 },
-            exposureTimeNs = current.exposureTimeNs ?: capabilities.exposureTimeRangeNs?.let {
-                it.min + (it.max - it.min) / 2L
-            },
             exposureCompensation = capabilities.exposureCompensationRange
                 ?.clamp(current.exposureCompensation)
                 ?: 0f,

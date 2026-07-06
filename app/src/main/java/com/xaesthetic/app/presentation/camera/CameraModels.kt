@@ -78,3 +78,11 @@ data class FocusPoint(
     val x: Float,
     val y: Float,
 )
+
+enum class ProControlType(val compactLabel: String) {
+    Iso("ISO"),
+    ShutterSpeed("SPEED"),
+    ExposureValue("EV"),
+    Focus("AF"),
+    WhiteBalance("WB"),
+}

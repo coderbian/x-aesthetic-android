@@ -290,10 +290,25 @@ Không dùng pill trên preview — chỉ đổi màu icon AI Coach ở top quic
 
 | Thành phần | Behavior |
 |---|---|
-| Camera preview | Hiển thị live CameraX preview. |
+| Camera preview | Hiển thị live CameraX preview trong **viewfinder frame** theo ratio đã chọn. |
 | Tap preview | Future/MVP nếu có: focus tại điểm tap. |
 | Pinch zoom | Future: đổi zoom ratio, đồng bộ lens selector. |
-| Overlay | Grid / AI hint / focus ring nằm trên preview. |
+| Overlay | Grid / AI hint / focus ring nằm **trong frame** preview. |
+
+### Viewfinder frame theo ratio (MVP UI)
+
+| Ratio | Frame layout |
+|---|---|
+| **3:4** (default) | Full width, bắt đầu ngay dưới top quick bar; height = `width × 4/3`. |
+| **9:16** | Full width, bắt đầu ngay dưới top quick bar; height = `width × 16/9`. Có thể tràn xuống dưới bottom chrome; UI overlay lên preview. |
+| **1:1** | Vuông `min(width, availableHeight)`, căn giữa dọc với **bias lên trên** (`ONE_ONE_VERTICAL_BIAS = 0.35`). |
+| **Full** | Edge-to-edge toàn màn hình. |
+
+- Vùng ngoài frame: **letterbox đen solid** (`cameraColors.background`).
+- Bottom chrome (lens row, shutter, mode carousel) luôn overlay; không cắt height frame theo vùng Column.
+- Capture output crop khớp frame UI: follow-up Phase 6+ (CameraX target ratio only trong MVP).
+
+Implementation: `ViewfinderFrameCalculator.kt`, `CameraViewfinderHost.kt`.
 
 ---
 
@@ -729,7 +744,36 @@ PORTRAIT
 
 ## 9.5 PROFESSIONAL mode — Pro control panel (MVP)
 
-Pro panel xuất hiện khi `cameraMode == Professional`, phía trên lens row hoặc vùng dedicated phía trên bottom controls (theo `docs/DESIGN.md` khi có mock).
+Pro panel xuất hiện khi `cameraMode == Professional` dưới dạng Samsung-style manual controls **overlay ở cạnh dưới viewfinder**, ngay phía trên lens selector row — không nằm dưới top quick bar.
+
+**Vị trí layout (từ trên xuống):**
+
+```text
+Top Quick Bar
+Viewfinder (preview)
+  └─ Grid / horizon / tap (trong frame bounds)
+Pro control panel (PROFESSIONAL) — **dock cố định** ngay trên lens row, không gắn đáy preview frame
+Lens selector + function tray row
+Bottom capture (gallery | shutter | flip)
+Mode carousel (AUTO | PROFESSIONAL)
+```
+
+Default collapsed:
+
+```text
+( ISO | SPEED | EV | AF | WB )
+```
+
+Expanded:
+
+- Tap một config → bar mở full width thành 5 ô chữ nhật: ISO, SPEED, EV, FOCUS, WB.
+- Ruler/manual slider hiện bên dưới bar cho config đang chọn.
+- Tap viewfinder → collapse bar về pill gọn.
+- Text màu `cameraActive` khi config đang được chọn hoặc đang ở manual mode.
+- ISO, SPEED, WB có Auto mode; khi Auto hiển thị `A` trước giá trị **live** từ preview (`LiveCameraReadout` qua Camera2 capture callback).
+- Ruler dùng **ScrollableRulerPicker**: thước rộng hơn màn hình, chỉ số cố định ở giữa, kéo ngang để chọn; dừng khi tick đầu/cuối chạm giữa.
+- EV là manual mặc định; text chỉ vàng khi đang chọn hoặc giá trị khác `0.0`.
+- Focus: AF-C là default/white; AF-M hoặc Manual là active/yellow.
 
 ### Controls MVP
 
@@ -737,9 +781,9 @@ Pro panel xuất hiện khi `cameraMode == Professional`, phía trên lens row h
 |---|---|
 | **ISO** | Cập nhật `ProCameraSettings.iso`; gửi `SENSOR_SENSITIVITY` qua Camera2Interop nếu `manualExposureSupported`. |
 | **Shutter speed** | Cập nhật `exposureTimeNs` trong range device; gửi `SENSOR_EXPOSURE_TIME`. |
-| **White balance** | Chọn preset WB hoặc manual WB nếu support; gửi `CONTROL_AWB_MODE` / color correction tương ứng. |
+| **White balance** | Auto hoặc manual Kelvin; gửi `CONTROL_AWB_MODE_OFF` + color correction gains khi manual WB supported. |
 | **EV** | Chỉnh exposure compensation khi AE còn partial auto hoặc như offset được device cho phép. |
-| **Focus** | Tap-to-focus trên viewfinder và/hoặc slider manual focus nếu `manualFocusSupported`. |
+| **Focus** | AF-C, AF-Multi, hoặc Manual focus slider tùy capability. |
 
 ### Capability & unsupported device
 

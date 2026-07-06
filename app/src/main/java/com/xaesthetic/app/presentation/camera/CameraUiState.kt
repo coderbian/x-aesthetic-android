@@ -3,6 +3,7 @@ package com.xaesthetic.app.presentation.camera
 import com.xaesthetic.app.domain.CameraCapabilities
 import com.xaesthetic.app.domain.CameraLensFacing
 import com.xaesthetic.app.domain.CaptureMetadata
+import com.xaesthetic.app.domain.LiveCameraReadout
 import com.xaesthetic.app.domain.ProCameraSettings
 
 data class CameraUiState(
@@ -25,6 +26,8 @@ data class CameraUiState(
     val horizonEnabled: Boolean = false,
     val horizonAngleDegrees: Float = 0f,
     val proCameraSettings: ProCameraSettings = ProCameraSettings.Default,
+    val liveCameraReadout: LiveCameraReadout = LiveCameraReadout.Empty,
+    val activeProControl: ProControlType? = null,
     val focusPoint: FocusPoint? = null,
     val cameraHint: String? = null,
     val lastCapturedPhotoPath: String? = null,

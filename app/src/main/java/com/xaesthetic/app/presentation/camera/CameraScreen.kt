@@ -7,17 +7,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.AspectRatio as CameraXAspectRatio
 import androidx.camera.core.ImageCapture
 import androidx.camera.view.PreviewView
-import androidx.compose.foundation.border
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -25,14 +22,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,13 +42,12 @@ import com.xaesthetic.app.presentation.camera.components.CameraLensFunctionRow
 import com.xaesthetic.app.presentation.camera.components.CameraOverlayHost
 import com.xaesthetic.app.presentation.camera.components.CameraProControlPanel
 import com.xaesthetic.app.presentation.camera.components.CameraQuickBar
+import com.xaesthetic.app.presentation.camera.components.CameraViewfinderHost
 import com.xaesthetic.app.presentation.camera.components.CameraViewfinderOverlay
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.XAestheticTextStyle
 import com.xaesthetic.app.presentation.design.cameraColors
 import com.xaesthetic.app.service.camera.CameraCaptureController
-import com.xaesthetic.app.domain.ProFocusMode
-import kotlin.math.roundToInt
 
 @Composable
 fun CameraScreen(
@@ -69,6 +66,7 @@ fun CameraScreen(
     val cameraController = remember(context) {
         CameraCaptureController(context)
     }
+    var topBarHeightPx by remember { mutableFloatStateOf(0f) }
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -94,6 +92,9 @@ fun CameraScreen(
         uiState.aspectRatio,
     ) {
         if (uiState.hasPermission) {
+            cameraController.setLiveReadoutListener { readout ->
+                viewModel.onEvent(CameraUiEvent.LiveCameraReadoutUpdated(readout))
+            }
             cameraController.bindToLifecycle(
                 lifecycleOwner = lifecycleOwner,
                 previewView = previewView,
@@ -108,6 +109,7 @@ fun CameraScreen(
         }
 
         onDispose {
+            cameraController.setLiveReadoutListener(null)
             cameraController.unbind()
         }
     }
@@ -176,16 +178,27 @@ fun CameraScreen(
             .fillMaxSize()
             .background(colors.background),
     ) {
-        AndroidView(
-            factory = { previewView },
-            modifier = Modifier.fillMaxSize(),
-        )
+        CameraViewfinderHost(
+            aspectRatio = uiState.aspectRatio,
+            topBarHeightPx = topBarHeightPx,
+            previewView = previewView,
+        ) { _, frameModifier ->
+            CameraViewfinderOverlay(
+                compositionGuide = uiState.compositionGuide,
+                horizonEnabled = uiState.horizonEnabled,
+                horizonAngleDegrees = uiState.horizonAngleDegrees,
+                modifier = frameModifier,
+            )
 
-        CameraViewfinderOverlay(
-            compositionGuide = uiState.compositionGuide,
-            horizonEnabled = uiState.horizonEnabled,
-            horizonAngleDegrees = uiState.horizonAngleDegrees,
-        )
+            Box(
+                modifier = frameModifier
+                    .pointerInput(Unit) {
+                        detectTapGestures {
+                            viewModel.onEvent(CameraUiEvent.ViewfinderTapped)
+                        }
+                    },
+            )
+        }
 
         Column(modifier = Modifier.fillMaxSize()) {
             CameraQuickBar(
@@ -197,60 +210,18 @@ fun CameraScreen(
                         viewModel.onEvent(event)
                     }
                 },
+                modifier = Modifier.onGloballyPositioned { coordinates ->
+                    topBarHeightPx = coordinates.size.height.toFloat()
+                },
             )
 
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .pointerInput(
-                        uiState.proCameraSettings.focusMode,
-                        uiState.cameraCapabilities.tapToFocusSupported,
-                    ) {
-                        detectTapGestures { offset ->
-                            viewModel.onEvent(CameraUiEvent.ViewfinderTapped)
-                            if (uiState.proCameraSettings.focusMode == ProFocusMode.TapToFocus) {
-                                viewModel.onEvent(
-                                    CameraUiEvent.FocusPointSelected(
-                                        x = offset.x,
-                                        y = offset.y,
-                                    ),
-                                )
-                                cameraController.focusAt(
-                                    previewView = previewView,
-                                    x = offset.x,
-                                    y = offset.y,
-                                    capabilities = uiState.cameraCapabilities,
-                                )
-                            }
-                        }
-                    },
-            ) {
-                uiState.focusPoint
-                    ?.takeIf {
-                        uiState.proCameraSettings.focusMode == ProFocusMode.TapToFocus &&
-                            uiState.cameraCapabilities.tapToFocusSupported
-                    }
-                    ?.let { point ->
-                        Box(
-                            modifier = Modifier
-                                .offset {
-                                    IntOffset(
-                                        x = (point.x - 24.dp.toPx()).roundToInt(),
-                                        y = (point.y - 24.dp.toPx()).roundToInt(),
-                                    )
-                                }
-                                .size(48.dp)
-                                .border(2.dp, colors.active, CircleShape),
-                        )
-                    }
-            }
+            Spacer(modifier = Modifier.weight(1f))
 
             if (uiState.proPanelVisible) {
                 CameraProControlPanel(
                     state = uiState,
                     onEvent = viewModel::onEvent,
-                    modifier = Modifier.padding(bottom = XAestheticSpacing.spaceSm),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 

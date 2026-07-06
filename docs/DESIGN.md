@@ -538,6 +538,23 @@ Default visible lens/zoom options:
 
 
 
+### 9.1.2.1 PROFESSIONAL pro control bar
+
+When `cameraMode == Professional`, the Samsung-style pro bar (`CameraProControlPanel.kt`) sits in a **fixed bottom-chrome slot** directly above the lens selector row — not anchored to the preview frame bottom edge.
+
+**Collapsed:** centered pill `( ISO | S | EV | AF | WB )` with translucent dark background.
+
+**Expanded:** full-width segmented bar + ruler band below it; lens selector row remains visible underneath on the black chrome area.
+
+**Placement rules:**
+
+- Pro bar is **not** placed under the top quick bar
+- Pro bar is **not** tied to the viewfinder frame bottom (avoids jitter from live readout / ratio changes)
+- Lens pill (`1x | 2 | 3`) stays in `CameraLensFunctionRow` and is always visible unless the function tray is expanded or a ratio/timer inline picker is open
+- Tap viewfinder (preview area) collapses expanded bar back to pill
+
+
+
 ### 9.1.3 Function tray items (expanded)
 
 Tray items duplicate some top quick bar controls for discoverability:
@@ -559,6 +576,8 @@ When a bar-style selector opens from the tray (e.g. Ratio, Timer), hide the tray
 **Note:** §9.1.2 describes collapsed/expanded tray behavior. Former §9.1.3 "Expandable function tray" is merged into §9.1.2.
 
 ### 9.1.4 Viewfinder overlays
+
+**Aspect ratio framing (MVP):** Preview is clipped to a computed frame (`CameraViewfinderHost.kt`). Letterbox areas outside the frame use solid black. Tall ratios (e.g. 9:16) may extend under bottom chrome; controls remain overlaid. Grid, horizon, and tap targets are scoped to the frame bounds. Pro controls are docked in bottom chrome above the lens row.
 
 Supported guidance overlays:
 

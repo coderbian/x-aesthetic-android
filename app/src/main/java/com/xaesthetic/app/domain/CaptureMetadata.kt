@@ -11,6 +11,7 @@ data class CaptureMetadata(
     val iso: Int? = null,
     val exposureTimeNs: Long? = null,
     val whiteBalanceMode: String? = null,
+    val whiteBalanceTemperatureKelvin: Int? = null,
     val exposureCompensation: Float? = null,
     val focusMode: String? = null,
     val focusDistance: Float? = null,

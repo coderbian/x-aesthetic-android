@@ -1,6 +1,7 @@
 package com.xaesthetic.app.service.camera
 
 import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.params.RggbChannelVector
 import androidx.camera.camera2.interop.Camera2CameraControl
 import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.core.Camera
@@ -41,7 +42,7 @@ class ManualCameraControl {
             applyExposureCompensation(builder, settings, capabilities)
         }
 
-        applyWhiteBalance(builder, settings.whiteBalanceMode, capabilities)
+        applyWhiteBalance(builder, settings, capabilities)
         applyFocus(builder, settings, capabilities)
 
         Camera2CameraControl.from(camera.cameraControl)
@@ -70,11 +71,30 @@ class ManualCameraControl {
 
     private fun applyWhiteBalance(
         builder: CaptureRequestOptions.Builder,
-        whiteBalanceMode: WhiteBalanceMode,
+        settings: ProCameraSettings,
         capabilities: CameraCapabilities,
     ) {
-        val mode = if (whiteBalanceMode in capabilities.whiteBalanceModes) {
-            whiteBalanceMode
+        if (
+            settings.whiteBalanceTemperatureKelvin != null &&
+            capabilities.manualWhiteBalanceSupported
+        ) {
+            builder.setCaptureRequestOption(
+                CaptureRequest.CONTROL_AWB_MODE,
+                CaptureRequest.CONTROL_AWB_MODE_OFF,
+            )
+            builder.setCaptureRequestOption(
+                CaptureRequest.COLOR_CORRECTION_MODE,
+                CaptureRequest.COLOR_CORRECTION_MODE_TRANSFORM_MATRIX,
+            )
+            builder.setCaptureRequestOption(
+                CaptureRequest.COLOR_CORRECTION_GAINS,
+                settings.whiteBalanceTemperatureKelvin.toRggbGains(),
+            )
+            return
+        }
+
+        val mode = if (settings.whiteBalanceMode in capabilities.whiteBalanceModes) {
+            settings.whiteBalanceMode
         } else {
             WhiteBalanceMode.Auto
         }
@@ -100,6 +120,18 @@ class ManualCameraControl {
                         ?: settings.focusDistance,
                 )
             }
+            settings.focusMode == ProFocusMode.Multi && capabilities.multiFocusSupported -> {
+                builder.setCaptureRequestOption(
+                    CaptureRequest.CONTROL_AF_MODE,
+                    CaptureRequest.CONTROL_AF_MODE_AUTO,
+                )
+            }
+            settings.focusMode == ProFocusMode.Continuous && capabilities.continuousFocusSupported -> {
+                builder.setCaptureRequestOption(
+                    CaptureRequest.CONTROL_AF_MODE,
+                    CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE,
+                )
+            }
             else -> {
                 builder.setCaptureRequestOption(
                     CaptureRequest.CONTROL_AF_MODE,
@@ -108,6 +140,13 @@ class ManualCameraControl {
             }
         }
     }
+}
+
+private fun Int.toRggbGains(): RggbChannelVector {
+    val normalized = ((this - 2500).coerceIn(0, 5500)) / 5500f
+    val red = 2.2f - normalized * 0.8f
+    val blue = 1.2f + normalized * 0.9f
+    return RggbChannelVector(red, 1f, 1f, blue)
 }
 
 private fun WhiteBalanceMode.toCamera2AwbMode(): Int {

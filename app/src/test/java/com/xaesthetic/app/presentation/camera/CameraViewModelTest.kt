@@ -3,6 +3,7 @@ package com.xaesthetic.app.presentation.camera
 import com.xaesthetic.app.domain.CameraCapabilities
 import com.xaesthetic.app.domain.FloatValueRange
 import com.xaesthetic.app.domain.IntValueRange
+import com.xaesthetic.app.domain.LiveCameraReadout
 import com.xaesthetic.app.domain.LongValueRange
 import com.xaesthetic.app.domain.WhiteBalanceMode
 import org.junit.Assert.assertEquals
@@ -292,6 +293,52 @@ class CameraViewModelTest {
 
         assertNull(viewModel.uiState.value.activeOverlay)
         assertFalse(viewModel.uiState.value.isFunctionTrayExpanded)
+    }
+
+    @Test
+    fun cameraCapabilitiesUpdated_keepsIsoAndShutterInAuto() {
+        val viewModel = CameraViewModel()
+        viewModel.onEvent(
+            CameraUiEvent.CameraCapabilitiesUpdated(
+                CameraCapabilities(
+                    manualExposureSupported = true,
+                    isoRange = IntValueRange(min = 100, max = 3200),
+                    exposureTimeRangeNs = LongValueRange(min = 1_000_000L, max = 1_000_000_000L),
+                ),
+            ),
+        )
+
+        val settings = viewModel.uiState.value.proCameraSettings
+        assertNull(settings.iso)
+        assertNull(settings.exposureTimeNs)
+    }
+
+    @Test
+    fun proIsoSelected_fromAutoUsesLiveReadoutValue() {
+        val viewModel = CameraViewModel()
+        viewModel.onEvent(
+            CameraUiEvent.CameraCapabilitiesUpdated(
+                CameraCapabilities(
+                    manualExposureSupported = true,
+                    isoRange = IntValueRange(min = 100, max = 3200),
+                ),
+            ),
+        )
+        viewModel.onEvent(CameraUiEvent.LiveCameraReadoutUpdated(LiveCameraReadout(iso = 812)))
+
+        viewModel.onEvent(CameraUiEvent.ProIsoSelected(400))
+
+        assertEquals(812, viewModel.uiState.value.proCameraSettings.iso)
+    }
+
+    @Test
+    fun liveCameraReadoutUpdated_updatesUiState() {
+        val viewModel = CameraViewModel()
+        val readout = LiveCameraReadout(iso = 640, exposureTimeNs = 16_666_666L)
+
+        viewModel.onEvent(CameraUiEvent.LiveCameraReadoutUpdated(readout))
+
+        assertEquals(readout, viewModel.uiState.value.liveCameraReadout)
     }
 
     @Test

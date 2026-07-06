@@ -1,6 +1,8 @@
 package com.xaesthetic.app.service.camera
 
 import android.content.Context
+import android.hardware.camera2.CameraCaptureSession
+import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.core.AspectRatio
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
@@ -15,6 +17,7 @@ import androidx.lifecycle.LifecycleOwner
 import com.xaesthetic.app.domain.CameraCapabilities
 import com.xaesthetic.app.domain.CameraLensFacing
 import com.xaesthetic.app.domain.CaptureMetadata
+import com.xaesthetic.app.domain.LiveCameraReadout
 import com.xaesthetic.app.domain.ProCameraSettings
 import java.io.File
 import java.util.UUID
@@ -26,11 +29,20 @@ class CameraCaptureController(
 ) {
     private val capabilitiesRepository = CameraCapabilitiesRepository(context)
     private val manualCameraControl = ManualCameraControl()
+    private val mainExecutor = ContextCompat.getMainExecutor(context)
 
     private var cameraProvider: ProcessCameraProvider? = null
     private var imageCapture: ImageCapture? = null
     private var camera: Camera? = null
     private var lensFacing: CameraLensFacing = CameraLensFacing.Back
+    private var liveReadoutListener: ((LiveCameraReadout) -> Unit)? = null
+    private var liveReadoutMonitor: LiveCameraReadoutMonitor? = null
+    private var sessionCaptureCallback: CameraCaptureSession.CaptureCallback? = null
+
+    fun setLiveReadoutListener(listener: ((LiveCameraReadout) -> Unit)?) {
+        liveReadoutListener = listener
+        liveReadoutMonitor?.reset()
+    }
 
     fun bindToLifecycle(
         lifecycleOwner: LifecycleOwner,
@@ -46,8 +58,18 @@ class CameraCaptureController(
             {
                 try {
                     val provider = cameraProviderFuture.get()
-                    val preview = Preview.Builder()
+                    val previewBuilder = Preview.Builder()
                         .applyTargetAspectRatio(targetAspectRatio)
+                    val monitor = LiveCameraReadoutMonitor { readout ->
+                        liveReadoutListener?.let { listener ->
+                            mainExecutor.execute { listener(readout) }
+                        }
+                    }
+                    liveReadoutMonitor = monitor
+                    sessionCaptureCallback = monitor.sessionCaptureCallback
+                    Camera2Interop.Extender(previewBuilder)
+                        .setSessionCaptureCallback(monitor.sessionCaptureCallback)
+                    val preview = previewBuilder
                         .build()
                         .also { it.surfaceProvider = previewView.surfaceProvider }
                     imageCapture = ImageCapture.Builder()
@@ -155,6 +177,9 @@ class CameraCaptureController(
         cameraProvider?.unbindAll()
         camera = null
         imageCapture = null
+        liveReadoutMonitor?.reset()
+        liveReadoutMonitor = null
+        sessionCaptureCallback = null
     }
 }
 

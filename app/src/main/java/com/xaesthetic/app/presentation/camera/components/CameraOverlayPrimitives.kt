@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -41,27 +40,6 @@ fun CameraModalScrim(
                 indication = null,
             ) { /* consume */ },
         ) {
-            content()
-        }
-    }
-}
-
-@Composable
-fun CameraFloatingBar(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val colors = cameraColors
-
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(top = 52.dp, start = XAestheticSpacing.spaceMd, end = XAestheticSpacing.spaceMd),
-        shape = XAestheticShapes.card,
-        color = colors.surfaceTranslucent,
-    ) {
-        Box(modifier = Modifier.padding(XAestheticSpacing.spaceSm)) {
             content()
         }
     }

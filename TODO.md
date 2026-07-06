@@ -214,7 +214,7 @@ Primary references:
 
 ### Layout shell (done / in progress)
 
-- [x] Top quick bar: Flash / 3:4 / Grid / AI Coach
+- [x] Top quick bar: Flash / Horizon / Grid / AI Coach
 - [x] Bottom capture layout (gallery thumbnail / shutter / switch)
 - [x] Mode carousel: AUTO + PROFESSIONAL
 - [x] Remove/replace v1 always-visible settings panel as primary shooting UX
@@ -227,14 +227,14 @@ Primary references:
 
 - [x] Expandable function tray in shared lens row (`CameraLensFunctionRow`): 2×2 toggle, expand R→L overlay, Close
 - [x] Lens selector pill: `1x` / `2` / `3` (zoom `0.5–5` pill removed)
-- [x] Ratio Picker UI (floating dark popup under top bar)
+- [x] Ratio Picker UI (selector bar overlays lens/function row)
 - [x] Grid Selector UI (long press top bar Grid; tray Grid; settings grid type)
 - [x] Timer Picker UI (from tray Timer)
-- [x] AI Guide Settings UI (from tray AI Guide; MVP Off / On)
-- [x] Camera Settings popup UI (Horizon, Grid type, AI Coach intensity)
+- [-] AI Guide Settings modal skipped; tray AI uses direct toggle synced with top bar
+- [x] Camera Settings popup UI (Horizon only)
 - [x] Grid overlay variants: all `CompositionGuide` types + Off (Rule of Thirds, Center, Golden Ratio, Diagonal, etc.)
 - [x] Horizon overlay placeholder (toggle from Settings)
-- [x] AI Coach active state via top bar icon color only (no viewfinder text pill)
+- [x] AI Coach active state via synced top bar + function tray icon color only
 - [x] Gallery thumbnail UI (placeholder + last-capture preview)
 - [x] Countdown overlay UI (timer active)
 - [ ] Future NIGHT + PORTRAIT photo modes
@@ -277,16 +277,16 @@ Tasks:
 
 - [~] Expand `CameraUiState` toward behavior spec (`GridMode`, `CaptureTimer`, picker flags, `selectedZoom`, etc.)
 - [~] Top bar Flash: cycle Off → Auto → On (UI state; CameraX in Phase 6)
-- [x] Top bar Ratio: open picker and update state
+- [x] Ratio selector is tray-only; selecting ratio reopens function tray
 - [x] Top bar Grid: tap Off ↔ Rule of Thirds; long press opens selector
-- [x] Top bar AI Coach: toggle on/off
+- [x] Top bar AI Coach: toggle on/off; synced with tray icon state
 - [x] Grid long press + tray Grid → Grid Selector
 - [x] Tray expand/collapse; Close; scrim dismiss
-- [x] Tray items: Settings, Flash, Timer, Ratio, Grid, AI Guide (per §7)
+- [x] Tray items: Settings, Flash, Timer, Ratio, Grid, AI Guide (per §7), with synced Flash/AI icon states
 - [x] Popup mutual exclusion when multiple pickers open (§11)
 - [~] Timer picker + countdown + cancel; capture uses timer (UI demo; full capture-after-countdown in Phase 5 polish)
 - [x] AI Guide Settings sync with top bar AI Coach
-- [x] Camera Settings popup wiring (Horizon, Grid type, AI intensity)
+- [x] Camera Settings popup wiring (Horizon only)
 - [x] Lens selector: select `1x` / `2` / `3` (UI state)
 - [x] Capture closes tray/pickers; mode change closes tray/pickers
 - [x] Gallery thumbnail tap → review last capture (until Gallery exists)

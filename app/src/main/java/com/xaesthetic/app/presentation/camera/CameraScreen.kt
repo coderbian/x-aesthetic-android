@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -129,12 +130,20 @@ fun CameraScreen(
                 },
             )
 
-            Box(modifier = Modifier.weight(1f))
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    ) {
+                        viewModel.onEvent(CameraUiEvent.ViewfinderTapped)
+                    },
+            )
 
             CameraLensFunctionRow(
-                selected = uiState.selectedZoom,
-                aspectRatio = uiState.aspectRatio,
-                isFunctionTrayExpanded = uiState.isFunctionTrayExpanded,
+                state = uiState,
                 onEvent = viewModel::onEvent,
             )
 

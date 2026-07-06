@@ -15,9 +15,9 @@ data class CameraUiState(
     val selectedZoom: LensZoom = LensZoom.OneX,
     val timerMode: TimerMode = TimerMode.Off,
     val horizonEnabled: Boolean = false,
-    val aiCoachIntensity: AiCoachIntensity = AiCoachIntensity.Off,
     val lastCapturedPhotoPath: String? = null,
     val countdownRemaining: Int? = null,
+    val reopenFunctionTrayAfterOverlay: Boolean = false,
 ) {
     val gridActive: Boolean
         get() = compositionGuide != null

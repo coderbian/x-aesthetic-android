@@ -72,25 +72,44 @@ class CameraViewModelTest {
     }
 
     @Test
-    fun aspectRatioClicked_opensRatioPicker() {
+    fun trayRatioClicked_opensRatioPickerAndHidesTray() {
         val viewModel = CameraViewModel()
 
-        assertEquals(AspectRatio.ThreeFour, viewModel.uiState.value.aspectRatio)
+        viewModel.onEvent(CameraUiEvent.FunctionTrayToggled)
+
+        assertTrue(viewModel.uiState.value.isFunctionTrayExpanded)
         assertNull(viewModel.uiState.value.activeOverlay)
 
-        viewModel.onEvent(CameraUiEvent.AspectRatioClicked)
+        viewModel.onEvent(CameraUiEvent.TrayRatioClicked)
+
         assertEquals(CameraOverlay.RatioPicker, viewModel.uiState.value.activeOverlay)
+        assertFalse(viewModel.uiState.value.isFunctionTrayExpanded)
     }
 
     @Test
-    fun aspectRatioSelected_updatesRatioAndDismissesOverlay() {
+    fun aspectRatioSelected_updatesRatioAndReturnsToTray() {
         val viewModel = CameraViewModel()
 
-        viewModel.onEvent(CameraUiEvent.AspectRatioClicked)
+        viewModel.onEvent(CameraUiEvent.FunctionTrayToggled)
+        viewModel.onEvent(CameraUiEvent.TrayRatioClicked)
         viewModel.onEvent(CameraUiEvent.AspectRatioSelected(AspectRatio.NineSixteen))
 
         assertEquals(AspectRatio.NineSixteen, viewModel.uiState.value.aspectRatio)
         assertNull(viewModel.uiState.value.activeOverlay)
+        assertTrue(viewModel.uiState.value.isFunctionTrayExpanded)
+    }
+
+    @Test
+    fun horizonClicked_togglesState() {
+        val viewModel = CameraViewModel()
+
+        assertFalse(viewModel.uiState.value.horizonEnabled)
+
+        viewModel.onEvent(CameraUiEvent.HorizonClicked)
+        assertTrue(viewModel.uiState.value.horizonEnabled)
+
+        viewModel.onEvent(CameraUiEvent.HorizonClicked)
+        assertFalse(viewModel.uiState.value.horizonEnabled)
     }
 
     @Test
@@ -101,14 +120,13 @@ class CameraViewModelTest {
 
         viewModel.onEvent(CameraUiEvent.AiCoachToggled)
         assertTrue(viewModel.uiState.value.aiCoachEnabled)
-        assertEquals(AiCoachIntensity.On, viewModel.uiState.value.aiCoachIntensity)
     }
 
     @Test
     fun modeSelected_updatesCameraModeAndDismissesOverlays() {
         val viewModel = CameraViewModel()
 
-        viewModel.onEvent(CameraUiEvent.AspectRatioClicked)
+        viewModel.onEvent(CameraUiEvent.TrayRatioClicked)
         viewModel.onEvent(CameraUiEvent.ModeSelected(CameraMode.Professional))
 
         assertEquals(CameraMode.Professional, viewModel.uiState.value.cameraMode)
@@ -150,6 +168,21 @@ class CameraViewModelTest {
         assertTrue(viewModel.uiState.value.isFunctionTrayExpanded)
 
         viewModel.onEvent(CameraUiEvent.FunctionTrayClosed)
+        assertFalse(viewModel.uiState.value.isFunctionTrayExpanded)
+    }
+
+    @Test
+    fun viewfinderTapped_closesTrayAndInlineOverlay() {
+        val viewModel = CameraViewModel()
+
+        viewModel.onEvent(CameraUiEvent.FunctionTrayToggled)
+        viewModel.onEvent(CameraUiEvent.TrayTimerClicked)
+
+        assertEquals(CameraOverlay.TimerPicker, viewModel.uiState.value.activeOverlay)
+
+        viewModel.onEvent(CameraUiEvent.ViewfinderTapped)
+
+        assertNull(viewModel.uiState.value.activeOverlay)
         assertFalse(viewModel.uiState.value.isFunctionTrayExpanded)
     }
 

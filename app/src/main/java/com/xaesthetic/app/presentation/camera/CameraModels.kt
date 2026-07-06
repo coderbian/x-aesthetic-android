@@ -65,13 +65,7 @@ enum class CameraOverlay {
     RatioPicker,
     GridSelector,
     TimerPicker,
-    AiGuideSettings,
     CameraSettings,
-}
-
-enum class AiCoachIntensity(val label: String) {
-    Off("Off"),
-    On("On"),
 }
 
 data class GuideToggles(

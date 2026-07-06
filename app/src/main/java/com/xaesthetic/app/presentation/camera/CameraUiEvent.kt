@@ -2,7 +2,7 @@ package com.xaesthetic.app.presentation.camera
 
 sealed interface CameraUiEvent {
     data object FlashClicked : CameraUiEvent
-    data object AspectRatioClicked : CameraUiEvent
+    data object HorizonClicked : CameraUiEvent
     data object GridToggled : CameraUiEvent
     data object GridLongPressed : CameraUiEvent
     data object AiCoachToggled : CameraUiEvent
@@ -11,6 +11,7 @@ sealed interface CameraUiEvent {
     data object FunctionTrayToggled : CameraUiEvent
     data object FunctionTrayClosed : CameraUiEvent
     data object OverlayDismissed : CameraUiEvent
+    data object ViewfinderTapped : CameraUiEvent
     data object CountdownCancelled : CameraUiEvent
 
     data class ModeSelected(val mode: CameraMode) : CameraUiEvent
@@ -18,7 +19,6 @@ sealed interface CameraUiEvent {
     data class CompositionGuideSelected(val guide: CompositionGuide?) : CameraUiEvent
     data class LensZoomSelected(val zoom: LensZoom) : CameraUiEvent
     data class TimerModeSelected(val timerMode: TimerMode) : CameraUiEvent
-    data class AiCoachIntensitySelected(val intensity: AiCoachIntensity) : CameraUiEvent
     data class HorizonToggled(val enabled: Boolean) : CameraUiEvent
 
     data object TraySettingsClicked : CameraUiEvent

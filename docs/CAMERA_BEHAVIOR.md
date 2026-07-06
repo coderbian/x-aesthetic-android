@@ -28,7 +28,7 @@ Camera View được chia thành các lớp và vị trí chính:
 ```text
 ┌────────────────────────────────────┐
 │ Top Quick Bar                       │
-│ Flash | 3:4 | Grid | AI Coach       │
+│ Flash | Horizon | Grid | AI Coach   │
 ├────────────────────────────────────┤
 │ Camera Preview / Viewfinder         │
 │ Overlay Layer:                      │
@@ -156,52 +156,22 @@ Flash     3:4     Grid     AI Coach
 
 ---
 
-## 4.3 Ratio button: `3:4`
+## 4.3 Horizon button
 
-Top bar hiển thị ratio hiện tại:
-
-```text
-3:4
-```
-
-Các option:
-
-| Ratio | Label |
-|---|---|
-| `Ratio1x1` | `1:1` |
-| `Ratio3x4` | `3:4` |
-| `Ratio9x16` | `9:16` |
-| `Full` | `Full` |
+Top bar hiển thị icon horizon/level.
 
 ### Behavior
 
 | Hành động | Kết quả |
 |---|---|
-| Tap ratio trên top bar | Mở `Ratio Picker`. |
-| Chọn ratio trong picker | Cập nhật `selectedRatio`, đóng picker. |
-| Tap ngoài picker | Đóng picker, không đổi ratio. |
-| Nếu đang mở tray | Có thể đóng tray trước khi mở picker để tránh chồng UI. |
-| Khi capture | Future: output ảnh nên crop theo ratio đã chọn. |
-
-### Ratio Picker hiển thị ở đâu?
-
-Ưu tiên:
-
-```text
-Floating dark popup ngay dưới Top Quick Bar
-```
-
-Hoặc nếu không đủ không gian:
-
-```text
-Bottom sheet nhỏ phía dưới viewfinder
-```
+| Tap Horizon | Toggle `horizonEnabled` On/Off. |
+| Nếu đang mở tray | Không bắt buộc đóng tray. |
+| Khi bật | Hiện horizon line overlay trên viewfinder. |
 
 ### MVP
 
-- Hiển thị ratio picker.
-- Đổi UI state.
-- Chưa bắt buộc crop output ảnh vật lý ngay ở bước UI.
+- Toggle `horizonEnabled`.
+- Không có menu con ở top bar.
 
 ---
 
@@ -474,8 +444,6 @@ MVP:
 
 ```text
 - Horizon toggle
-- Grid type
-- AI Coach intensity
 ```
 
 Future:
@@ -572,34 +540,14 @@ Tray AI Guide **mở AI Guide Settings**, không chỉ toggle.
 
 | Hành động | Kết quả |
 |---|---|
-| Tap AI Guide trong tray | Mở AI Guide Settings. |
-| Chọn Off | Tắt AI Coach. |
-| Chọn Light | Bật AI Coach mức nhẹ. |
-| Chọn Standard | Bật AI Coach mức thường. |
-| Chọn Learning | Future: học theo kỹ năng. |
-
-MVP option:
-
-```text
-Off
-On
-```
-
-Future:
-
-```text
-Off
-Light
-Standard
-Learning
-```
+| Tap AI Guide trong tray | Toggle AI Coach On/Off, đồng bộ với top bar. |
+| Future | Có thể mở settings chi tiết nếu sau này cần nhiều mức AI hơn. |
 
 Đồng bộ với top bar:
 
 - Top bar AI Coach tap: bật/tắt nhanh.
-- Tray AI Guide: mở settings chi tiết.
-- Nếu chọn Off trong settings, top bar AI inactive.
-- Nếu chọn Light/Standard/Learning, top bar AI active.
+- Tray AI Guide: cũng bật/tắt nhanh cùng state.
+- Top bar và tray icon phải cùng active/inactive color.
 
 ---
 
@@ -764,7 +712,6 @@ MVP chưa cần hiện ISO/WB/Shutter.
 
 Mở từ:
 
-- Top bar Ratio
 - Tray Ratio
 
 Options:
@@ -779,8 +726,8 @@ Full
 Behavior:
 
 - Chọn option → update `selectedRatio`.
-- Đóng picker.
-- Update top bar label.
+- Đóng picker bar.
+- Nếu picker mở từ tray → quay về function tray.
 
 ---
 
@@ -839,7 +786,9 @@ Mở từ:
 
 - Tray AI Guide
 
-Options MVP:
+MVP hiện tại không mở dialog riêng. Tray AI Guide toggle trực tiếp và đồng bộ với top bar.
+
+Options MVP (nếu sau này cần tách dialog):
 
 ```text
 Off
@@ -873,15 +822,11 @@ Options MVP:
 
 ```text
 Horizon: On/Off
-Grid type
-AI Coach intensity
 ```
 
 Behavior:
 
 - Horizon On/Off → update horizon overlay state.
-- Grid type → mở/update grid mode.
-- AI intensity → update AI Guide state.
 
 ---
 

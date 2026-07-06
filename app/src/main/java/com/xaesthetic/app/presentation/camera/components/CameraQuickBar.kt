@@ -12,21 +12,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.xaesthetic.app.presentation.camera.CameraUiEvent
 import com.xaesthetic.app.presentation.camera.CameraUiState
 import com.xaesthetic.app.presentation.camera.FlashMode
@@ -67,11 +64,19 @@ fun CameraQuickBar(
             )
         }
 
-        QuickBarTextChip(
-            label = state.aspectRatio.label,
-            active = state.activeOverlay != null && state.aspectRatio.label.isNotEmpty(),
-            onClick = { onEvent(CameraUiEvent.AspectRatioClicked) },
-        )
+        QuickBarIconButton(
+            onClick = { onEvent(CameraUiEvent.HorizonClicked) },
+            contentDescription = "Horizon",
+            active = state.horizonEnabled,
+            activeColor = colors.active,
+        ) {
+            Icon(
+                imageVector = Icons.Default.Straighten,
+                contentDescription = null,
+                tint = if (state.horizonEnabled) colors.active else colors.textPrimary,
+                modifier = Modifier.size(24.dp),
+            )
+        }
 
         Box(
             modifier = Modifier
@@ -133,28 +138,3 @@ private fun QuickBarIconButton(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun QuickBarTextChip(
-    label: String,
-    active: Boolean,
-    onClick: () -> Unit,
-) {
-    val colors = cameraColors
-
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(if (active) colors.active.copy(alpha = 0.18f) else colors.surfaceSoft)
-            .combinedClickable(onClick = onClick)
-            .padding(horizontal = XAestheticSpacing.spaceMd, vertical = XAestheticSpacing.spaceSm),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            color = if (active) colors.active else colors.textPrimary,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
-}

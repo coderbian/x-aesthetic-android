@@ -493,7 +493,7 @@ Primary quick actions overlaid on the viewfinder (left-to-right or balanced layo
 | Control | Behavior |
 | ------- | -------- |
 | **Flash** | Cycle Off → Auto → On → Off; disabled when flash unavailable (e.g. front camera) |
-| **3:4** | Shows current aspect ratio label; **tap opens Ratio Picker** (`1:1`, `3:4`, `9:16`, `Full`) — do not cycle on tap |
+| **Horizon** | Quick toggle for horizon/level guidance on the viewfinder |
 | **Grid** | **Tap** toggles Off ↔ Rule of Thirds; **long press** opens Grid Selector (`Off`, Rule of Thirds, Center, Golden Ratio, Diagonal) |
 | **AI Coach** | **Tap** toggles coaching on/off; tray **AI Guide** opens intensity/settings (MVP: Off / On) |
 
@@ -552,7 +552,7 @@ Tray items duplicate some top quick bar controls for discoverability:
 
 Top bar = fastest everyday actions; function tray = broader access.
 
-When a picker opens from the tray, collapse the tray first if needed to avoid overlapping UI.
+When a bar-style selector opens from the tray (e.g. Ratio, Timer), hide the tray and lens pill temporarily, show the selector **in the same row above that chrome layer**, and reopen the tray after a selection is made. Tapping the viewfinder closes the selector/tray and restores the lens pill.
 
 ---
 
@@ -641,8 +641,6 @@ Behavior:
 MVP settings (via tray → Settings):
 
 - Horizon on/off
-- Grid type (same options as Grid Selector)
-- AI Coach intensity (Off / On for MVP)
 
 Future: resolution, save original, capability info, professional controls.
 

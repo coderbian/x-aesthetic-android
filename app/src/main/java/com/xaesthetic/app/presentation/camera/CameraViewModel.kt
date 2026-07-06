@@ -20,23 +20,29 @@ class CameraViewModel : ViewModel() {
     fun onEvent(event: CameraUiEvent) {
         when (event) {
             CameraUiEvent.FlashClicked, CameraUiEvent.TrayFlashClicked -> cycleFlash()
-            CameraUiEvent.AspectRatioClicked, CameraUiEvent.TrayRatioClicked -> openOverlay(CameraOverlay.RatioPicker)
+            CameraUiEvent.HorizonClicked -> toggleHorizon()
+            CameraUiEvent.TrayRatioClicked -> openInlineOverlay(CameraOverlay.RatioPicker)
             CameraUiEvent.GridToggled -> toggleGridQuick()
             CameraUiEvent.GridLongPressed, CameraUiEvent.TrayGridClicked -> openOverlay(CameraOverlay.GridSelector)
             CameraUiEvent.AiCoachToggled -> toggleAiCoachQuick()
-            CameraUiEvent.TrayAiGuideClicked -> openOverlay(CameraOverlay.AiGuideSettings)
+            CameraUiEvent.TrayAiGuideClicked -> toggleAiCoachQuick()
             CameraUiEvent.TraySettingsClicked -> {
                 collapseTray()
                 openOverlay(CameraOverlay.CameraSettings)
             }
-            CameraUiEvent.TrayTimerClicked -> openOverlay(CameraOverlay.TimerPicker)
+            CameraUiEvent.TrayTimerClicked -> openInlineOverlay(CameraOverlay.TimerPicker)
             CameraUiEvent.FunctionTrayToggled -> {
                 _uiState.update { current ->
-                    current.copy(isFunctionTrayExpanded = !current.isFunctionTrayExpanded)
+                    current.copy(
+                        isFunctionTrayExpanded = !current.isFunctionTrayExpanded,
+                        activeOverlay = null,
+                        reopenFunctionTrayAfterOverlay = false,
+                    )
                 }
             }
             CameraUiEvent.FunctionTrayClosed -> collapseTray()
             CameraUiEvent.OverlayDismissed -> dismissOverlays()
+            CameraUiEvent.ViewfinderTapped -> closeViewfinderChrome()
             CameraUiEvent.CountdownCancelled -> cancelCountdown()
             CameraUiEvent.GalleryClicked -> Unit
             CameraUiEvent.FlipCameraClicked -> Unit
@@ -46,8 +52,14 @@ class CameraViewModel : ViewModel() {
                 _uiState.update { it.copy(cameraMode = event.mode) }
             }
             is CameraUiEvent.AspectRatioSelected -> {
-                _uiState.update { it.copy(aspectRatio = event.aspectRatio) }
-                dismissOverlays()
+                _uiState.update { current ->
+                    current.copy(
+                        aspectRatio = event.aspectRatio,
+                        activeOverlay = null,
+                        isFunctionTrayExpanded = current.reopenFunctionTrayAfterOverlay,
+                        reopenFunctionTrayAfterOverlay = false,
+                    )
+                }
             }
             is CameraUiEvent.CompositionGuideSelected -> {
                 _uiState.update {
@@ -62,18 +74,14 @@ class CameraViewModel : ViewModel() {
                 _uiState.update { it.copy(selectedZoom = event.zoom) }
             }
             is CameraUiEvent.TimerModeSelected -> {
-                _uiState.update { it.copy(timerMode = event.timerMode) }
-                dismissOverlays()
-            }
-            is CameraUiEvent.AiCoachIntensitySelected -> {
-                val enabled = event.intensity != AiCoachIntensity.Off
-                _uiState.update {
-                    it.copy(
-                        aiCoachIntensity = event.intensity,
-                        aiCoachEnabled = enabled,
+                _uiState.update { current ->
+                    current.copy(
+                        timerMode = event.timerMode,
+                        activeOverlay = null,
+                        isFunctionTrayExpanded = current.reopenFunctionTrayAfterOverlay,
+                        reopenFunctionTrayAfterOverlay = false,
                     )
                 }
-                dismissOverlays()
             }
             is CameraUiEvent.HorizonToggled -> {
                 _uiState.update { it.copy(horizonEnabled = event.enabled) }
@@ -189,32 +197,49 @@ class CameraViewModel : ViewModel() {
 
     private fun toggleAiCoachQuick() {
         _uiState.update { current ->
-            val nextEnabled = !current.aiCoachEnabled
-            current.copy(
-                aiCoachEnabled = nextEnabled,
-                aiCoachIntensity = if (nextEnabled) AiCoachIntensity.On else AiCoachIntensity.Off,
-            )
+            current.copy(aiCoachEnabled = !current.aiCoachEnabled)
         }
+    }
+
+    private fun toggleHorizon() {
+        _uiState.update { it.copy(horizonEnabled = !it.horizonEnabled) }
     }
 
     private fun openOverlay(overlay: CameraOverlay) {
         _uiState.update { current ->
             current.copy(
                 activeOverlay = overlay,
-                isFunctionTrayExpanded = when (overlay) {
-                    CameraOverlay.CameraSettings -> false
-                    else -> current.isFunctionTrayExpanded
-                },
+                reopenFunctionTrayAfterOverlay = false,
+            )
+        }
+    }
+
+    private fun openInlineOverlay(overlay: CameraOverlay) {
+        _uiState.update { current ->
+            current.copy(
+                activeOverlay = overlay,
+                isFunctionTrayExpanded = false,
+                reopenFunctionTrayAfterOverlay = true,
             )
         }
     }
 
     private fun dismissOverlays() {
-        _uiState.update { it.copy(activeOverlay = null) }
+        _uiState.update { it.copy(activeOverlay = null, reopenFunctionTrayAfterOverlay = false) }
     }
 
     private fun collapseTray() {
-        _uiState.update { it.copy(isFunctionTrayExpanded = false) }
+        _uiState.update { it.copy(isFunctionTrayExpanded = false, reopenFunctionTrayAfterOverlay = false) }
+    }
+
+    private fun closeViewfinderChrome() {
+        _uiState.update {
+            it.copy(
+                activeOverlay = null,
+                isFunctionTrayExpanded = false,
+                reopenFunctionTrayAfterOverlay = false,
+            )
+        }
     }
 
     private fun startCountdown(seconds: Int) {

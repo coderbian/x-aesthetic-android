@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.FlashOff
-import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -25,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.xaesthetic.app.presentation.camera.CameraUiEvent
 import com.xaesthetic.app.presentation.camera.CameraUiState
-import com.xaesthetic.app.presentation.camera.FlashMode
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.cameraColors
 
@@ -49,17 +46,12 @@ fun CameraQuickBar(
         QuickBarIconButton(
             onClick = { onEvent(CameraUiEvent.FlashClicked) },
             contentDescription = "Flash",
-            active = state.flashMode != FlashMode.Off,
+            active = state.flashMode.showsActiveHighlight(),
             activeColor = colors.active,
         ) {
-            Icon(
-                imageVector = when (state.flashMode) {
-                    FlashMode.Off -> Icons.Default.FlashOff
-                    FlashMode.On, FlashMode.Auto -> Icons.Default.FlashOn
-                },
-                contentDescription = null,
-                tint = if (state.flashMode != FlashMode.Off) colors.active else colors.textPrimary,
-                modifier = Modifier.size(24.dp),
+            FlashModeIcon(
+                flashMode = state.flashMode,
+                iconSize = 24.dp,
             )
         }
 

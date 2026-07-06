@@ -140,10 +140,10 @@ class CameraViewModelTest {
         assertEquals(FlashMode.Off, viewModel.uiState.value.flashMode)
 
         viewModel.onEvent(CameraUiEvent.FlashClicked)
-        assertEquals(FlashMode.On, viewModel.uiState.value.flashMode)
+        assertEquals(FlashMode.Auto, viewModel.uiState.value.flashMode)
 
         viewModel.onEvent(CameraUiEvent.FlashClicked)
-        assertEquals(FlashMode.Auto, viewModel.uiState.value.flashMode)
+        assertEquals(FlashMode.On, viewModel.uiState.value.flashMode)
 
         viewModel.onEvent(CameraUiEvent.FlashClicked)
         assertEquals(FlashMode.Off, viewModel.uiState.value.flashMode)

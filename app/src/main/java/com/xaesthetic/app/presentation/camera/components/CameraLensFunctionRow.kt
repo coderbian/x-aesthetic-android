@@ -19,8 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.FlashOff
-import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Text
@@ -209,17 +207,21 @@ private fun TrayFlashButton(
     onClick: () -> Unit,
 ) {
     val colors = cameraColors
-    val active = flashMode != FlashMode.Off
-    TrayIconButton(
-        icon = when (flashMode) {
-            FlashMode.Off -> Icons.Default.FlashOff
-            FlashMode.On, FlashMode.Auto -> Icons.Default.FlashOn
-        },
-        label = "Flash",
-        onClick = onClick,
-        active = active,
-        activeTint = colors.active,
-    )
+    val active = flashMode.showsActiveHighlight()
+
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(if (active) colors.active.copy(alpha = 0.18f) else Color.Transparent)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        FlashModeIcon(
+            flashMode = flashMode,
+            iconSize = 20.dp,
+        )
+    }
 }
 
 @Composable

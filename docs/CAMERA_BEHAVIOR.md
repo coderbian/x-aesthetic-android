@@ -39,6 +39,7 @@ Camera View được chia thành các lớp và vị trí chính:
 ├────────────────────────────────────┤
 │ Lens Selector + Function Tray       │
 │ 1x | 2 | 3           [Functions]     │
+│ [PROFESSIONAL only: Pro control panel] │
 ├────────────────────────────────────┤
 │ Bottom Capture Layout               │
 │ Gallery | Capture | Switch Camera   │
@@ -59,7 +60,7 @@ Camera View được chia thành các lớp và vị trí chính:
 | Top bar là thao tác nhanh | Top bar chỉ chứa chức năng dùng thường xuyên. |
 | Tray là thao tác mở rộng | Các chức năng phụ hoặc cần chọn nhiều option nằm trong expandable tray. |
 | Behavior phải đồng bộ | Ví dụ bật Grid ở top bar thì trạng thái Grid trong tray cũng phải cập nhật. |
-| Không fake feature | Nếu backend/camera capability chưa có, UI phải là placeholder/disabled hoặc chỉ lưu state rõ ràng. |
+| Không fake feature | Nếu device không hỗ trợ manual control, UI phải disabled/hidden kèm hint ngắn — không giả vờ đã wire hardware. |
 | Không có Video | App chỉ hỗ trợ chụp ảnh. Không có Video mode. |
 | AI dùng được ở mọi mode | AUTO và PROFESSIONAL đều có thể bật AI Coach. |
 
@@ -105,7 +106,27 @@ enum class FlashMode { Off, Auto, On, Unavailable }
 enum class GridMode { Off, RuleOfThirds, Center, GoldenRatio, Diagonal }
 enum class ZoomOption { OneX, TwoX, ThreeX }
 enum class CaptureTimer { Off, ThreeSeconds, FiveSeconds, TenSeconds }
+
+// PROFESSIONAL mode (Phase 6) — capability-gated
+data class ProCameraSettings(
+    val iso: Int? = null,
+    val exposureTimeNs: Long? = null,
+    val whiteBalanceMode: WhiteBalanceMode? = null,
+    val exposureCompensation: Float? = null,
+    val focusDistance: Float? = null,
+)
+
+data class CameraCapabilities(
+    val manualExposureSupported: Boolean = false,
+    val isoRange: IntRange? = null,
+    val exposureTimeRangeNs: LongRange? = null,
+    val manualWbSupported: Boolean = false,
+    val manualFocusSupported: Boolean = false,
+    val exposureCompensationSupported: Boolean = false,
+)
 ```
+
+**Camera stack:** CameraX là stack chính; manual controls trong PROFESSIONAL dùng **Camera2Interop** (`Camera2CameraControl` + `CaptureRequestOptions`). Không dùng Camera2 thuần trong MVP.
 
 ---
 
@@ -452,8 +473,9 @@ Future:
 - Save original photo
 - Resolution
 - Capability info
-- Professional controls settings
 ```
+
+Pro controls (ISO, shutter, WB, EV, focus) live in the **Pro control panel** when PROFESSIONAL mode is selected — not in Settings popup.
 
 ### Horizon đã chốt
 
@@ -674,8 +696,8 @@ FILTER / COLOR MIXING
 
 | Mode | Mô tả |
 |---|---|
-| AUTO | Chụp ảnh tự động, ít control, phù hợp người mới. |
-| PROFESSIONAL | Chế độ chuyên nghiệp, dành cho control nâng cao sau này. |
+| AUTO | Chụp ảnh tự động; CameraX auto AE/AWB. Pro panel ẩn. |
+| PROFESSIONAL | Hiện Pro control panel; manual ISO / shutter / WB / EV / focus qua Camera2Interop khi device hỗ trợ. |
 
 Future:
 
@@ -688,21 +710,58 @@ PORTRAIT
 
 | Hành động | Kết quả |
 |---|---|
-| Tap AUTO | `selectedMode = Auto`. |
-| Tap PROFESSIONAL | `selectedMode = Professional`. |
+| Tap AUTO / PROFESSIONAL | Cập nhật `selectedMode`; chi tiết transition xem §9.4. |
 | Đổi mode | Đóng tray/picker đang mở. |
-| Chụp ảnh | Lưu selected mode vào `CaptureMetadata`. |
+| Chụp ảnh | Lưu mode + Pro settings (nếu có) vào `CaptureMetadata`. |
 | AI Coach | Vẫn dùng được ở mọi mode. |
 
-## 9.4 PROFESSIONAL mode MVP
+## 9.4 AUTO ↔ PROFESSIONAL transition
 
-MVP chưa cần hiện ISO/WB/Shutter.
+| Hành động | Kết quả |
+|---|---|
+| Tap AUTO | `selectedMode = Auto`. Ẩn Pro panel. Khôi phục auto AE/AWB qua service layer. |
+| Tap PROFESSIONAL | `selectedMode = Professional`. Hiện Pro panel. Probe capability; disable/hide control không support. |
+| Đổi mode | Đóng tray/picker đang mở. |
+| Chuyển AUTO → PROFESSIONAL | Giữ grid, ratio, timer, flash, AI Coach state. Áp dụng `ProCameraSettings` hiện tại (hoặc default trong range) lên preview. |
+| Chuyển PROFESSIONAL → AUTO | Giữ UI state chung; bỏ manual exposure; không crash nếu device vừa ở `CONTROL_AE_MODE_OFF`. |
+| Chụp ảnh | Lưu `selectedMode` + Pro settings vào `CaptureMetadata`. |
+| AI Coach | Vẫn dùng được ở mọi mode. |
+
+## 9.5 PROFESSIONAL mode — Pro control panel (MVP)
+
+Pro panel xuất hiện khi `cameraMode == Professional`, phía trên lens row hoặc vùng dedicated phía trên bottom controls (theo `docs/DESIGN.md` khi có mock).
+
+### Controls MVP
+
+| Control | Behavior khi user chỉnh |
+|---|---|
+| **ISO** | Cập nhật `ProCameraSettings.iso`; gửi `SENSOR_SENSITIVITY` qua Camera2Interop nếu `manualExposureSupported`. |
+| **Shutter speed** | Cập nhật `exposureTimeNs` trong range device; gửi `SENSOR_EXPOSURE_TIME`. |
+| **White balance** | Chọn preset WB hoặc manual WB nếu support; gửi `CONTROL_AWB_MODE` / color correction tương ứng. |
+| **EV** | Chỉnh exposure compensation khi AE còn partial auto hoặc như offset được device cho phép. |
+| **Focus** | Tap-to-focus trên viewfinder và/hoặc slider manual focus nếu `manualFocusSupported`. |
+
+### Capability & unsupported device
+
+| Tình huống | Behavior |
+|---|---|
+| Device hỗ trợ manual exposure | ISO + shutter enabled trong range đã probe. |
+| Device không hỗ trợ manual ISO/shutter | Control disabled hoặc hidden; label ngắn: *"Not supported on this device"*. |
+| Chỉ hỗ trợ một phần (ví dụ WB preset, không manual shutter) | Chỉ enable control được support; phần còn lại disabled/hidden. |
+| Front camera ít support hơn back | Re-probe sau switch camera; cập nhật panel. |
+| PROFESSIONAL nhưng zero manual support | Vẫn cho chọn mode; panel hiện message ngắn; capture dùng auto (không crash). |
+
+### Service boundary
+
+- ViewModel chỉ emit events / cập nhật `ProCameraSettings`.
+- `ManualCameraControl` trong `service/camera/` áp dụng `CaptureRequestOptions` — **không** gọi Camera2 từ Compose.
+
+### AI Coach trong Professional
 
 | Thành phần | Behavior |
 |---|---|
-| PROFESSIONAL selected | Chỉ đổi selected state. |
-| Pro controls | Future. |
-| AI Coach trong Professional | Có thể bật, nhưng chỉ hiện hint placeholder hoặc basic. |
+| AI Coach | Có thể bật; hint placeholder/basic cho đến khi có realtime coaching. |
+| Pro panel + AI | Không che khuất preview quá mức; ưu tiên preview là trung tâm. |
 
 ---
 
@@ -862,7 +921,8 @@ Behavior:
 | Timer | Picker + countdown + capture. |
 | Capture | Chụp ảnh, lưu temp, review. |
 | Gallery thumbnail | Mở ảnh gần nhất/review hoặc gallery nếu có. |
-| Mode carousel | AUTO/PROFESSIONAL state. |
+| Mode carousel | AUTO/PROFESSIONAL state + Pro panel visibility. |
+| PROFESSIONAL Pro panel | ISO, shutter, WB, EV, focus — UI/state + Camera2Interop wiring (Phase 6). |
 
 ## 12.2 Future
 
@@ -870,7 +930,9 @@ Behavior:
 |---|---|
 | Capability-aware lens | Ultra-wide, optical tele, hide unsupported options. |
 | Horizon sensor | Sensor thật, indicator xoay theo góc nghiêng. |
-| Professional controls | ISO, WB, shutter, focus, EV, histogram. |
+| Histogram overlay | Live histogram trong PROFESSIONAL. |
+| RAW / DNG capture | Không trong MVP. |
+| Raw Camera2 session | Fallback nếu Camera2Interop không đủ cho device cụ thể. |
 | AI Guide real-time | Gợi ý thật dựa trên frame/camera context. |
 | Physical crop output | Ảnh output đúng selected ratio. |
 | Gallery thật | Local gallery + metadata. |
@@ -901,9 +963,12 @@ Sau khi UI shell hoàn thiện, wire behavior theo thứ tự:
 7. Timer countdown
 8. Capture button tích hợp timer
 9. Gallery thumbnail update sau capture
-10. Mode carousel state
+10. Mode carousel state + Pro panel state
 11. CameraX zoom/flash nếu khả thi
-12. Settings popup + Horizon placeholder
+12. Settings popup + Horizon
+13. CameraCapabilitiesRepository probe
+14. ManualCameraControl (Camera2Interop) cho PROFESSIONAL
+15. CaptureMetadata Pro fields on capture
 ```
 
 ---
@@ -917,5 +982,7 @@ Khi implement:
 - Camera UI luôn dark.
 - Non-camera screens dùng Ocean Light/Dark.
 - Không thêm Video, Motion Photo, hoặc color/filter mixing.
+- PROFESSIONAL manual controls: CameraX + Camera2Interop only in MVP; không implement Camera2 thuần trừ khi được approve.
+- Capability probe trước khi enable control; không hardcode range ISO/shutter.
 - Các chức năng chưa có backend thật phải được đặt tên rõ là placeholder/state-only.
 - Sau mỗi task phải update `TODO.md`.

@@ -237,6 +237,7 @@ Primary references:
 - [x] AI Coach active state via synced top bar + function tray icon color only
 - [x] Gallery thumbnail UI (placeholder + last-capture preview)
 - [x] Countdown overlay UI (timer active)
+- [ ] Pro control panel UI shell (ISO / shutter / WB / EV / focus) — Phase 6; visible when PROFESSIONAL selected
 - [ ] Future NIGHT + PORTRAIT photo modes
 
 Acceptance checks:
@@ -252,81 +253,143 @@ Notes:
 
 - Phase 3 Stitch composition/advanced popups remain in codebase as legacy; not required on primary viewfinder surface.
 - Do not show controls as fully supported until Phase 6 capability wiring exists.
+- PROFESSIONAL mode carousel is UI-only until Phase 6 Pro panel + Camera2Interop.
 
 ---
 
 ## Phase 5 — Camera Behavior Wiring
 
-Goal: wire all camera UI interactions to `CameraViewModel` state per `docs/CAMERA_BEHAVIOR.md` §3–11, §13. State-only placeholders are OK until Phase 6 CameraX integration.
+Goal: wire all camera UI interactions to `CameraViewModel` state per `docs/CAMERA_BEHAVIOR.md` §3–11, §13. State-only placeholders are OK until Phase 6 CameraX integration. **PROFESSIONAL mode** adds Pro control state and panel behavior in Phase 6 (not placeholder-only).
 
 Reference wiring order (`CAMERA_BEHAVIOR.md` §13):
 
 1. Central `CameraUiState` / events
-2. Top bar: Flash, Ratio, Grid, AI Coach
-3. Popup/picker state: Ratio, Grid, Timer, AI Guide Settings
+2. Top bar: Flash, Horizon, Grid, AI Coach
+3. Popup/picker state: Ratio, Grid, Timer
 4. Tray expand/collapse
-5. Grid overlay render by `GridMode`
+5. Grid overlay render by composition guide
 6. Lens selector state
 7. Timer countdown
 8. Capture + timer integration
 9. Gallery thumbnail → last capture / review
-10. Mode carousel state
-11. Camera Settings + Horizon placeholder
+10. Mode carousel state (AUTO / PROFESSIONAL)
+11. Camera Settings + Horizon
+12. PROFESSIONAL Pro panel state/events (Phase 6)
 
 Tasks:
 
-- [~] Expand `CameraUiState` toward behavior spec (`GridMode`, `CaptureTimer`, picker flags, `selectedZoom`, etc.)
+- [~] Expand `CameraUiState` toward behavior spec (`compositionGuide`, timer, picker flags, `selectedZoom`, etc.)
 - [~] Top bar Flash: cycle Off → Auto → On (UI state; CameraX in Phase 6)
 - [x] Ratio selector is tray-only; selecting ratio reopens function tray
 - [x] Top bar Grid: tap Off ↔ Rule of Thirds; long press opens selector
 - [x] Top bar AI Coach: toggle on/off; synced with tray icon state
 - [x] Grid long press + tray Grid → Grid Selector
-- [x] Tray expand/collapse; Close; scrim dismiss
-- [x] Tray items: Settings, Flash, Timer, Ratio, Grid, AI Guide (per §7), with synced Flash/AI icon states
+- [x] Tray expand/collapse; Close; viewfinder tap dismiss
+- [x] Tray items: Settings, Flash, Timer, Ratio, Grid, AI Guide (per §7), with synced Flash/AI/grid icon states
 - [x] Popup mutual exclusion when multiple pickers open (§11)
-- [~] Timer picker + countdown + cancel; capture uses timer (UI demo; full capture-after-countdown in Phase 5 polish)
-- [x] AI Guide Settings sync with top bar AI Coach
+- [~] Timer picker + countdown + cancel; capture uses timer (UI wired; full capture-after-countdown polish in Phase 6)
 - [x] Camera Settings popup wiring (Horizon only)
 - [x] Lens selector: select `1x` / `2` / `3` (UI state)
 - [x] Capture closes tray/pickers; mode change closes tray/pickers
 - [x] Gallery thumbnail tap → review last capture (until Gallery exists)
+- [x] Mode carousel: AUTO / PROFESSIONAL state (selection only; Pro panel in Phase 6)
+- [ ] `ProCameraSettings` state + events for ISO / shutter / WB / EV / focus
+- [ ] AUTO ↔ PROFESSIONAL transition behavior (reset vs preserve Pro values per spec)
 - [ ] Persist mode/ratio/grid/timer in `CaptureMetadata` where applicable
+- [ ] Persist Pro settings in `CaptureMetadata` on capture (Phase 6)
 
 Acceptance checks:
 
-- [ ] Every control updates shared state; top bar and tray stay in sync.
-- [ ] Pickers open/close per behavior spec; no overlapping picker chaos.
-- [ ] Timer countdown blocks capture correctly; cancel works.
-- [ ] Capture flow still works after wiring.
-- [ ] `./gradlew test` passes for ViewModel behavior tests.
+- [~] Every control updates shared state; top bar and tray stay in sync.
+- [x] Pickers open/close per behavior spec; no overlapping picker chaos.
+- [~] Timer countdown blocks capture correctly; cancel works.
+- [x] Capture flow still works after wiring.
+- [x] `./gradlew test` passes for ViewModel behavior tests.
+- [ ] PROFESSIONAL mode exposes Pro panel state (controls may be disabled until Phase 6 service wiring).
 
 ---
 
-## Phase 6 — Camera Capability & CameraX Integration
+## Phase 6 — Camera Capability, CameraX & PROFESSIONAL Mode
 
-Goal: connect camera UI state to real device capabilities and CameraX. Hide or disable unsupported controls — no false "supported" UX.
+Goal: connect camera UI state to real device capabilities and CameraX. Implement **PROFESSIONAL mode** with manual exposure controls via **Camera2Interop** — not raw Camera2 API in MVP. Hide or disable unsupported controls; no false "supported" UX.
 
-Cross-reference Phase 4 (UI) and Phase 5 (behavior state); this phase focuses on service-layer capability probe and CameraX wiring.
+**Camera stack decision (locked):**
 
-- [ ] Implement `CameraCapabilityProbe` — detect lenses, flash, ratio, timer, zoom support
+- **CameraX** remains the primary stack (`Preview`, `ImageCapture`, lifecycle bind).
+- **Camera2Interop** (`camera-camera2`) exposes manual ISO, shutter speed, WB, EV, and focus where the device supports them.
+- **Raw Camera2 API** is a future fallback only if CameraX + Camera2Interop cannot meet a specific device requirement (not MVP).
+
+Cross-reference Phase 4 (UI) and Phase 5 (behavior state).
+
+### General capability & CameraX wiring
+
+- [ ] Implement `CameraCapabilitiesRepository` (or `CameraCapabilityProbe`) — lenses, flash, ratio, timer, zoom support
 - [ ] Hide or disable unsupported lens/zoom options (`1x` / `2` / `3`; future ultra-wide / tele)
 - [ ] Wire flash mode to CameraX when supported
 - [ ] Wire aspect ratio to capture/preview when supported
 - [ ] Wire timer to capture when supported
 - [ ] Wire lens/zoom selection to CameraX when supported
-- [ ] Front/back camera switch with capability recompute (flash, zoom)
+- [ ] Front/back camera switch with capability recompute (flash, zoom, Pro support)
 - [ ] Tap-to-focus + focus ring when feasible
 - [ ] Horizon overlay with sensor when feasible (placeholder until then)
 - [ ] Location metadata only after privacy decision
-- [ ] Pro mode controls only if required (EV, ISO, WB, focus placeholders)
 - [ ] Do not add hardware-heavy features unless tested on real device
+
+### Camera capability detection (PROFESSIONAL prerequisites)
+
+- [ ] Query `CameraCharacteristics` per active camera (back/front, lens)
+- [ ] Query ISO / sensitivity range (`SENSOR_INFO_SENSITIVITY_RANGE`)
+- [ ] Query shutter speed / exposure time range (`SENSOR_INFO_EXPOSURE_TIME_RANGE`)
+- [ ] Query AE modes (`CONTROL_AE_AVAILABLE_MODES`) — detect manual exposure support
+- [ ] Query AWB modes (`CONTROL_AWB_AVAILABLE_MODES`) and manual WB if available
+- [ ] Query focus modes / manual focus support (`CONTROL_AF_AVAILABLE_MODES`, min focus distance)
+- [ ] Expose `CameraCapabilities` domain model to ViewModel (supported flags + ranges)
+- [ ] Recompute capabilities after camera switch or lens change
+
+### PROFESSIONAL mode — domain & service layer
+
+- [ ] Define `ProCameraSettings` domain model (ISO, shutter speed, WB, EV, focus distance / AF mode)
+- [ ] Define `CameraCapabilities` with per-control `supported` + min/max/step where applicable
+- [ ] Implement `ManualCameraControl` in `service/camera/` using `Camera2CameraControl` + `CaptureRequestOptions`
+- [ ] Apply manual exposure: `CONTROL_AE_MODE_OFF`, `SENSOR_SENSITIVITY`, `SENSOR_EXPOSURE_TIME`
+- [ ] Apply WB when supported (`CONTROL_AWB_MODE` or manual color correction)
+- [ ] Apply EV compensation when AE is not fully manual
+- [ ] Apply tap-to-focus / manual focus when supported
+- [ ] Disable or hide control in UI when capability flag is false; optional short “not supported on this device” hint
+- [ ] Keep all Camera2Interop calls in `service/camera/` — **not** in Composables or ViewModel
+
+### PROFESSIONAL mode — UI & ViewModel
+
+- [ ] Pro control panel UI when `cameraMode == Professional` (ISO, shutter, WB, EV, focus)
+- [ ] Panel uses capability flags to show enabled/disabled/hidden controls
+- [ ] `CameraViewModel` holds `ProCameraSettings` + applies changes via service callbacks
+- [ ] AUTO mode: hide Pro panel; use CameraX auto exposure (restore auto AE/AWB on switch)
+- [ ] PROFESSIONAL mode: show Pro panel; manual values drive `ManualCameraControl`
+- [ ] Grid icon sync remains independent of mode (top bar + tray)
+- [ ] Extend `CaptureMetadata` with Pro fields (ISO, shutter ns, WB mode, EV, focus) on capture
+- [ ] Unit tests for Pro state transitions and capability-gated UI flags
+
+### Future (not MVP)
+
+- [ ] RAW / DNG capture
+- [ ] Histogram overlay
+- [ ] Raw Camera2 session fallback (only if Camera2Interop insufficient)
+- [ ] NIGHT / PORTRAIT photo modes
 
 Acceptance checks:
 
 - [ ] Every camera feature degrades safely on unsupported devices.
+- [ ] PROFESSIONAL controls reflect real device capability; unsupported controls are disabled or hidden.
+- [ ] Switching AUTO ↔ PROFESSIONAL does not crash or leave camera in inconsistent AE state.
+- [ ] Captured `CaptureMetadata` includes Pro settings when PROFESSIONAL mode was active.
 - [ ] Camera preview remains smooth.
 - [ ] Capture remains reliable.
 - [ ] Manual verification on a physical Android device.
+
+Notes:
+
+- Phase 1 CameraX minimal flow stays complete (`[x]`); this phase extends `CameraCaptureController` rather than replacing CameraX.
+- Do not add local AI, ONNX, Gemma, VIDEO, Motion Photo, or color/filter mixing.
 
 ---
 
@@ -340,9 +403,10 @@ Goal: move from temporary capture display to app-owned photo records that later 
   - [ ] id
   - [ ] file path or URI
   - [ ] created timestamp
-  - [ ] capture mode
+  - [ ] capture mode (AUTO / PROFESSIONAL)
   - [ ] selected composition guide
   - [ ] aspect ratio
+  - [ ] Pro settings when applicable (ISO, shutter, WB, EV, focus)
 - [ ] Implement `LocalPhotoStore` for save/read/delete basics.
 - [ ] Decide whether MVP uses JSON metadata, DataStore, or Room.
 - [ ] Update review screen to load photo from stored record instead of only in-memory state.
@@ -564,4 +628,6 @@ Do not implement these unless explicitly approved.
 
 ## Phase history note
 
-Former **Phase 3.5** (camera UI revision) and **Phase 9** (camera feature expansion) were merged into **Phase 4** (UI completion), **Phase 5** (behavior wiring), and **Phase 6** (CameraX/capability) when reordering priorities.
+Former **Phase 3.5** (camera UI revision) and **Phase 9** (camera feature expansion) were merged into **Phase 4** (UI completion), **Phase 5** (behavior wiring), and **Phase 6** (CameraX/capability + PROFESSIONAL mode) when reordering priorities.
+
+**PROFESSIONAL mode decision (2026):** CameraX remains the primary stack; manual controls ship via Camera2Interop + capability detection in Phase 6. Raw Camera2 is not MVP.

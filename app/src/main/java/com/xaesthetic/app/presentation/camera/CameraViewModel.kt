@@ -176,9 +176,9 @@ class CameraViewModel : ViewModel() {
     private fun cycleFlash() {
         _uiState.update { current ->
             val nextFlash = when (current.flashMode) {
-                FlashMode.Off -> FlashMode.On
-                FlashMode.On -> FlashMode.Auto
-                FlashMode.Auto -> FlashMode.Off
+                FlashMode.Off -> FlashMode.Auto
+                FlashMode.Auto -> FlashMode.On
+                FlashMode.On -> FlashMode.Off
             }
             current.copy(flashMode = nextFlash)
         }

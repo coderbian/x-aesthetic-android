@@ -21,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Text
@@ -29,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,6 +36,7 @@ import com.xaesthetic.app.presentation.camera.AspectRatio
 import com.xaesthetic.app.presentation.camera.CameraOverlay
 import com.xaesthetic.app.presentation.camera.CameraUiEvent
 import com.xaesthetic.app.presentation.camera.CameraUiState
+import com.xaesthetic.app.presentation.camera.CompositionGuide
 import com.xaesthetic.app.presentation.camera.FlashMode
 import com.xaesthetic.app.presentation.camera.LensZoom
 import com.xaesthetic.app.presentation.camera.TimerMode
@@ -187,9 +188,9 @@ private fun CameraExpandedFunctionTray(
                 label = state.aspectRatio.label,
                 onClick = { onEvent(CameraUiEvent.TrayRatioClicked) },
             )
-            TrayIconButton(
-                icon = Icons.Default.GridOn,
-                label = "Grid",
+            TrayGridButton(
+                guide = state.compositionGuide,
+                active = state.gridActive,
                 onClick = { onEvent(CameraUiEvent.TrayGridClicked) },
             )
             TrayAiButton(
@@ -219,6 +220,31 @@ private fun TrayFlashButton(
         active = active,
         activeTint = colors.active,
     )
+}
+
+@Composable
+private fun TrayGridButton(
+    guide: CompositionGuide?,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = cameraColors
+    val tint = if (active) colors.active else colors.textPrimary
+
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(if (active) colors.active.copy(alpha = 0.18f) else Color.Transparent)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        CompositionGuideIcon(
+            guide = if (active) guide else null,
+            tint = tint,
+            modifier = Modifier.size(20.dp),
+        )
+    }
 }
 
 @Composable

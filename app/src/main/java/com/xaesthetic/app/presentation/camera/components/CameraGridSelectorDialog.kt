@@ -17,8 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.GridOff
-import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -27,12 +25,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.xaesthetic.app.presentation.camera.CompositionGuide
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.XAestheticTextStyle
 import com.xaesthetic.app.presentation.design.cameraColors
+
+private val RowIconSize = 36.dp
+private val RowIconGlyphSize = 22.dp
+private val RowVerticalPadding = 10.dp
+private val RowHorizontalPadding = 12.dp
 
 @Composable
 fun CameraGridSelectorDialog(
@@ -41,8 +44,11 @@ fun CameraGridSelectorDialog(
     onDismiss: () -> Unit,
 ) {
     CameraOverlayModal(
-        title = "Grid",
+        title = "Composition Guide",
         onDismiss = onDismiss,
+        scrimAlpha = 0.18f,
+        scrimColor = Color(0xFFD0D0D0),
+        panelAlpha = 0.48f,
     ) {
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -54,7 +60,7 @@ fun CameraGridSelectorDialog(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Grid Type",
+                    text = "Composition Guide",
                     style = XAestheticTextStyle.sectionTitle,
                     color = cameraColors.textPrimary,
                 )
@@ -70,7 +76,7 @@ fun CameraGridSelectorDialog(
             GridOptionRow(
                 title = "Off",
                 subtitle = "Tắt lưới",
-                icon = Icons.Default.GridOff,
+                guide = null,
                 isSelected = selected == null,
                 onClick = { onSelected(null) },
             )
@@ -79,7 +85,7 @@ fun CameraGridSelectorDialog(
                 GridOptionRow(
                     title = guide.title,
                     subtitle = guide.subtitle,
-                    icon = Icons.Default.GridOn,
+                    guide = guide,
                     isSelected = guide == selected,
                     onClick = { onSelected(guide) },
                 )
@@ -92,13 +98,15 @@ fun CameraGridSelectorDialog(
 private fun GridOptionRow(
     title: String,
     subtitle: String,
-    icon: ImageVector,
+    guide: CompositionGuide?,
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = cameraColors
-    val borderColor = if (isSelected) colors.active.copy(alpha = 0.5f) else colors.divider
-    val backgroundColor = if (isSelected) colors.active.copy(alpha = 0.08f) else Color.Transparent
+    val borderColor = if (isSelected) colors.active.copy(alpha = 0.45f) else colors.divider.copy(alpha = 0.6f)
+    val backgroundColor = if (isSelected) colors.active.copy(alpha = 0.12f) else colors.surfaceSoft.copy(alpha = 0.35f)
+    val iconTint = if (isSelected) colors.active else colors.textSecondary
+    val iconBorderColor = if (isSelected) colors.active.copy(alpha = 0.3f) else colors.divider
 
     Row(
         modifier = Modifier
@@ -107,42 +115,46 @@ private fun GridOptionRow(
             .border(1.dp, borderColor, RoundedCornerShape(12.dp))
             .background(backgroundColor)
             .clickable(onClick = onClick)
-            .padding(XAestheticSpacing.spaceMd),
+            .padding(
+                horizontal = RowHorizontalPadding,
+                vertical = RowVerticalPadding,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size(RowIconSize)
                 .clip(RoundedCornerShape(8.dp))
-                .background(colors.surfaceSoft),
+                .border(1.dp, iconBorderColor, RoundedCornerShape(8.dp))
+                .background(colors.surfaceSoft.copy(alpha = 0.5f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (isSelected) colors.active else colors.textSecondary,
+            CompositionGuideIcon(
+                guide = guide,
+                tint = iconTint,
+                modifier = Modifier.size(RowIconGlyphSize),
             )
         }
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(horizontal = XAestheticSpacing.spaceMd),
+                .padding(horizontal = XAestheticSpacing.spaceSm),
         ) {
             Text(
                 text = title,
-                style = XAestheticTextStyle.bodyStrong,
+                style = XAestheticTextStyle.bodyStrong.copy(fontSize = 14.sp),
                 color = colors.textPrimary,
             )
             Text(
                 text = subtitle,
-                style = XAestheticTextStyle.caption,
+                style = XAestheticTextStyle.caption.copy(fontSize = 11.sp),
                 color = colors.textSecondary,
             )
         }
         if (isSelected) {
             Box(
                 modifier = Modifier
-                    .size(24.dp)
+                    .size(20.dp)
                     .clip(CircleShape)
                     .background(colors.active),
                 contentAlignment = Alignment.Center,
@@ -151,7 +163,7 @@ private fun GridOptionRow(
                     imageVector = Icons.Default.Check,
                     contentDescription = null,
                     tint = colors.background,
-                    modifier = Modifier.size(14.dp),
+                    modifier = Modifier.size(12.dp),
                 )
             }
         }

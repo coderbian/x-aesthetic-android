@@ -21,12 +21,14 @@ import com.xaesthetic.app.presentation.design.cameraColors
 @Composable
 fun CameraModalScrim(
     onDismiss: () -> Unit,
+    scrimAlpha: Float = 0.28f,
+    scrimColor: Color = Color(0xFFC8C8C8),
     content: @Composable () -> Unit,
 ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.6f))
+            .background(scrimColor.copy(alpha = scrimAlpha))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -50,15 +52,26 @@ fun CameraOverlayModal(
     title: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    scrimAlpha: Float = 0.28f,
+    panelAlpha: Float = 0.62f,
+    scrimColor: Color = Color(0xFFC8C8C8),
     content: @Composable () -> Unit,
 ) {
     val colors = cameraColors
 
-    CameraModalScrim(onDismiss = onDismiss) {
+    CameraModalScrim(
+        onDismiss = onDismiss,
+        scrimAlpha = scrimAlpha,
+        scrimColor = scrimColor,
+    ) {
         Surface(
             modifier = modifier.fillMaxWidth(0.88f),
             shape = XAestheticShapes.card,
-            color = colors.surface,
+            color = colors.surface.copy(alpha = panelAlpha),
+            border = androidx.compose.foundation.BorderStroke(
+                width = 1.dp,
+                color = Color.White.copy(alpha = 0.1f),
+            ),
         ) {
             Box(modifier = Modifier.padding(XAestheticSpacing.spaceMd)) {
                 content()

@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -91,9 +90,8 @@ fun CameraQuickBar(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = Icons.Default.GridOn,
-                contentDescription = "Grid",
+            CompositionGuideIcon(
+                guide = if (state.gridActive) state.compositionGuide else null,
                 tint = if (state.gridActive) colors.active else colors.textPrimary,
                 modifier = Modifier.size(24.dp),
             )

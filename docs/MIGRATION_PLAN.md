@@ -25,14 +25,25 @@ The goal of this phase is scaffolding, not feature parity.
 
 ## Defer
 
-- CameraX capture and preview implementation
 - Local AI models and inference pipelines
 - ONNX, Gemma, llama.cpp, or similar on-device stacks
 - Full plugin runtime and registry management
 - Production rule-based evaluator
-- Advanced camera controls such as HDR, Pro mode, and realtime overlays
+- Realtime AI coaching overlays on preview frames (UI toggle may exist before backend)
+- Full CameraX wiring for flash, ratio, zoom, timer until capability probe exists (Phase 9)
 
-## MVP Direction
+## MVP camera direction
+
+Photo capture only — no VIDEO, Motion Photo, or in-camera color/filter mixing.
+
+```text
+AUTO / PROFESSIONAL modes
+→ quick bar: Flash, ratio, grid, AI Coach
+→ lens selector: 1x / 2 / 3 (capability-aware later)
+→ capture → review (Ocean Minimalism)
+```
+
+Samsung native camera screenshots (`docs/design_reference/samsung_camera_native_reference/`) inform interaction layout, not feature parity or branding.
 
 The preferred Android MVP path is:
 
@@ -68,9 +79,11 @@ This is not a plugin framework. It is only a compatibility layer for future anal
 1. Scaffold architecture, docs, and minimal contracts
 2. Replace the template app shell with an Android-specific baseline shell
 3. Add CameraX capture flow
-4. Add post-capture API analysis integration
-5. Add local persistence and review/gallery/dashboard screens
-6. Revisit rule-based fallback if product needs it
+4. Revise camera UI to native quick-bar pattern (Phase 3.5)
+5. Add post-capture API analysis integration
+6. Add local persistence and review/gallery/dashboard screens
+7. Wire capability-aware camera features (Phase 9)
+8. Revisit rule-based fallback if product needs it
 
 ## Future Extensions
 

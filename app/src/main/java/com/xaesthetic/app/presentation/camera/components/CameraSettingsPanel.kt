@@ -28,8 +28,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.xaesthetic.app.presentation.camera.AspectRatio
-import com.xaesthetic.app.presentation.camera.CameraUiEvent
-import com.xaesthetic.app.presentation.camera.CameraUiState
+import com.xaesthetic.app.presentation.camera.CameraFunctionTrayEvent
+import com.xaesthetic.app.presentation.camera.CameraFunctionTrayState
 import com.xaesthetic.app.presentation.design.XAestheticShapes
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.XAestheticTextStyle
@@ -37,8 +37,8 @@ import com.xaesthetic.app.presentation.design.cameraColors
 
 @Composable
 fun CameraSettingsPanel(
-    state: CameraUiState,
-    onEvent: (CameraUiEvent) -> Unit,
+    state: CameraFunctionTrayState,
+    onEvent: (CameraFunctionTrayEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = cameraColors
@@ -63,7 +63,7 @@ fun CameraSettingsPanel(
                 CameraSegmentedControl(
                     options = AspectRatio.entries,
                     selected = state.aspectRatio,
-                    onSelected = { onEvent(CameraUiEvent.AspectRatioSelected(it)) },
+                    onSelected = { onEvent(CameraFunctionTrayEvent.AspectRatioSelected(it)) },
                 )
             }
 
@@ -78,7 +78,7 @@ fun CameraSettingsPanel(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(colors.surfaceSoft)
-                        .clickable { onEvent(CameraUiEvent.CompositionPickerOpened) }
+                        .clickable { onEvent(CameraFunctionTrayEvent.CompositionPickerOpened) }
                         .padding(XAestheticSpacing.spaceMd),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -128,7 +128,7 @@ fun CameraSettingsPanel(
                     title = "Horizon",
                     subtitle = "Hiển thị đường chân trời",
                     checked = state.guideToggles.showHorizon,
-                    onCheckedChange = { onEvent(CameraUiEvent.HorizonGuideToggled(it)) },
+                    onCheckedChange = { onEvent(CameraFunctionTrayEvent.HorizonGuideToggled(it)) },
                 )
                 CameraToggleRow(
                     icon = {
@@ -142,7 +142,7 @@ fun CameraSettingsPanel(
                     title = "Composition Guide",
                     subtitle = "Hiển thị lưới/bố cục đã chọn",
                     checked = state.guideToggles.showCompositionGuide,
-                    onCheckedChange = { onEvent(CameraUiEvent.CompositionGuideToggled(it)) },
+                    onCheckedChange = { onEvent(CameraFunctionTrayEvent.CompositionGuideToggled(it)) },
                 )
                 CameraToggleRow(
                     icon = {
@@ -156,7 +156,7 @@ fun CameraSettingsPanel(
                     title = "AI Coach",
                     subtitle = "Nhận gợi ý và chấm điểm ảnh",
                     checked = state.guideToggles.showAiCoach,
-                    onCheckedChange = { onEvent(CameraUiEvent.AiCoachToggled(it)) },
+                    onCheckedChange = { onEvent(CameraFunctionTrayEvent.AiCoachGuideToggled(it)) },
                     accentPrimary = true,
                 )
             }
@@ -165,7 +165,7 @@ fun CameraSettingsPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable { onEvent(CameraUiEvent.AdvancedSettingsOpened) }
+                    .clickable { onEvent(CameraFunctionTrayEvent.AdvancedSettingsOpened) }
                     .padding(top = XAestheticSpacing.spaceSm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

@@ -435,9 +435,27 @@ Camera popup = dark translucent panel + blur if available
 
 ## 9. Component Guidelines
 
+### Camera reference disclaimer
+
+Samsung native camera screenshots under `docs/design_reference/samsung_camera_native_reference/` are **layout and interaction references only**.
+
+Do:
+
+- Borrow interaction patterns: quick bar density, lens pill, function tray, bottom capture row, mode carousel
+- Adapt into X-Aesthetic as an **AI Photography Coach** using Camera Native Dark UI + Ocean accents
+
+Do not:
+
+- Copy Samsung branding, exact icons, labels, or unsupported features
+- Add Motion Photo, VIDEO mode, color/filter mixing, or resolution badges in the top quick bar unless explicitly approved
+
+Stitch prototype screenshots (`camera_viewfinder_settings_refined/`, etc.) remain secondary references for settings/composition popups. The **target end-state viewfinder layout** follows §9.1 below.
+
 
 
 ## 9.1 Camera Viewfinder
+
+**Behavior spec:** `docs/CAMERA_BEHAVIOR.md` — detailed tap/long-press, picker/tray placement, state model, MVP vs future, and wiring order. This section defines visual/interaction targets; the behavior doc is authoritative for wiring.
 
 Camera viewfinder should feel native and focused.
 
@@ -456,28 +474,135 @@ Avoid:
 - Full ocean light surfaces
 - Long AI explanations
 - Dashboard-style widgets
+- Always-visible settings panel as the primary shooting UX (use quick bar + function tray instead)
 
-Camera controls should be placed in zones:
+Camera UI remains **dark regardless of app Light/Dark Mode**. Non-camera screens use Ocean Minimalism (§2).
+
+Token usage in camera chrome:
+
+- Active/selected controls (zoom, mode, ratio): `cameraActive`
+- AI Coach and coaching accents: `cameraPrimary`
+- Success alignment states: `cameraSuccess`
+
+
+
+### 9.1.1 Top quick bar
+
+Primary quick actions overlaid on the viewfinder (left-to-right or balanced layout):
+
+| Control | Behavior |
+| ------- | -------- |
+| **Flash** | Cycle Off → Auto → On → Off; disabled when flash unavailable (e.g. front camera) |
+| **3:4** | Shows current aspect ratio label; **tap opens Ratio Picker** (`1:1`, `3:4`, `9:16`, `Full`) — do not cycle on tap |
+| **Grid** | **Tap** toggles Off ↔ Rule of Thirds; **long press** opens Grid Selector (`Off`, Rule of Thirds, Center, Golden Ratio, Diagonal) |
+| **AI Coach** | **Tap** toggles coaching on/off; tray **AI Guide** opens intensity/settings (MVP: Off / On) |
+
+Do **not** include in the top quick bar:
+
+- Motion Photo
+- Color mixing / filter / magic-wand controls
+- Resolution badge (e.g. `12M`) — resolution belongs in function tray or deeper settings if needed
+
+
+
+### 9.1.2 Lens selector
+
+Default visible lens/zoom options:
 
 ```text
-Top zone:
-- Flash
-- Settings
-- Aspect ratio
-- Optional status indicators
-
-Center zone:
-- Composition overlays
-- Horizon line
-- Subject frame
-- AI guidance tooltip
-
-Bottom zone:
-- Gallery shortcut
-- Capture button
-- Camera switch
-- Mode selector
+1x   2   3
 ```
+
+- Rendered as a compact pill on the same visual row/area as the function tray button
+- Selected option uses `cameraActive` highlight
+
+**Capability-aware behavior (planned):**
+
+- Query device camera/lens/zoom capabilities via service layer (not in Composables)
+- Show only meaningful options for the device
+- Ultra-wide (`0.5`, `0.6`) or telephoto (`5`, `10`) appear when hardware supports them
+- Hide unsupported options or fall back to digital zoom gracefully
+- MVP may use digital zoom when optical lenses are unavailable
+
+
+
+### 9.1.3 Expandable function tray
+
+**Closed state:** a compact function button beside the lens selector.
+
+**Expanded state** shows a horizontal or wrapped tray with:
+
+- Settings
+- Flash
+- Timer
+- Ratio
+- Grid
+- AI Guide
+- Close
+
+Some items intentionally duplicate top quick bar controls:
+
+- Top bar = fastest everyday actions
+- Function tray = broader access and discoverability
+
+Expanded tray uses `cameraSurfaceTranslucent` panels. Tap scrim or Close to collapse.
+
+
+
+### 9.1.4 Viewfinder overlays
+
+Supported guidance overlays:
+
+- **Grid guides** — `Off`, Rule of Thirds (3×3), Center, Golden Ratio, Diagonal; controlled from top bar (tap/long press), function tray, or Camera Settings
+- **Horizon indicator** — toggled from **Camera Settings** (function tray → Settings); sensor-backed in future; placeholder OK until Phase 6
+- **AI Coach hint** — small pill/card **below viewfinder, above lens selector** when enabled; MVP placeholder text only
+- **Focus ring** — on tap-to-focus (future / Phase 6 when CameraX supports it)
+- **Countdown** — large centered number during timer countdown
+
+Composition selection popup (§9.3) is **secondary** to the grid selector for MVP shooting UX.
+
+Overlays must stay readable over bright and dark preview scenes. Use thin white/aqua lines at ~35–55% opacity for grids; coaching accents use `cameraPrimary`. Overlays are non-interactive (no click-through on preview).
+
+
+
+### 9.1.5 Bottom capture layout (stable)
+
+Keep the familiar native-camera row:
+
+```text
+[ Gallery thumbnail ]   ( Capture )   [ Switch camera ]
+```
+
+- Gallery thumbnail on the left (last capture preview placeholder until gallery exists)
+- Large white-ring capture button centered
+- Switch camera on the right
+
+This layout should remain stable across UI revisions.
+
+
+
+### 9.1.6 Mode carousel
+
+Photo modes only. The app captures **photos**, not video.
+
+**MVP modes:**
+
+- **AUTO**
+- **PROFESSIONAL**
+
+**Future modes (planned):**
+
+- NIGHT
+- PORTRAIT
+
+**Excluded:**
+
+- VIDEO
+- Motion Photo
+
+All photo modes may use AI guidance. Selected mode uses `cameraActive` with a small indicator dot.
+
+Mode labels may be localized in UI; docs use English names above.
 
 ---
 
@@ -486,6 +611,8 @@ Bottom zone:
 ## 9.2 Camera Settings Popup
 
 Use `CameraDarkTheme`.
+
+Reached primarily via **Settings** in the expandable function tray (§9.1.3). A large always-visible settings panel is **not** the target primary shooting UX.
 
 Style:
 
@@ -501,6 +628,14 @@ Behavior:
 - Tap outside to dismiss
 - Keep panel compact
 - Do not cover the whole preview unless necessary
+
+MVP settings (via tray → Settings):
+
+- Horizon on/off
+- Grid type (same options as Grid Selector)
+- AI Coach intensity (Off / On for MVP)
+
+Future: resolution, save original, capability info, professional controls.
 
 ---
 
@@ -789,6 +924,12 @@ When implementing screens from `docs/design_reference/`:
 3. Do not translate HTML directly into Compose.
 4. Compose implementation should be native, reusable, and maintainable.
 5. Match structure and interaction before pixel-perfect styling.
+
+**Samsung native camera references** (`samsung_camera_native_reference/`):
+
+- Use for interaction and layout patterns on the viewfinder (quick bar, lens pill, function tray, bottom capture row, mode carousel)
+- Adapt to X-Aesthetic tokens and AI coach positioning — do not clone Samsung UI
+- See `NOTES.md` in that folder for included/excluded features
 
 If a screenshot uses green/organic tones, adapt it to Ocean Minimalism using this file as the source of truth.
 

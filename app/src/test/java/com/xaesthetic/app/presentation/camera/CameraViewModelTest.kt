@@ -59,81 +59,66 @@ class CameraViewModelTest {
     }
 
     @Test
-    fun settingsPanelToggled_flipsExpandedState() {
+    fun gridToggled_flipsGridEnabled() {
         val viewModel = CameraViewModel()
 
-        assertTrue(viewModel.uiState.value.isSettingsPanelExpanded)
+        assertFalse(viewModel.uiState.value.gridEnabled)
 
-        viewModel.onEvent(CameraUiEvent.SettingsPanelToggled)
-        assertFalse(viewModel.uiState.value.isSettingsPanelExpanded)
+        viewModel.onEvent(CameraUiEvent.GridToggled)
+        assertTrue(viewModel.uiState.value.gridEnabled)
 
-        viewModel.onEvent(CameraUiEvent.SettingsPanelToggled)
-        assertTrue(viewModel.uiState.value.isSettingsPanelExpanded)
+        viewModel.onEvent(CameraUiEvent.GridToggled)
+        assertFalse(viewModel.uiState.value.gridEnabled)
     }
 
     @Test
-    fun advancedSettingsOpenedAndClosed_updatesVisibility() {
+    fun aspectRatioClicked_cyclesRatio() {
         val viewModel = CameraViewModel()
 
-        viewModel.onEvent(CameraUiEvent.AdvancedSettingsOpened)
-        assertTrue(viewModel.uiState.value.isAdvancedSettingsVisible)
+        assertEquals(AspectRatio.ThreeFour, viewModel.uiState.value.aspectRatio)
 
-        viewModel.onEvent(CameraUiEvent.AdvancedSettingsClosed)
-        assertFalse(viewModel.uiState.value.isAdvancedSettingsVisible)
-    }
-
-    @Test
-    fun compositionPickerOpenedAndClosed_updatesVisibility() {
-        val viewModel = CameraViewModel()
-
-        viewModel.onEvent(CameraUiEvent.CompositionPickerOpened)
-        assertTrue(viewModel.uiState.value.isCompositionPickerVisible)
-
-        viewModel.onEvent(CameraUiEvent.CompositionPickerClosed)
-        assertFalse(viewModel.uiState.value.isCompositionPickerVisible)
-    }
-
-    @Test
-    fun aspectRatioSelected_updatesState() {
-        val viewModel = CameraViewModel()
-
-        viewModel.onEvent(CameraUiEvent.AspectRatioSelected(AspectRatio.OneOne))
-
+        viewModel.onEvent(CameraUiEvent.AspectRatioClicked)
         assertEquals(AspectRatio.OneOne, viewModel.uiState.value.aspectRatio)
+
+        viewModel.onEvent(CameraUiEvent.AspectRatioClicked)
+        assertEquals(AspectRatio.Full, viewModel.uiState.value.aspectRatio)
+
+        viewModel.onEvent(CameraUiEvent.AspectRatioClicked)
+        assertEquals(AspectRatio.ThreeFour, viewModel.uiState.value.aspectRatio)
     }
 
     @Test
-    fun zoomSelected_updatesState() {
+    fun aiCoachToggled_updatesState() {
         val viewModel = CameraViewModel()
 
-        viewModel.onEvent(CameraUiEvent.ZoomSelected(ZoomLevel.Two))
+        assertFalse(viewModel.uiState.value.aiCoachEnabled)
 
-        assertEquals(ZoomLevel.Two, viewModel.uiState.value.zoomLevel)
+        viewModel.onEvent(CameraUiEvent.AiCoachToggled)
+        assertTrue(viewModel.uiState.value.aiCoachEnabled)
     }
 
     @Test
-    fun compositionSelected_updatesGuideAndClosesPicker() {
+    fun modeSelected_updatesCameraMode() {
         val viewModel = CameraViewModel()
 
-        viewModel.onEvent(CameraUiEvent.CompositionPickerOpened)
-        viewModel.onEvent(CameraUiEvent.CompositionSelected(CompositionGuide.GoldenRatio))
+        viewModel.onEvent(CameraUiEvent.ModeSelected(CameraMode.Professional))
 
-        val state = viewModel.uiState.value
-        assertEquals(CompositionGuide.GoldenRatio, state.compositionGuide)
-        assertFalse(state.isCompositionPickerVisible)
+        assertEquals(CameraMode.Professional, viewModel.uiState.value.cameraMode)
     }
 
     @Test
-    fun guideToggles_updateGuideState() {
+    fun flashClicked_cyclesFlashMode() {
         val viewModel = CameraViewModel()
 
-        viewModel.onEvent(CameraUiEvent.HorizonGuideToggled(false))
-        viewModel.onEvent(CameraUiEvent.CompositionGuideToggled(false))
-        viewModel.onEvent(CameraUiEvent.AiCoachToggled(false))
+        assertEquals(FlashMode.Off, viewModel.uiState.value.flashMode)
 
-        val toggles = viewModel.uiState.value.guideToggles
-        assertFalse(toggles.showHorizon)
-        assertFalse(toggles.showCompositionGuide)
-        assertFalse(toggles.showAiCoach)
+        viewModel.onEvent(CameraUiEvent.FlashClicked)
+        assertEquals(FlashMode.On, viewModel.uiState.value.flashMode)
+
+        viewModel.onEvent(CameraUiEvent.FlashClicked)
+        assertEquals(FlashMode.Auto, viewModel.uiState.value.flashMode)
+
+        viewModel.onEvent(CameraUiEvent.FlashClicked)
+        assertEquals(FlashMode.Off, viewModel.uiState.value.flashMode)
     }
 }

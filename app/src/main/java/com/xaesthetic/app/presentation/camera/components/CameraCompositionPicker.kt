@@ -28,7 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.xaesthetic.app.presentation.camera.CameraUiEvent
+import com.xaesthetic.app.presentation.camera.CameraFunctionTrayEvent
 import com.xaesthetic.app.presentation.camera.CompositionGuide
 import com.xaesthetic.app.presentation.design.XAestheticShapes
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
@@ -38,12 +38,12 @@ import com.xaesthetic.app.presentation.design.cameraColors
 @Composable
 fun CameraCompositionPicker(
     selected: CompositionGuide,
-    onEvent: (CameraUiEvent) -> Unit,
+    onEvent: (CameraFunctionTrayEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = cameraColors
 
-    CameraModalScrim(onDismiss = { onEvent(CameraUiEvent.CompositionPickerClosed) }) {
+    CameraModalScrim(onDismiss = { onEvent(CameraFunctionTrayEvent.CompositionPickerClosed) }) {
         Surface(
             modifier = modifier.fillMaxWidth(0.92f),
             shape = XAestheticShapes.card,
@@ -64,7 +64,7 @@ fun CameraCompositionPicker(
                         style = XAestheticTextStyle.sectionTitle,
                         color = colors.textPrimary,
                     )
-                    IconButton(onClick = { onEvent(CameraUiEvent.CompositionPickerClosed) }) {
+                    IconButton(onClick = { onEvent(CameraFunctionTrayEvent.CompositionPickerClosed) }) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Close composition picker",
@@ -78,7 +78,7 @@ fun CameraCompositionPicker(
                         CompositionOptionRow(
                             guide = guide,
                             isSelected = guide == selected,
-                            onClick = { onEvent(CameraUiEvent.CompositionSelected(guide)) },
+                            onClick = { onEvent(CameraFunctionTrayEvent.CompositionSelected(guide)) },
                         )
                     }
                 }

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -32,7 +31,6 @@ import androidx.compose.ui.unit.sp
 import com.xaesthetic.app.presentation.camera.CameraMode
 import com.xaesthetic.app.presentation.camera.CameraUiEvent
 import com.xaesthetic.app.presentation.camera.CameraUiState
-import com.xaesthetic.app.presentation.camera.ZoomLevel
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.cameraColors
 
@@ -54,11 +52,6 @@ fun CameraBottomControls(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceLg),
     ) {
-        ZoomSelector(
-            selected = state.zoomLevel,
-            onSelected = { onEvent(CameraUiEvent.ZoomSelected(it)) },
-        )
-
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -110,37 +103,6 @@ fun CameraBottomControls(
 }
 
 @Composable
-private fun ZoomSelector(
-    selected: ZoomLevel,
-    onSelected: (ZoomLevel) -> Unit,
-) {
-    val colors = cameraColors
-
-    Row(
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(colors.surfaceSoft)
-            .padding(horizontal = XAestheticSpacing.spaceLg, vertical = XAestheticSpacing.spaceSm),
-        horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceLg),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ZoomLevel.entries.forEach { level ->
-            val isSelected = level == selected
-            Text(
-                text = level.label,
-                color = if (isSelected) colors.active else colors.textSecondary,
-                fontSize = if (isSelected) 14.sp else 12.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                modifier = Modifier.clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { onSelected(level) },
-            )
-        }
-    }
-}
-
-@Composable
 private fun ModeSelector(
     selected: CameraMode,
     onSelected: (CameraMode) -> Unit,
@@ -161,7 +123,7 @@ private fun ModeSelector(
                 ) { onSelected(mode) },
             ) {
                 Text(
-                    text = mode.label.uppercase(),
+                    text = mode.label,
                     color = if (isSelected) colors.active else colors.textSecondary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,

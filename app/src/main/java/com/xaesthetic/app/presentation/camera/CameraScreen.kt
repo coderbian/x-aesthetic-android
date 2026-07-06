@@ -5,11 +5,6 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,12 +28,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.xaesthetic.app.presentation.camera.components.CameraAdvancedSettingsSheet
 import com.xaesthetic.app.presentation.camera.components.CameraBottomControls
-import com.xaesthetic.app.presentation.camera.components.CameraCompositionPicker
-import com.xaesthetic.app.presentation.camera.components.CameraModalScrim
-import com.xaesthetic.app.presentation.camera.components.CameraSettingsPanel
-import com.xaesthetic.app.presentation.camera.components.CameraTopBar
+import com.xaesthetic.app.presentation.camera.components.CameraQuickBar
 import com.xaesthetic.app.presentation.camera.components.CameraViewfinderOverlay
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.XAestheticTextStyle
@@ -119,26 +110,15 @@ fun CameraScreen(
         )
 
         CameraViewfinderOverlay(
-            guideToggles = uiState.guideToggles,
-            compositionGuide = uiState.compositionGuide,
+            gridEnabled = uiState.gridEnabled,
+            aiCoachEnabled = uiState.aiCoachEnabled,
         )
 
         Column(modifier = Modifier.fillMaxSize()) {
-            CameraTopBar(
-                isSettingsPanelExpanded = uiState.isSettingsPanelExpanded,
+            CameraQuickBar(
+                state = uiState,
                 onEvent = viewModel::onEvent,
             )
-
-            AnimatedVisibility(
-                visible = uiState.isSettingsPanelExpanded,
-                enter = fadeIn() + slideInVertically { -it / 3 },
-                exit = fadeOut() + slideOutVertically { -it / 3 },
-            ) {
-                CameraSettingsPanel(
-                    state = uiState,
-                    onEvent = viewModel::onEvent,
-                )
-            }
 
             Box(modifier = Modifier.weight(1f))
 
@@ -182,22 +162,6 @@ fun CameraScreen(
             ) {
                 CircularProgressIndicator(color = colors.primary)
             }
-        }
-
-        if (uiState.isAdvancedSettingsVisible) {
-            CameraModalScrim(onDismiss = { viewModel.onEvent(CameraUiEvent.AdvancedSettingsClosed) }) {
-                CameraAdvancedSettingsSheet(
-                    state = uiState,
-                    onEvent = viewModel::onEvent,
-                )
-            }
-        }
-
-        if (uiState.isCompositionPickerVisible) {
-            CameraCompositionPicker(
-                selected = uiState.compositionGuide,
-                onEvent = viewModel::onEvent,
-            )
         }
     }
 }

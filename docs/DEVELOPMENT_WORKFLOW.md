@@ -29,10 +29,19 @@ bash scripts/format.sh
 ## Scope Guardrails
 
 - Do not port Flutter code directly
-- Do not add CameraX until the migration scaffold is stable
 - Do not add local AI, ONNX, Gemma, or similar stacks in this phase
 - Do not introduce a full plugin manager yet
 - Do not change Gradle or dependency versions without a clear need
+- Do not add VIDEO mode, Motion Photo, or camera color/filter mixing unless explicitly approved
+
+## Camera UI workflow
+
+When working on camera viewfinder UI:
+
+1. Read `docs/DESIGN.md` §9.1 (authoritative layout spec)
+2. Read `docs/design_reference/samsung_camera_native_reference/NOTES.md` for interaction reference
+3. Map work to `TODO.md` Phase 3.5 (UI shell) or Phase 9 (CameraX/capability wiring)
+4. Keep camera UI dark (`CameraDarkTheme`); non-camera screens use Ocean Light/Dark
 
 ## Architecture Guardrails
 

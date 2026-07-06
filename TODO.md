@@ -18,15 +18,28 @@ docs/design_reference/
 Primary visual references:
 
 ```text
-advanced_camera_settings_popup/screen.png
-ai_diagnostic_feedback_overlay/screen.png
+samsung_camera_native_reference/screen_quick_bar.png
+samsung_camera_native_reference/screen_function_tray.png
 camera_viewfinder_settings_refined/screen.png
+advanced_camera_settings_popup/screen.png
 composition_selection_popup/screen.png
+ai_diagnostic_feedback_overlay/screen.png
 photo_details_with_options_menu/screen.png
 target_style_library/screen.png
 updated_skill_radar_dashboard/screen.png
-organic_minimalism/DESIGN.md
 ```
+
+Samsung references: interaction/layout inspiration only — see `samsung_camera_native_reference/NOTES.md`.
+
+Stitch references: settings/composition popup structure (secondary to §9.1 in `docs/DESIGN.md`).
+
+**Behavior spec:** `docs/CAMERA_BEHAVIOR.md` — authoritative for tap/long-press, pickers, tray, state, and wiring order.
+
+---
+
+## Priority order
+
+**Complete Camera View first** (Phase 4 → 5 → 6): UI shell, behavior wiring, and capability-aware CameraX integration must finish before Gallery, Progress/Dashboard, and other non-camera screens (Phase 10+).
 
 ---
 
@@ -180,9 +193,143 @@ Acceptance checks:
 - [x] UI resembles the provided camera screenshots at layout level.
 - [x] `./gradlew assembleDebug` passes.
 
+Notes:
+
+- v1 shell from Stitch `design_reference` screenshots (close button, settings panel, zoom `0.5–5`, Thường/Chuyên nghiệp modes).
+- Superseded in **layout target** by Phase 4 native quick-bar pattern (`docs/DESIGN.md` §9.1, `docs/CAMERA_BEHAVIOR.md`).
+- Quick-bar implementation started in former Phase 3.5; remaining camera work continues in Phase 4–6.
+
 ---
 
-## Phase 4 — Persistent Photo Storage & Review Foundation
+## Phase 4 — Camera UI Completion (Native Quick Bar Pattern)
+
+Goal: finish the camera screen layout (all regions, pickers, tray) per `docs/DESIGN.md` §9.1 and `docs/CAMERA_BEHAVIOR.md` before building Gallery, Progress, or other non-camera screens.
+
+Primary references:
+
+- `samsung_camera_native_reference/screen_quick_bar.png`
+- `samsung_camera_native_reference/screen_function_tray.png`
+- `docs/DESIGN.md` §9.1
+- `docs/CAMERA_BEHAVIOR.md`
+
+### Layout shell (done / in progress)
+
+- [x] Top quick bar: Flash / 3:4 / Grid / AI Coach
+- [x] Bottom capture layout (gallery thumbnail / shutter / switch)
+- [x] Mode carousel: AUTO + PROFESSIONAL
+- [x] Remove/replace v1 always-visible settings panel as primary shooting UX
+- [x] Keep capture flow working after UI revision
+- [x] Explicitly exclude VIDEO mode (documented)
+- [x] Explicitly exclude Motion Photo (documented)
+- [x] Explicitly exclude color/filter mixing (documented)
+
+### Remaining UI (blocking Phase 5+)
+
+- [ ] Expandable function tray (closed button + expanded: Settings, Flash, Timer, Ratio, Grid, AI Guide, Close)
+- [ ] Lens selector pill: `1x` / `2` / `3` (zoom `0.5–5` pill removed)
+- [ ] Ratio Picker UI (floating dark popup under top bar)
+- [ ] Grid Selector UI (long press top bar Grid; tray Grid; settings grid type)
+- [ ] Timer Picker UI (from tray Timer)
+- [ ] AI Guide Settings UI (from tray AI Guide; MVP Off / On)
+- [ ] Camera Settings popup UI (Horizon, Grid type, AI Coach intensity)
+- [ ] Grid overlay variants: Center, Golden Ratio, Diagonal (Rule of Thirds done)
+- [ ] Horizon overlay placeholder (toggle from Settings)
+- [ ] AI Coach hint pill (below viewfinder, above lens row)
+- [ ] Gallery thumbnail UI (placeholder + last-capture preview)
+- [ ] Countdown overlay UI (timer active)
+- [ ] Future NIGHT + PORTRAIT photo modes
+
+Acceptance checks:
+
+- [x] Camera preview still works behind overlays.
+- [~] All camera regions present at layout level (tray, lens, pickers deferred).
+- [x] Capture flow still works.
+- [~] UI matches `docs/DESIGN.md` §9.1 and `docs/CAMERA_BEHAVIOR.md` layout (tray + lens + pickers deferred).
+- [x] `./gradlew assembleDebug` passes.
+
+Notes:
+
+- Phase 3 Stitch composition/advanced popups remain in codebase as legacy; not required on primary viewfinder surface.
+- Do not show controls as fully supported until Phase 6 capability wiring exists.
+
+---
+
+## Phase 5 — Camera Behavior Wiring
+
+Goal: wire all camera UI interactions to `CameraViewModel` state per `docs/CAMERA_BEHAVIOR.md` §3–11, §13. State-only placeholders are OK until Phase 6 CameraX integration.
+
+Reference wiring order (`CAMERA_BEHAVIOR.md` §13):
+
+1. Central `CameraUiState` / events
+2. Top bar: Flash, Ratio, Grid, AI Coach
+3. Popup/picker state: Ratio, Grid, Timer, AI Guide Settings
+4. Tray expand/collapse
+5. Grid overlay render by `GridMode`
+6. Lens selector state
+7. Timer countdown
+8. Capture + timer integration
+9. Gallery thumbnail → last capture / review
+10. Mode carousel state
+11. Camera Settings + Horizon placeholder
+
+Tasks:
+
+- [~] Expand `CameraUiState` toward behavior spec (`GridMode`, `CaptureTimer`, picker flags, `selectedZoom`, etc.)
+- [~] Top bar Flash: cycle Off → Auto → On (UI state; CameraX in Phase 6)
+- [~] Top bar Ratio: open picker and update state (currently cycles — change to picker)
+- [~] Top bar Grid: tap Off ↔ Rule of Thirds (currently boolean toggle)
+- [~] Top bar AI Coach: toggle on/off
+- [ ] Grid long press + tray Grid → Grid Selector
+- [ ] Tray expand/collapse; Close; scrim dismiss
+- [ ] Tray items: Settings, Flash, Timer, Ratio, Grid, AI Guide (per §7)
+- [ ] Popup mutual exclusion when multiple pickers open (§11)
+- [ ] Timer picker + countdown + cancel; capture uses timer
+- [ ] AI Guide Settings sync with top bar AI Coach
+- [ ] Camera Settings popup wiring (Horizon, Grid type, AI intensity)
+- [ ] Lens selector: select `1x` / `2` / `3` (UI state)
+- [ ] Capture closes tray/pickers; mode change closes tray/pickers
+- [ ] Gallery thumbnail tap → review last capture (until Gallery exists)
+- [ ] Persist mode/ratio/grid/timer in `CaptureMetadata` where applicable
+
+Acceptance checks:
+
+- [ ] Every control updates shared state; top bar and tray stay in sync.
+- [ ] Pickers open/close per behavior spec; no overlapping picker chaos.
+- [ ] Timer countdown blocks capture correctly; cancel works.
+- [ ] Capture flow still works after wiring.
+- [ ] `./gradlew test` passes for ViewModel behavior tests.
+
+---
+
+## Phase 6 — Camera Capability & CameraX Integration
+
+Goal: connect camera UI state to real device capabilities and CameraX. Hide or disable unsupported controls — no false "supported" UX.
+
+Cross-reference Phase 4 (UI) and Phase 5 (behavior state); this phase focuses on service-layer capability probe and CameraX wiring.
+
+- [ ] Implement `CameraCapabilityProbe` — detect lenses, flash, ratio, timer, zoom support
+- [ ] Hide or disable unsupported lens/zoom options (`1x` / `2` / `3`; future ultra-wide / tele)
+- [ ] Wire flash mode to CameraX when supported
+- [ ] Wire aspect ratio to capture/preview when supported
+- [ ] Wire timer to capture when supported
+- [ ] Wire lens/zoom selection to CameraX when supported
+- [ ] Front/back camera switch with capability recompute (flash, zoom)
+- [ ] Tap-to-focus + focus ring when feasible
+- [ ] Horizon overlay with sensor when feasible (placeholder until then)
+- [ ] Location metadata only after privacy decision
+- [ ] Pro mode controls only if required (EV, ISO, WB, focus placeholders)
+- [ ] Do not add hardware-heavy features unless tested on real device
+
+Acceptance checks:
+
+- [ ] Every camera feature degrades safely on unsupported devices.
+- [ ] Camera preview remains smooth.
+- [ ] Capture remains reliable.
+- [ ] Manual verification on a physical Android device.
+
+---
+
+## Phase 7 — Persistent Photo Storage & Review Foundation
 
 Goal: move from temporary capture display to app-owned photo records that later support analysis, gallery, and dashboard.
 
@@ -208,7 +355,7 @@ Acceptance checks:
 
 ---
 
-## Phase 5 — Post-Capture API Analysis Pipeline
+## Phase 8 — Post-Capture API Analysis Pipeline
 
 Goal: implement the main MVP analysis path using an external API, not local models.
 
@@ -245,7 +392,7 @@ Acceptance checks:
 
 ---
 
-## Phase 6 — Diagnostic Review UI & Explainable Feedback
+## Phase 9 — Diagnostic Review UI & Explainable Feedback
 
 Goal: make post-capture results understandable and visually close to the prototype.
 
@@ -284,9 +431,11 @@ Acceptance checks:
 
 ---
 
-## Phase 7 — Gallery & Target Style Library
+## Phase 10 — Gallery & Target Style Library
 
 Goal: let users browse saved photos and select target style context for analysis/coaching.
+
+**Deferred until Phase 4–6 (Camera View) is complete.**
 
 Primary reference:
 
@@ -326,9 +475,11 @@ Acceptance checks:
 
 ---
 
-## Phase 8 — Progress Dashboard & Learning Loop
+## Phase 11 — Progress Dashboard & Learning Loop
 
 Goal: show skill progress based on saved analysis history.
+
+**Deferred until Phase 4–6 (Camera View) is complete.**
 
 Primary reference:
 
@@ -358,32 +509,7 @@ Acceptance checks:
 
 ---
 
-## Phase 9 — Camera Feature Expansion
-
-Goal: selectively add camera features after the base camera and UI are stable.
-
-- [ ] Add front/back camera switch.
-- [ ] Add flash mode behavior.
-- [ ] Add aspect ratio behavior.
-- [ ] Add tap-to-focus if feasible.
-- [ ] Add zoom behavior if feasible.
-- [ ] Add location metadata only after privacy decision.
-- [ ] Add Pro mode controls only if required:
-  - [ ] EV
-  - [ ] ISO placeholder or real support
-  - [ ] WB placeholder or real support
-  - [ ] focus placeholder or real support
-- [ ] Do not add hardware-heavy features unless tested on real device.
-
-Acceptance checks:
-
-- [ ] Every camera feature degrades safely on unsupported devices.
-- [ ] Camera preview remains smooth.
-- [ ] Capture remains reliable.
-
----
-
-## Phase 10 — Performance, Reliability & Release Readiness
+## Phase 12 — Performance, Reliability & Release Readiness
 
 Goal: make the app stable enough for demo and report.
 
@@ -428,3 +554,13 @@ Do not implement these unless explicitly approved.
 - [ ] Advanced XAI drawing directly on image.
 - [ ] Cloud sync or user accounts.
 - [ ] Social sharing features beyond basic Android share intent.
+- [-] VIDEO mode (photo-only app).
+- [-] Motion Photo.
+- [-] Color/filter mixing / magic-wand filters in camera.
+- [-] Samsung UI cloning or unsupported Samsung camera features.
+
+---
+
+## Phase history note
+
+Former **Phase 3.5** (camera UI revision) and **Phase 9** (camera feature expansion) were merged into **Phase 4** (UI completion), **Phase 5** (behavior wiring), and **Phase 6** (CameraX/capability) when reordering priorities.

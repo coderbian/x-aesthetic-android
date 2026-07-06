@@ -19,9 +19,12 @@ com.xaesthetic.app
 │   ├── local         local storage contracts and implementations
 │   └── remote        remote analysis contracts and implementations
 ├── domain            entities and repository contracts
-├── presentation      app shell, screen state, future ViewModels
+├── presentation
+│   ├── camera        camera screen, ViewModel, UI state (Phase 3+)
+│   └── design        theme tokens and shared UI primitives
 └── service
     ├── analysis      post-capture orchestration
+    ├── camera        CameraX binding, capture, future capability probe
     └── image         image preprocessing
 ```
 
@@ -30,8 +33,22 @@ com.xaesthetic.app
 ### `presentation`
 
 - Compose entry points
-- future `UiState`, `UiEvent`, and `ViewModel` classes
+- `UiState`, `UiEvent`, and `ViewModel` classes per screen
 - no heavy image or analysis logic
+- no device capability queries inside Composables
+
+**Camera UI state (Phase 3.5+ target):** `CameraViewModel` should model at least:
+
+- selected aspect ratio
+- grid enabled
+- horizon guide enabled
+- AI Coach enabled
+- selected mode (AUTO / PROFESSIONAL)
+- selected lens/zoom option
+- function tray expanded/collapsed
+- sheet/modal visibility (settings, composition picker)
+
+UI renders available options from state; capability flags come from the service layer.
 
 ### `domain`
 
@@ -54,6 +71,12 @@ com.xaesthetic.app
 - post-capture image preparation
 - resize/crop/normalize logic later
 
+### `service/camera`
+
+- CameraX preview bind and photo capture (`CameraCaptureController`)
+- future `CameraCapabilityProbe` — lenses, flash, ratio, timer, zoom support
+- capability results exposed to `CameraViewModel`; not queried from Composables
+
 ### `service/analysis`
 
 - coordination between preprocessing, remote analysis, local save, and future rules
@@ -66,6 +89,8 @@ com.xaesthetic.app
 
 ## Planned Flow
 
+### Post-capture analysis
+
 ```mermaid
 flowchart TD
     userCapture[UserCapture] --> capturedPhoto[CapturedPhoto]
@@ -75,6 +100,15 @@ flowchart TD
     analysisCoordinator --> localStore[LocalPhotoStore]
     remoteDataSource --> photoEvaluation[PhotoEvaluation]
     localStore --> savedPhoto[SavedPhoto]
+```
+
+### Camera UI and capabilities
+
+```mermaid
+flowchart LR
+    probe[CameraCapabilityProbe] --> vm[CameraViewModel]
+    controller[CameraCaptureController] --> vm
+    vm --> ui[CameraScreen composables]
 ```
 
 ## Analysis Contract Strategy
@@ -91,12 +125,18 @@ This allows different future sources to converge on one output model:
 - rule-based evaluation
 - style-specific coaching layers
 
+## Implemented (baseline)
+
+- CameraX preview and photo capture (Phase 1)
+- Camera UI shell v1 (Phase 3) — revision tracked in Phase 3.5
+- Compose design system tokens (Phase 2)
+
 ## Deferred Systems
 
-The following are intentionally not implemented in this phase:
+The following are intentionally not implemented yet:
 
-- CameraX use cases and binding
-- realtime frame analysis
+- realtime frame analysis / live AI coaching on preview
 - local AI inference
 - plugin runtime management
 - advanced persistence stack beyond simple local storage boundaries
+- `CameraCapabilityProbe` and full CameraX wiring for flash/ratio/zoom/timer (Phase 9)

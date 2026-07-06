@@ -1,74 +1,54 @@
 package com.xaesthetic.app.presentation.camera.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import com.xaesthetic.app.presentation.camera.CompositionGuide
-import com.xaesthetic.app.presentation.camera.GuideToggles
+import androidx.compose.ui.unit.dp
+import com.xaesthetic.app.presentation.design.XAestheticSpacing
+import com.xaesthetic.app.presentation.design.XAestheticTextStyle
+import com.xaesthetic.app.presentation.design.cameraColors
 
 @Composable
 fun CameraViewfinderOverlay(
-    guideToggles: GuideToggles,
-    compositionGuide: CompositionGuide,
+    gridEnabled: Boolean,
+    aiCoachEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val gridColor = Color.White.copy(alpha = 0.2f)
-    val guideColor = Color.White.copy(alpha = 0.35f)
+    val colors = cameraColors
 
-    Canvas(modifier = modifier.fillMaxSize()) {
-        val width = size.width
-        val height = size.height
-
-        if (guideToggles.showCompositionGuide) {
-            when (compositionGuide) {
-                CompositionGuide.RuleOfThirds -> {
-                    drawGrid(gridColor, width, height, columns = 3, rows = 3)
-                }
-                CompositionGuide.GoldenRatio -> {
-                    drawGrid(gridColor, width, height, columns = 3, rows = 3)
-                    val phi = 0.618f
-                    drawLine(guideColor, Offset(width * phi, 0f), Offset(width * phi, height), 1.5f)
-                    drawLine(guideColor, Offset(width * (1 - phi), 0f), Offset(width * (1 - phi), height), 1.5f)
-                }
-                CompositionGuide.GoldenTriangle -> {
-                    val path = Path().apply {
-                        moveTo(width / 2f, height * 0.08f)
-                        lineTo(width * 0.92f, height * 0.92f)
-                        lineTo(width * 0.08f, height * 0.92f)
-                        close()
-                    }
-                    drawPath(path, guideColor, style = Stroke(width = 1.5f))
-                }
-                CompositionGuide.LShape -> {
-                    drawLine(guideColor, Offset(width * 0.12f, height * 0.2f), Offset(width * 0.12f, height * 0.8f), 1.5f)
-                    drawLine(guideColor, Offset(width * 0.12f, height * 0.8f), Offset(width * 0.7f, height * 0.8f), 1.5f)
-                }
-                CompositionGuide.Diagonal -> {
-                    drawLine(guideColor, Offset(0f, height), Offset(width, 0f), 1.5f)
-                }
-                CompositionGuide.Centered -> {
-                    drawLine(guideColor, Offset(width / 2f, 0f), Offset(width / 2f, height), 1.5f)
-                    drawLine(guideColor, Offset(0f, height / 2f), Offset(width, height / 2f), 1.5f)
-                }
-                CompositionGuide.LeadingLines -> {
-                    drawLine(guideColor, Offset(width * 0.2f, height), Offset(width / 2f, height * 0.35f), 1.5f)
-                    drawLine(guideColor, Offset(width * 0.8f, height), Offset(width / 2f, height * 0.35f), 1.5f)
-                }
+    Box(modifier = modifier.fillMaxSize()) {
+        if (gridEnabled) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val width = size.width
+                val height = size.height
+                drawGrid(gridColor, width, height, columns = 3, rows = 3)
             }
         }
 
-        if (guideToggles.showHorizon) {
-            drawLine(
-                color = guideColor,
-                start = Offset(0f, height * 0.55f),
-                end = Offset(width, height * 0.55f),
-                strokeWidth = 1.5f,
-            )
+        if (aiCoachEnabled) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 72.dp)
+                    .background(colors.primary.copy(alpha = 0.2f), RoundedCornerShape(999.dp))
+                    .padding(horizontal = XAestheticSpacing.spaceMd, vertical = XAestheticSpacing.spaceXs),
+            ) {
+                Text(
+                    text = "AI Coach",
+                    style = XAestheticTextStyle.caption,
+                    color = colors.primary,
+                )
+            }
         }
     }
 }

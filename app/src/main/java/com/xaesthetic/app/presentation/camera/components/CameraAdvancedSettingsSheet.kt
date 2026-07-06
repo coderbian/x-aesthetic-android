@@ -38,8 +38,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.xaesthetic.app.presentation.camera.CameraUiEvent
-import com.xaesthetic.app.presentation.camera.CameraUiState
+import com.xaesthetic.app.presentation.camera.CameraFunctionTrayEvent
+import com.xaesthetic.app.presentation.camera.CameraFunctionTrayState
 import com.xaesthetic.app.presentation.design.XAestheticShapes
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.XAestheticTextStyle
@@ -47,8 +47,8 @@ import com.xaesthetic.app.presentation.design.cameraColors
 
 @Composable
 fun CameraAdvancedSettingsSheet(
-    state: CameraUiState,
-    onEvent: (CameraUiEvent) -> Unit,
+    state: CameraFunctionTrayState,
+    onEvent: (CameraFunctionTrayEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = cameraColors
@@ -73,7 +73,7 @@ fun CameraAdvancedSettingsSheet(
                     style = XAestheticTextStyle.sectionTitle,
                     color = colors.textPrimary,
                 )
-                IconButton(onClick = { onEvent(CameraUiEvent.AdvancedSettingsClosed) }) {
+                IconButton(onClick = { onEvent(CameraFunctionTrayEvent.AdvancedSettingsClosed) }) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Close advanced settings",
@@ -138,7 +138,7 @@ fun CameraAdvancedSettingsSheet(
                 }
                 Switch(
                     checked = state.saveLocationEnabled,
-                    onCheckedChange = { onEvent(CameraUiEvent.LocationToggled(it)) },
+                    onCheckedChange = { onEvent(CameraFunctionTrayEvent.LocationToggled(it)) },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = colors.background,
                         checkedTrackColor = colors.success,

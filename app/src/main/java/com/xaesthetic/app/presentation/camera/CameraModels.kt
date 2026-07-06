@@ -14,8 +14,8 @@ enum class ZoomLevel(val label: String, val value: Float) {
 }
 
 enum class CameraMode(val label: String) {
-    Pro("Chuyên nghiệp"),
-    Amateur("Thường"),
+    Auto("AUTO"),
+    Professional("PROFESSIONAL"),
 }
 
 enum class CompositionGuide(

@@ -505,7 +505,9 @@ Do **not** include in the top quick bar:
 
 
 
-### 9.1.2 Lens selector
+### 9.1.2 Lens selector & function tray row
+
+Implemented as a **single shared row** (`CameraLensFunctionRow.kt`): lens pill and function tray occupy the same vertical slot above bottom capture controls.
 
 Default visible lens/zoom options:
 
@@ -513,8 +515,18 @@ Default visible lens/zoom options:
 1x   2   3
 ```
 
-- Rendered as a compact pill on the same visual row/area as the function tray button
-- Selected option uses `cameraActive` highlight
+**Collapsed state:**
+
+- Lens pill centered in the row
+- Compact **2×2 grid** function button aligned to the right
+- Selected zoom uses `cameraActive` highlight
+
+**Expanded state (Samsung-style):**
+
+- Lens pill hidden
+- Function tray pill **overlays the row**, expanding **right → left**
+- Icon-only items: Settings, Flash, Timer, Ratio label, Grid, AI Guide, Close (`X` on the right)
+- Tray uses `cameraSurfaceSoft` / translucent pill styling
 
 **Capability-aware behavior (planned):**
 
@@ -526,28 +538,25 @@ Default visible lens/zoom options:
 
 
 
-### 9.1.3 Expandable function tray
+### 9.1.3 Function tray items (expanded)
 
-**Closed state:** a compact function button beside the lens selector.
-
-**Expanded state** shows a horizontal or wrapped tray with:
+Tray items duplicate some top quick bar controls for discoverability:
 
 - Settings
 - Flash
 - Timer
-- Ratio
+- Ratio (shows current label, e.g. `3:4`)
 - Grid
 - AI Guide
 - Close
 
-Some items intentionally duplicate top quick bar controls:
+Top bar = fastest everyday actions; function tray = broader access.
 
-- Top bar = fastest everyday actions
-- Function tray = broader access and discoverability
+When a picker opens from the tray, collapse the tray first if needed to avoid overlapping UI.
 
-Expanded tray uses `cameraSurfaceTranslucent` panels. Tap scrim or Close to collapse.
+---
 
-
+**Note:** §9.1.2 describes collapsed/expanded tray behavior. Former §9.1.3 "Expandable function tray" is merged into §9.1.2.
 
 ### 9.1.4 Viewfinder overlays
 
@@ -555,7 +564,7 @@ Supported guidance overlays:
 
 - **Grid guides** — `Off`, Rule of Thirds (3×3), Center, Golden Ratio, Diagonal; controlled from top bar (tap/long press), function tray, or Camera Settings
 - **Horizon indicator** — toggled from **Camera Settings** (function tray → Settings); sensor-backed in future; placeholder OK until Phase 6
-- **AI Coach hint** — small pill/card **below viewfinder, above lens selector** when enabled; MVP placeholder text only
+- **AI Coach** — no viewfinder text pill in MVP; active state shown via top bar icon color (`cameraPrimary`) only
 - **Focus ring** — on tap-to-focus (future / Phase 6 when CameraX supports it)
 - **Countdown** — large centered number during timer countdown
 

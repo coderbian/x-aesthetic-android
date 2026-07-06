@@ -29,6 +29,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xaesthetic.app.presentation.camera.components.CameraBottomControls
+import com.xaesthetic.app.presentation.camera.components.CameraCountdownOverlay
+import com.xaesthetic.app.presentation.camera.components.CameraLensFunctionRow
+import com.xaesthetic.app.presentation.camera.components.CameraOverlayHost
 import com.xaesthetic.app.presentation.camera.components.CameraQuickBar
 import com.xaesthetic.app.presentation.camera.components.CameraViewfinderOverlay
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
@@ -110,17 +113,30 @@ fun CameraScreen(
         )
 
         CameraViewfinderOverlay(
-            gridEnabled = uiState.gridEnabled,
-            aiCoachEnabled = uiState.aiCoachEnabled,
+            compositionGuide = uiState.compositionGuide,
+            horizonEnabled = uiState.horizonEnabled,
         )
 
         Column(modifier = Modifier.fillMaxSize()) {
             CameraQuickBar(
                 state = uiState,
-                onEvent = viewModel::onEvent,
+                onEvent = { event ->
+                    if (event == CameraUiEvent.GalleryClicked) {
+                        uiState.lastCapturedPhotoPath?.let(onPhotoCaptured)
+                    } else {
+                        viewModel.onEvent(event)
+                    }
+                },
             )
 
             Box(modifier = Modifier.weight(1f))
+
+            CameraLensFunctionRow(
+                selected = uiState.selectedZoom,
+                aspectRatio = uiState.aspectRatio,
+                isFunctionTrayExpanded = uiState.isFunctionTrayExpanded,
+                onEvent = viewModel::onEvent,
+            )
 
             uiState.error?.let { error ->
                 Text(
@@ -135,23 +151,43 @@ fun CameraScreen(
 
             CameraBottomControls(
                 state = uiState,
-                onEvent = viewModel::onEvent,
+                onEvent = { event ->
+                    if (event == CameraUiEvent.GalleryClicked) {
+                        uiState.lastCapturedPhotoPath?.let(onPhotoCaptured)
+                    } else {
+                        viewModel.onEvent(event)
+                    }
+                },
                 captureEnabled = uiState.isCameraReady && !uiState.isCapturing,
                 onCapture = {
+                    if (uiState.countdownRemaining != null) {
+                        viewModel.onCaptureCountdownTap()
+                        return@CameraBottomControls
+                    }
                     viewModel.clearError()
-                    viewModel.onCaptureStarted()
-                    cameraController.capturePhoto(
-                        onPhotoCaptured = { path ->
-                            viewModel.onCaptureSucceeded()
-                            onPhotoCaptured(path)
-                        },
-                        onError = { message ->
-                            viewModel.onCaptureFailed(message)
-                        },
-                    )
+                    viewModel.onCaptureClicked {
+                        viewModel.onCaptureStarted()
+                        cameraController.capturePhoto(
+                            onPhotoCaptured = { path ->
+                                viewModel.onPhotoCaptured(path)
+                                viewModel.onCaptureSucceeded()
+                                onPhotoCaptured(path)
+                            },
+                            onError = { message ->
+                                viewModel.onCaptureFailed(message)
+                            },
+                        )
+                    }
                 },
             )
         }
+
+        CameraOverlayHost(
+            state = uiState,
+            onEvent = viewModel::onEvent,
+        )
+
+        CameraCountdownOverlay(remainingSeconds = uiState.countdownRemaining)
 
         if (uiState.isCapturing) {
             Box(

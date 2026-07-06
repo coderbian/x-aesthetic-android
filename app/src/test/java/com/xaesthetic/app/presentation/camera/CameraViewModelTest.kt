@@ -59,32 +59,38 @@ class CameraViewModelTest {
     }
 
     @Test
-    fun gridToggled_flipsGridEnabled() {
+    fun gridToggled_togglesCompositionGuide() {
         val viewModel = CameraViewModel()
 
-        assertFalse(viewModel.uiState.value.gridEnabled)
+        assertNull(viewModel.uiState.value.compositionGuide)
 
         viewModel.onEvent(CameraUiEvent.GridToggled)
-        assertTrue(viewModel.uiState.value.gridEnabled)
+        assertEquals(CompositionGuide.RuleOfThirds, viewModel.uiState.value.compositionGuide)
 
         viewModel.onEvent(CameraUiEvent.GridToggled)
-        assertFalse(viewModel.uiState.value.gridEnabled)
+        assertNull(viewModel.uiState.value.compositionGuide)
     }
 
     @Test
-    fun aspectRatioClicked_cyclesRatio() {
+    fun aspectRatioClicked_opensRatioPicker() {
         val viewModel = CameraViewModel()
 
         assertEquals(AspectRatio.ThreeFour, viewModel.uiState.value.aspectRatio)
+        assertNull(viewModel.uiState.value.activeOverlay)
 
         viewModel.onEvent(CameraUiEvent.AspectRatioClicked)
-        assertEquals(AspectRatio.OneOne, viewModel.uiState.value.aspectRatio)
+        assertEquals(CameraOverlay.RatioPicker, viewModel.uiState.value.activeOverlay)
+    }
+
+    @Test
+    fun aspectRatioSelected_updatesRatioAndDismissesOverlay() {
+        val viewModel = CameraViewModel()
 
         viewModel.onEvent(CameraUiEvent.AspectRatioClicked)
-        assertEquals(AspectRatio.Full, viewModel.uiState.value.aspectRatio)
+        viewModel.onEvent(CameraUiEvent.AspectRatioSelected(AspectRatio.NineSixteen))
 
-        viewModel.onEvent(CameraUiEvent.AspectRatioClicked)
-        assertEquals(AspectRatio.ThreeFour, viewModel.uiState.value.aspectRatio)
+        assertEquals(AspectRatio.NineSixteen, viewModel.uiState.value.aspectRatio)
+        assertNull(viewModel.uiState.value.activeOverlay)
     }
 
     @Test
@@ -95,15 +101,18 @@ class CameraViewModelTest {
 
         viewModel.onEvent(CameraUiEvent.AiCoachToggled)
         assertTrue(viewModel.uiState.value.aiCoachEnabled)
+        assertEquals(AiCoachIntensity.On, viewModel.uiState.value.aiCoachIntensity)
     }
 
     @Test
-    fun modeSelected_updatesCameraMode() {
+    fun modeSelected_updatesCameraModeAndDismissesOverlays() {
         val viewModel = CameraViewModel()
 
+        viewModel.onEvent(CameraUiEvent.AspectRatioClicked)
         viewModel.onEvent(CameraUiEvent.ModeSelected(CameraMode.Professional))
 
         assertEquals(CameraMode.Professional, viewModel.uiState.value.cameraMode)
+        assertNull(viewModel.uiState.value.activeOverlay)
     }
 
     @Test
@@ -120,5 +129,36 @@ class CameraViewModelTest {
 
         viewModel.onEvent(CameraUiEvent.FlashClicked)
         assertEquals(FlashMode.Off, viewModel.uiState.value.flashMode)
+    }
+
+    @Test
+    fun lensZoomSelected_updatesSelectedZoom() {
+        val viewModel = CameraViewModel()
+
+        viewModel.onEvent(CameraUiEvent.LensZoomSelected(LensZoom.Two))
+
+        assertEquals(LensZoom.Two, viewModel.uiState.value.selectedZoom)
+    }
+
+    @Test
+    fun functionTrayToggled_expandsAndCollapsesTray() {
+        val viewModel = CameraViewModel()
+
+        assertFalse(viewModel.uiState.value.isFunctionTrayExpanded)
+
+        viewModel.onEvent(CameraUiEvent.FunctionTrayToggled)
+        assertTrue(viewModel.uiState.value.isFunctionTrayExpanded)
+
+        viewModel.onEvent(CameraUiEvent.FunctionTrayClosed)
+        assertFalse(viewModel.uiState.value.isFunctionTrayExpanded)
+    }
+
+    @Test
+    fun onPhotoCaptured_updatesLastCapturedPhotoPath() {
+        val viewModel = CameraViewModel()
+
+        viewModel.onPhotoCaptured("/tmp/photo.jpg")
+
+        assertEquals("/tmp/photo.jpg", viewModel.uiState.value.lastCapturedPhotoPath)
     }
 }

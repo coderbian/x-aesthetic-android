@@ -282,15 +282,13 @@ Bottom sheet nhỏ trong CameraDarkTheme
 Ưu tiên:
 
 ```text
-Một pill/card nhỏ phía dưới viewfinder, nằm trên lens selector.
+Không dùng pill trên preview — chỉ đổi màu icon AI Coach ở top quick bar.
 ```
-
-Không đặt ở giữa ảnh nếu không cần, tránh che chủ thể.
 
 ### MVP
 
 - Toggle `aiCoachEnabled`.
-- Hiển thị text placeholder như `AI Coach đang bật`.
+- **Không** hiển thị text pill trên preview; active state qua màu icon top bar.
 - Chưa gọi API/AI thật.
 
 ---
@@ -351,9 +349,7 @@ Không đặt ở giữa ảnh nếu không cần, tránh che chủ thể.
 
 ### Nội dung MVP
 
-```text
-AI Coach đang bật
-```
+Không hiển thị text pill trên viewfinder. Chỉ dùng **màu icon AI Coach** ở top bar để báo trạng thái bật.
 
 ### Nội dung future
 
@@ -389,11 +385,18 @@ MVP có thể để sau nếu chưa nằm trong phase hiện tại.
 
 ## 6.1 Vị trí
 
-Lens selector nằm phía dưới viewfinder, phía trên bottom capture layout.
+Lens selector và function tray **dùng chung một row** (`CameraLensFunctionRow`), phía trên bottom capture layout.
+
+**Collapsed:**
 
 ```text
-1x     2     3        [Function Tray Button]
+        1x     2     3              [2×2]
 ```
+
+- Lens pill căn giữa
+- Nút function (2×2 grid) căn phải
+
+**Expanded:** lens pill tạm ẩn; tray chiếm row, expand từ phải → trái (xem §7).
 
 ## 6.2 Options mặc định
 
@@ -427,28 +430,29 @@ Lens selector nằm phía dưới viewfinder, phía trên bottom capture layout.
 
 # 7. Expandable Function Tray
 
-## 7.1 Vị trí
+## 7.1 Vị trí & layout
 
-Nằm cùng khu vực với lens selector hoặc ngay bên phải lens selector.
+**Cùng row với lens selector** (`CameraLensFunctionRow`). Không mở tray ở row riêng phía trên.
 
-Closed:
+**Collapsed:** chỉ hiện nút 2×2 grid bên phải (lens pill ở giữa).
 
-```text
-[Functions]
-```
-
-Expanded:
+**Expanded:**
 
 ```text
-Settings | Flash | Timer | Ratio | Grid | AI Guide | Close
+Settings | Flash | Timer | Ratio | Grid | AI Guide | [X]
 ```
+
+- Tray pill overlay lên vùng lens row
+- Lens selector **ẩn** khi tray mở
+- Animation expand **phải → trái**
+- Nút **Close (`X`)** ở mép phải của tray pill
 
 ## 7.2 Behavior tổng quát
 
 | Hành động | Kết quả |
 |---|---|
-| Tap Function button | Mở tray. |
-| Tap Close | Đóng tray. |
+| Tap Function button (2×2) | Mở tray; ẩn lens; tray expand phải → trái. |
+| Tap Close (`X`) | Đóng tray; hiện lại lens pill. |
 | Tap ngoài tray | Đóng tray. |
 | Bấm capture khi tray đang mở | Đóng tray và tiếp tục capture. |
 | Đổi mode | Đóng tray. |

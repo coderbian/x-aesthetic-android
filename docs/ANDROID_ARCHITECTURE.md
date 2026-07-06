@@ -45,7 +45,7 @@ com.xaesthetic.app
 - AI Coach enabled
 - selected mode (AUTO / PROFESSIONAL)
 - selected lens/zoom option
-- function tray expanded/collapsed
+- function tray expanded/collapsed (shared row with lens selector — `CameraLensFunctionRow.kt`)
 - sheet/modal visibility (settings, composition picker)
 
 UI renders available options from state; capability flags come from the service layer.

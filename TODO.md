@@ -225,27 +225,28 @@ Primary references:
 
 ### Remaining UI (blocking Phase 5+)
 
-- [ ] Expandable function tray (closed button + expanded: Settings, Flash, Timer, Ratio, Grid, AI Guide, Close)
-- [ ] Lens selector pill: `1x` / `2` / `3` (zoom `0.5–5` pill removed)
-- [ ] Ratio Picker UI (floating dark popup under top bar)
-- [ ] Grid Selector UI (long press top bar Grid; tray Grid; settings grid type)
-- [ ] Timer Picker UI (from tray Timer)
-- [ ] AI Guide Settings UI (from tray AI Guide; MVP Off / On)
-- [ ] Camera Settings popup UI (Horizon, Grid type, AI Coach intensity)
-- [ ] Grid overlay variants: Center, Golden Ratio, Diagonal (Rule of Thirds done)
-- [ ] Horizon overlay placeholder (toggle from Settings)
-- [ ] AI Coach hint pill (below viewfinder, above lens row)
-- [ ] Gallery thumbnail UI (placeholder + last-capture preview)
-- [ ] Countdown overlay UI (timer active)
+- [x] Expandable function tray in shared lens row (`CameraLensFunctionRow`): 2×2 toggle, expand R→L overlay, Close
+- [x] Lens selector pill: `1x` / `2` / `3` (zoom `0.5–5` pill removed)
+- [x] Ratio Picker UI (floating dark popup under top bar)
+- [x] Grid Selector UI (long press top bar Grid; tray Grid; settings grid type)
+- [x] Timer Picker UI (from tray Timer)
+- [x] AI Guide Settings UI (from tray AI Guide; MVP Off / On)
+- [x] Camera Settings popup UI (Horizon, Grid type, AI Coach intensity)
+- [x] Grid overlay variants: all `CompositionGuide` types + Off (Rule of Thirds, Center, Golden Ratio, Diagonal, etc.)
+- [x] Horizon overlay placeholder (toggle from Settings)
+- [x] AI Coach active state via top bar icon color only (no viewfinder text pill)
+- [x] Gallery thumbnail UI (placeholder + last-capture preview)
+- [x] Countdown overlay UI (timer active)
 - [ ] Future NIGHT + PORTRAIT photo modes
 
 Acceptance checks:
 
 - [x] Camera preview still works behind overlays.
-- [~] All camera regions present at layout level (tray, lens, pickers deferred).
+- [x] All camera regions present at layout level.
 - [x] Capture flow still works.
-- [~] UI matches `docs/DESIGN.md` §9.1 and `docs/CAMERA_BEHAVIOR.md` layout (tray + lens + pickers deferred).
+- [x] UI matches `docs/DESIGN.md` §9.1 and `docs/CAMERA_BEHAVIOR.md` layout.
 - [x] `./gradlew assembleDebug` passes.
+- [x] `./gradlew test` passes.
 
 Notes:
 
@@ -276,19 +277,19 @@ Tasks:
 
 - [~] Expand `CameraUiState` toward behavior spec (`GridMode`, `CaptureTimer`, picker flags, `selectedZoom`, etc.)
 - [~] Top bar Flash: cycle Off → Auto → On (UI state; CameraX in Phase 6)
-- [~] Top bar Ratio: open picker and update state (currently cycles — change to picker)
-- [~] Top bar Grid: tap Off ↔ Rule of Thirds (currently boolean toggle)
-- [~] Top bar AI Coach: toggle on/off
-- [ ] Grid long press + tray Grid → Grid Selector
-- [ ] Tray expand/collapse; Close; scrim dismiss
-- [ ] Tray items: Settings, Flash, Timer, Ratio, Grid, AI Guide (per §7)
-- [ ] Popup mutual exclusion when multiple pickers open (§11)
-- [ ] Timer picker + countdown + cancel; capture uses timer
-- [ ] AI Guide Settings sync with top bar AI Coach
-- [ ] Camera Settings popup wiring (Horizon, Grid type, AI intensity)
-- [ ] Lens selector: select `1x` / `2` / `3` (UI state)
-- [ ] Capture closes tray/pickers; mode change closes tray/pickers
-- [ ] Gallery thumbnail tap → review last capture (until Gallery exists)
+- [x] Top bar Ratio: open picker and update state
+- [x] Top bar Grid: tap Off ↔ Rule of Thirds; long press opens selector
+- [x] Top bar AI Coach: toggle on/off
+- [x] Grid long press + tray Grid → Grid Selector
+- [x] Tray expand/collapse; Close; scrim dismiss
+- [x] Tray items: Settings, Flash, Timer, Ratio, Grid, AI Guide (per §7)
+- [x] Popup mutual exclusion when multiple pickers open (§11)
+- [~] Timer picker + countdown + cancel; capture uses timer (UI demo; full capture-after-countdown in Phase 5 polish)
+- [x] AI Guide Settings sync with top bar AI Coach
+- [x] Camera Settings popup wiring (Horizon, Grid type, AI intensity)
+- [x] Lens selector: select `1x` / `2` / `3` (UI state)
+- [x] Capture closes tray/pickers; mode change closes tray/pickers
+- [x] Gallery thumbnail tap → review last capture (until Gallery exists)
 - [ ] Persist mode/ratio/grid/timer in `CaptureMetadata` where applicable
 
 Acceptance checks:

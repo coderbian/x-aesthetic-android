@@ -13,10 +13,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cameraswitch
-import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,14 +41,15 @@ fun CameraBottomControls(
     captureEnabled: Boolean,
 ) {
     val colors = cameraColors
+    val controlsEnabled = captureEnabled && state.countdownRemaining == null
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(bottom = XAestheticSpacing.spaceMd),
+            .padding(bottom = XAestheticSpacing.spaceSm),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceLg),
+        verticalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm),
     ) {
         Row(
             modifier = Modifier
@@ -60,23 +59,17 @@ fun CameraBottomControls(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .border(1.dp, colors.divider, RoundedCornerShape(12.dp))
-                    .clickable { onEvent(CameraUiEvent.GalleryClicked) },
-                contentAlignment = Alignment.Center,
+                modifier = Modifier.clickable(
+                    enabled = state.lastCapturedPhotoPath != null,
+                    onClick = { onEvent(CameraUiEvent.GalleryClicked) },
+                ),
             ) {
-                Icon(
-                    imageVector = Icons.Default.Photo,
-                    contentDescription = "Gallery",
-                    tint = colors.textSecondary,
-                )
+                CameraGalleryThumbnail(photoPath = state.lastCapturedPhotoPath)
             }
 
             CameraCaptureButton(
                 onClick = onCapture,
-                enabled = captureEnabled,
+                enabled = controlsEnabled || state.countdownRemaining != null,
             )
 
             Box(
@@ -110,8 +103,9 @@ private fun ModeSelector(
     val colors = cameraColors
 
     Row(
-        horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceXl),
+        horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceLg),
         verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
     ) {
         CameraMode.entries.forEach { mode ->
             val isSelected = mode == selected
@@ -125,15 +119,15 @@ private fun ModeSelector(
                 Text(
                     text = mode.label,
                     color = if (isSelected) colors.active else colors.textSecondary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                 )
                 if (isSelected) {
                     Box(
                         modifier = Modifier
-                            .padding(top = 4.dp)
-                            .size(4.dp)
+                            .padding(top = 2.dp)
+                            .size(3.dp)
                             .clip(CircleShape)
                             .background(colors.active),
                     )

@@ -29,7 +29,7 @@ fun CameraGalleryThumbnail(
     val bitmap = remember(photoPath) {
         photoPath?.let { path ->
             runCatching {
-                BitmapFactory.decodeFile(path)?.asImageBitmap()
+                com.xaesthetic.app.core.BitmapUtils.loadRotatedBitmap(path)?.asImageBitmap()
             }.getOrNull()
         }
     }

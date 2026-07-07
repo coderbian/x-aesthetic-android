@@ -116,7 +116,7 @@ private fun DetailsAsyncImage(
                 } else {
                     val file = File(url)
                     if (file.exists()) {
-                        val decoded = BitmapFactory.decodeFile(url)
+                        val decoded = com.xaesthetic.app.core.BitmapUtils.loadRotatedBitmap(url)
                         if (decoded != null) {
                             detailsBitmapCache[url] = decoded
                             bitmap = decoded

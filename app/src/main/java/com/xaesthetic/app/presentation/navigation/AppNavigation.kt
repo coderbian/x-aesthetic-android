@@ -46,7 +46,7 @@ fun AppNavigation(
     if (capturedPhotoPath != null) {
         XAestheticTheme {
             ReviewScreen(
-                modifier = modifier,
+                modifier = Modifier.fillMaxSize(),
                 photoPath = capturedPhotoPath!!,
                 onRetake = viewModel::onRetake,
                 onSave = { path, metadata ->

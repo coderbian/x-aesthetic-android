@@ -254,10 +254,10 @@ fun ReviewScreen(
 private fun MetricItem(name: String, value: Float) {
     val colors = xSurfaceColors
     val displayName = when (name) {
-        "composition" -> "Composition"
-        "lighting" -> "Lighting"
-        "subject" -> "Subject"
-        "background" -> "Background"
+        "composition" -> "Bố cục"
+        "lighting" -> "Ánh sáng"
+        "subject" -> "Chủ thể"
+        "background" -> "Hậu cảnh"
         else -> name.replaceFirstChar { it.uppercase() }
     }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

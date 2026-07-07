@@ -508,28 +508,28 @@ Primary reference:
 
 Tasks:
 
-- [ ] Implement bottom navigation shell with main destinations:
-  - [ ] Camera
-  - [ ] Gallery / Library
-  - [ ] Progress / Dashboard
-- [ ] Implement gallery/library screen groups:
-  - [ ] Today
-  - [ ] Yesterday
-  - [ ] Month sections
-- [ ] Show photo thumbnails with score badges.
-- [ ] Add chips/filters:
-  - [ ] All
-  - [ ] Favorites
-  - [ ] Portrait
-  - [ ] Custom tags later
-- [ ] Add selection mode placeholder.
-- [ ] Add search placeholder.
-- [ ] Add user/avatar placeholder if needed.
-- [ ] Add target style selection concept:
+- [x] Implement bottom navigation shell with main destinations:
+  - [x] Camera
+  - [x] Gallery / Library
+  - [x] Progress / Dashboard
+- [x] Implement gallery/library screen groups:
+  - [x] Today
+  - [x] Yesterday
+  - [x] Month sections
+- [x] Show photo thumbnails with score badges.
+- [x] Add chips/filters:
+  - [x] All
+  - [x] Favorites
+  - [x] Portrait
+  - [x] Custom tags later
+- [x] Add selection mode placeholder.
+- [x] Add search placeholder.
+- [x] Add user/avatar placeholder if needed.
+- [~] Add target style selection concept:
   - [ ] style cards
   - [ ] selected style state
   - [ ] pass selected style into analysis request when supported
-- [ ] Keep style system simple until API contract needs it.
+- [~] Keep style system simple until API contract needs it.
 
 Acceptance checks:
 

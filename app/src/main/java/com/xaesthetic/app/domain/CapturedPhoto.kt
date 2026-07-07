@@ -8,4 +8,5 @@ data class CapturedPhoto(
     val createdAt: Instant = Instant.now(),
     val metadata: CaptureMetadata = CaptureMetadata(),
     val evaluation: PhotoEvaluation? = null,
+    val isFavorite: Boolean = false,
 )

@@ -52,6 +52,8 @@ import com.xaesthetic.app.service.camera.CameraCaptureController
 @Composable
 fun CameraScreen(
     onPhotoCaptured: (String) -> Unit,
+    onGalleryClicked: () -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CameraViewModel = viewModel(),
 ) {
@@ -203,9 +205,10 @@ fun CameraScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             CameraQuickBar(
                 state = uiState,
+                onClose = onClose,
                 onEvent = { event ->
                     if (event == CameraUiEvent.GalleryClicked) {
-                        uiState.lastCapturedPhotoPath?.let(onPhotoCaptured)
+                        onGalleryClicked()
                     } else {
                         viewModel.onEvent(event)
                     }
@@ -245,7 +248,7 @@ fun CameraScreen(
                 state = uiState,
                 onEvent = { event ->
                     if (event == CameraUiEvent.GalleryClicked) {
-                        uiState.lastCapturedPhotoPath?.let(onPhotoCaptured)
+                        onGalleryClicked()
                     } else {
                         viewModel.onEvent(event)
                     }

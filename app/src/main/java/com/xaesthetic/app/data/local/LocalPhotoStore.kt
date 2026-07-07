@@ -6,4 +6,5 @@ interface LocalPhotoStore {
     suspend fun save(photo: CapturedPhoto): CapturedPhoto
 
     suspend fun getAll(): List<CapturedPhoto>
+    suspend fun delete(id: String)
 }

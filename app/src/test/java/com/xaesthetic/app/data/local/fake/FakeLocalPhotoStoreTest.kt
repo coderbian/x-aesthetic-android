@@ -84,4 +84,18 @@ class FakeLocalPhotoStoreTest {
         assertTrue(activePhotos.isEmpty())
         assertTrue(deletedPhotos.isEmpty())
     }
+
+    @Test
+    fun save_importedPhoto_hasCorrectSource() = runBlocking {
+        // Arrange
+        val store = FakeLocalPhotoStore()
+        val photo = FakeLocalPhotoStore.samplePhoto(id = "photo-import").copy(source = "import")
+
+        // Act
+        store.save(photo)
+        val loaded = store.getAll().firstOrNull()
+
+        // Assert
+        assertEquals("import", loaded?.source)
+    }
 }

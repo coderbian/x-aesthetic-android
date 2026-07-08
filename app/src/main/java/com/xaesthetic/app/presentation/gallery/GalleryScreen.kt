@@ -3,6 +3,9 @@ package com.xaesthetic.app.presentation.gallery
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -187,6 +190,13 @@ fun GalleryScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importPhotoFromUri(context, uri)
+        }
+    }
     val colors = xSurfaceColors
     val photos by viewModel.photos.collectAsStateWithLifecycle()
     val galleryDetailPhotoIndex by viewModel.galleryDetailPhotoIndex.collectAsStateWithLifecycle()
@@ -360,7 +370,9 @@ fun GalleryScreen(
                         Spacer(modifier = Modifier.weight(1f))
                         IconButton(
                             onClick = {
-                                Toast.makeText(context, "Thêm ảnh từ thiết bị (Chức năng đang phát triển)", Toast.LENGTH_SHORT).show()
+                                photoPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
                             },
                         ) {
                             Icon(imageVector = Icons.Default.Add, contentDescription = "Thêm ảnh", tint = colors.textSecondary)

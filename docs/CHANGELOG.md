@@ -4,6 +4,43 @@ Lịch sử thay đổi dự án X-Aesthetic Android, sắp xếp từ mới đ�
 
 ---
 
+## [2026-07-08] feat: Gallery Photo Import & AI Auto-Scoring
+
+### Tổng quan
+Cung cấp tính năng nhập ảnh từ thư viện thiết bị thông qua nút "+" ở màn hình chính, tự động kích hoạt tiến trình phân tích ảnh AI sau khi chọn ảnh, và cung cấp tùy chọn "Lưu ảnh" hoặc "Bỏ qua" ở màn hình xem lại kết quả.
+
+### Thay đổi chi tiết
+
+#### 1. Data Layer — Photo Storage
+| File | Thay đổi |
+|------|----------|
+| `data/local/PhotoFileStorage.kt` | Thêm signature `copyUriToTempFile(context, uri)` |
+| `data/local/PhotoFileStorageImpl.kt` | Implement sao chép Uri thiết bị thành file tạm `import_<UUID>.jpg` trong thư mục cache, và cấu hình dọn dẹp file tạm này |
+| `data/local/fake/FakePhotoFileStorage.kt` | Implement phương thức giả lập `copyUriToTempFile` cho mục đích testing |
+
+#### 2. Presentation Layer — Navigation & ViewModel
+| File | Thay đổi |
+|------|----------|
+| `navigation/AppViewModel.kt` | Thêm state `importMode` và helper `importPhotoFromUri()`. `onPhotoImported()` tự động kích hoạt `analyzeNow()`. Thêm `discardImportedPhoto()` để hủy và xóa ảnh nhập khi người dùng bỏ qua. Đánh dấu `source = "import"` |
+| `navigation/AppNavigation.kt` | Lắng nghe cờ `importMode` từ ViewModel để truyền sang `ReviewScreen` cùng callback `onDiscard` |
+
+#### 3. Presentation Layer — UI Screens
+| File | Thay đổi |
+|------|----------|
+| `review/ReviewScreen.kt` | Chấp nhận cờ `isImportMode` và callback `onDiscard`. Điều chỉnh các nút hành động: hiển thị cặp nút "Bỏ qua" / "Lưu ảnh" khi phân tích xong hoặc "Hủy" / "Phân tích" khi ở trạng thái khác |
+| `gallery/GalleryScreen.kt` | Khai báo `photoPickerLauncher` (ActivityResultContracts.PickVisualMedia) và kích hoạt khi người dùng nhấn nút "+" ở header |
+
+#### 4. Unit Tests
+| File | Thay đổi |
+|------|----------|
+| `test/.../fake/FakeLocalPhotoStoreTest.kt` | Thêm test case `save_importedPhoto_hasCorrectSource` để đảm bảo lưu đúng trường `source = "import"` |
+
+### Verification
+- ✅ `./gradlew test` — Tất cả 100% unit tests vượt qua thành công
+- ✅ `./gradlew assembleDebug` — Build debug apk thành công
+
+---
+
 ## [2026-07-08] feat: Recycle Bin (Thùng rác) — Soft-delete, Restore, Trash UI
 
 ### Tổng quan

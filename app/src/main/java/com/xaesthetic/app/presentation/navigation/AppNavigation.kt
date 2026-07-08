@@ -56,6 +56,7 @@ fun AppNavigation(
     val reviewAnalysisState by viewModel.reviewAnalysisState.collectAsStateWithLifecycle()
     val activeDestination by viewModel.activeDestination.collectAsStateWithLifecycle()
     val isDetailActive by viewModel.isDetailActive.collectAsStateWithLifecycle()
+    val importMode by viewModel.importMode.collectAsStateWithLifecycle()
 
     BackHandler {
         if (!viewModel.handleSystemBack()) {
@@ -76,6 +77,8 @@ fun AppNavigation(
                 onSaveAndAnalyzeLater = viewModel::saveAndAnalyzeLater,
                 onFinishReview = viewModel::finishReview,
                 onRetry = viewModel::retryReviewAnalysis,
+                isImportMode = importMode,
+                onDiscard = viewModel::discardImportedPhoto,
             )
         }
     } else {

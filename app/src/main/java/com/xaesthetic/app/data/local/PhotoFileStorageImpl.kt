@@ -2,6 +2,7 @@ package com.xaesthetic.app.data.local
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import com.xaesthetic.app.core.BitmapUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -85,7 +86,19 @@ class PhotoFileStorageImpl(
 
     override suspend fun cleanupAbandonedTempFiles(): Unit = withContext(Dispatchers.IO) {
         context.cacheDir
-            .listFiles { file -> file.name.startsWith("capture_") && file.name.endsWith(".jpg") }
+            .listFiles { file -> 
+                (file.name.startsWith("capture_") || file.name.startsWith("import_")) && file.name.endsWith(".jpg")
+            }
             ?.forEach { it.delete() }
+    }
+
+    override suspend fun copyUriToTempFile(context: Context, uri: Uri): String = withContext(Dispatchers.IO) {
+        val tempFile = File(context.cacheDir, "import_${UUID.randomUUID()}.jpg")
+        context.contentResolver.openInputStream(uri)?.use { inputStream ->
+            FileOutputStream(tempFile).use { outputStream ->
+                inputStream.copyTo(outputStream)
+            }
+        } ?: throw IllegalArgumentException("Cannot open input stream for Uri: $uri")
+        tempFile.absolutePath
     }
 }

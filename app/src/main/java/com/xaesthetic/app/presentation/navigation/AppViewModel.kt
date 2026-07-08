@@ -1,5 +1,7 @@
 package com.xaesthetic.app.presentation.navigation
 
+import android.content.Context
+import android.net.Uri
 import android.os.Build
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -78,6 +80,9 @@ class AppViewModel(
 
     private val _activeTargetStyle = MutableStateFlow<String?>(null)
     val activeTargetStyle: StateFlow<String?> = _activeTargetStyle.asStateFlow()
+
+    private val _importMode = MutableStateFlow(false)
+    val importMode: StateFlow<Boolean> = _importMode.asStateFlow()
 
     private val _trashDetailPhotoIndex = MutableStateFlow<Int?>(null)
     val trashDetailPhotoIndex: StateFlow<Int?> = _trashDetailPhotoIndex.asStateFlow()
@@ -226,6 +231,10 @@ class AppViewModel(
 
     fun onReviewBack() {
         analysisJob?.cancel()
+        if (_importMode.value) {
+            discardImportedPhoto()
+            return
+        }
         viewModelScope.launch {
             if (!_reviewAnalysisState.value.photoPersisted) {
                 capturedPhotoPath.value?.let { photoFileStorage.deleteTempFile(it) }
@@ -233,6 +242,24 @@ class AppViewModel(
             clearPendingCapture()
             _reviewAnalysisState.value = ReviewAnalysisUiState()
         }
+    }
+
+    fun importPhotoFromUri(context: Context, uri: Uri) {
+        viewModelScope.launch {
+            try {
+                val tempPath = photoFileStorage.copyUriToTempFile(context, uri)
+                onPhotoImported(tempPath)
+            } catch (e: Exception) {
+                android.widget.Toast.makeText(context, "Lỗi nhập ảnh: ${e.localizedMessage}", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    fun onPhotoImported(tempPath: String) {
+        _importMode.value = true
+        val emptyMetadata = CaptureMetadata()
+        onPhotoCaptured(tempPath, emptyMetadata)
+        analyzeNow(tempPath, emptyMetadata)
     }
 
     fun onPhotoCaptured(path: String, metadata: CaptureMetadata) {
@@ -269,7 +296,7 @@ class AppViewModel(
                     evaluation = PhotoEvaluation(analysisStatus = AnalysisStatus.ANALYZING),
                     isFavorite = false,
                     targetStyle = _activeTargetStyle.value,
-                    source = "camera",
+                    source = if (_importMode.value) "import" else "camera",
                 )
                 localPhotoStore.save(basePhoto)
                 photoFileStorage.deleteTempFile(path)
@@ -393,7 +420,7 @@ class AppViewModel(
                     evaluation = PhotoEvaluation(analysisStatus = AnalysisStatus.PENDING),
                     isFavorite = false,
                     targetStyle = _activeTargetStyle.value,
-                    source = "camera",
+                    source = if (_importMode.value) "import" else "camera",
                 )
                 localPhotoStore.save(photo)
                 photoFileStorage.deleteTempFile(path)
@@ -409,6 +436,20 @@ class AppViewModel(
                     photoPersisted = false,
                 )
             }
+        }
+    }
+
+    fun discardImportedPhoto() {
+        val photoId = _reviewAnalysisState.value.pendingPhotoId ?: return
+        analysisJob?.cancel()
+        viewModelScope.launch {
+            photoFileStorage.deletePhotoFiles(photoId)
+            localPhotoStore.deletePermanently(photoId)
+            capturedPhotoPath.value?.let { photoFileStorage.deleteTempFile(it) }
+            clearPendingCapture()
+            _reviewAnalysisState.value = ReviewAnalysisUiState()
+            savedStateHandle[KEY_ACTIVE_DESTINATION] = AppDestination.Gallery
+            loadPhotos()
         }
     }
 
@@ -513,6 +554,7 @@ class AppViewModel(
         savedStateHandle[KEY_CAPTURE_METADATA] = null
         savedStateHandle[KEY_PENDING_PHOTO_ID] = null
         _pendingCaptureMetadata.value = CaptureMetadata()
+        _importMode.value = false
     }
 
     companion object {

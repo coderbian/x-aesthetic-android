@@ -40,6 +40,8 @@ import com.xaesthetic.app.presentation.design.components.XBottomBar
 import com.xaesthetic.app.presentation.design.xSurfaceColors
 import com.xaesthetic.app.presentation.gallery.GalleryScreen
 import com.xaesthetic.app.presentation.gallery.GallerySelectionActionBar
+import com.xaesthetic.app.presentation.gallery.PhotoDetailsPagerScreen
+import com.xaesthetic.app.presentation.gallery.TrashScreen
 import com.xaesthetic.app.presentation.dashboard.DashboardScreen
 import com.xaesthetic.app.presentation.review.ReviewScreen
 
@@ -54,6 +56,7 @@ fun AppNavigation(
     val reviewAnalysisState by viewModel.reviewAnalysisState.collectAsStateWithLifecycle()
     val activeDestination by viewModel.activeDestination.collectAsStateWithLifecycle()
     val isDetailActive by viewModel.isDetailActive.collectAsStateWithLifecycle()
+    val importMode by viewModel.importMode.collectAsStateWithLifecycle()
 
     BackHandler {
         if (!viewModel.handleSystemBack()) {
@@ -74,6 +77,8 @@ fun AppNavigation(
                 onSaveAndAnalyzeLater = viewModel::saveAndAnalyzeLater,
                 onFinishReview = viewModel::finishReview,
                 onRetry = viewModel::retryReviewAnalysis,
+                isImportMode = importMode,
+                onDiscard = viewModel::discardImportedPhoto,
             )
         }
     } else {
@@ -157,6 +162,15 @@ fun AppNavigation(
                                 .padding(paddingValues)
                         )
                     }
+                }
+            }
+            AppDestination.Trash -> {
+                XAestheticTheme {
+                    TrashScreen(
+                        viewModel = viewModel,
+                        modifier = Modifier.fillMaxSize(),
+                        onBack = { viewModel.setDestination(AppDestination.Gallery) }
+                    )
                 }
             }
         }

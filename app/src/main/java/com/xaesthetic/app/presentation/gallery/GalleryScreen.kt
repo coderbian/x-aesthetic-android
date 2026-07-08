@@ -3,6 +3,9 @@ package com.xaesthetic.app.presentation.gallery
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -45,6 +48,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -52,6 +56,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -184,6 +190,13 @@ fun GalleryScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importPhotoFromUri(context, uri)
+        }
+    }
     val colors = xSurfaceColors
     val photos by viewModel.photos.collectAsStateWithLifecycle()
     val galleryDetailPhotoIndex by viewModel.galleryDetailPhotoIndex.collectAsStateWithLifecycle()
@@ -291,7 +304,8 @@ fun GalleryScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = XAestheticSpacing.spaceMd, vertical = XAestheticSpacing.spaceSm),
+                        .height(56.dp)
+                        .padding(horizontal = XAestheticSpacing.spaceMd),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (gallerySelectMode) {
@@ -356,13 +370,26 @@ fun GalleryScreen(
                         Spacer(modifier = Modifier.weight(1f))
                         IconButton(
                             onClick = {
-                                Toast.makeText(context, "Thêm ảnh từ thiết bị (Chức năng đang phát triển)", Toast.LENGTH_SHORT).show()
+                                photoPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
                             },
                         ) {
                             Icon(imageVector = Icons.Default.Add, contentDescription = "Thêm ảnh", tint = colors.textSecondary)
                         }
                         IconButton(onClick = {}) {
                             Icon(imageVector = Icons.Default.Search, contentDescription = "Search", tint = colors.textSecondary)
+                        }
+                        IconButton(
+                            onClick = {
+                                viewModel.setDestination(com.xaesthetic.app.presentation.navigation.AppDestination.Trash)
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = "Thùng rác",
+                                tint = colors.textSecondary
+                            )
                         }
                     }
                 }

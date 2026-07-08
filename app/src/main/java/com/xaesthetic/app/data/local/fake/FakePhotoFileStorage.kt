@@ -45,4 +45,8 @@ class FakePhotoFileStorage(
     }
 
     override suspend fun cleanupAbandonedTempFiles() = Unit
+
+    override suspend fun copyUriToTempFile(context: android.content.Context, uri: android.net.Uri): String {
+        return "/cache/import_${UUID.randomUUID()}.jpg"
+    }
 }

@@ -12,6 +12,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +54,8 @@ import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -183,6 +186,8 @@ fun PhotoDetailsPagerScreen(
     onToggleFavorite: (String) -> Unit,
     onDelete: (String) -> Unit,
     onRetryAnalysis: (String) -> Unit = {},
+    isFromTrash: Boolean = false,
+    onRestore: (String) -> Unit = {},
 ) {
     val colors = xSurfaceColors
     val pagerState = rememberPagerState(
@@ -214,6 +219,8 @@ fun PhotoDetailsPagerScreen(
                     onToggleFavorite = onToggleFavorite,
                     onDelete = onDelete,
                     onRetryAnalysis = onRetryAnalysis,
+                    isFromTrash = isFromTrash,
+                    onRestore = onRestore,
                 )
             }
         }
@@ -228,6 +235,8 @@ fun PhotoDetailsContent(
     onToggleFavorite: (String) -> Unit,
     onDelete: (String) -> Unit,
     onRetryAnalysis: (String) -> Unit = {},
+    isFromTrash: Boolean = false,
+    onRestore: (String) -> Unit = {},
 ) {
     val colors = xSurfaceColors
     val formattedDate = remember(photo.createdAt) {
@@ -252,8 +261,8 @@ fun PhotoDetailsContent(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Xóa ảnh") },
-            text = { Text("Ảnh sẽ bị xóa vĩnh viễn. Bạn có chắc không?") },
+            title = { Text(if (isFromTrash) "Xóa vĩnh viễn" else "Xóa ảnh") },
+            text = { Text(if (isFromTrash) "Ảnh này sẽ bị xóa hoàn toàn khỏi thiết bị và không thể khôi phục. Bạn có chắc chắn không?" else "Ảnh sẽ bị xóa vĩnh viễn. Bạn có chắc không?") },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
                     Text("Hủy", color = colors.textSecondary)
@@ -343,12 +352,28 @@ fun PhotoDetailsContent(
                             isMenuExpanded = false
                         }
                     )
+                    if (isFromTrash) {
+                        DropdownMenuItem(
+                            text = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(imageVector = Icons.Default.ArrowBack, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Khôi phục ảnh", color = colors.primary, fontSize = 14.sp)
+                                }
+                            },
+                            onClick = {
+                                isMenuExpanded = false
+                                onRestore(photo.id)
+                                onBack()
+                            }
+                        )
+                    }
                     DropdownMenuItem(
                         text = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(imageVector = Icons.Default.Delete, contentDescription = null, tint = colors.danger, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Xóa ảnh", color = colors.danger, fontSize = 14.sp)
+                                Text(if (isFromTrash) "Xóa vĩnh viễn" else "Xóa ảnh", color = colors.danger, fontSize = 14.sp)
                             }
                         },
                         onClick = {
@@ -407,16 +432,18 @@ fun PhotoDetailsContent(
                                     letterSpacing = 1.5.sp,
                                 )
                             }
-                            IconButton(
-                                onClick = { onToggleFavorite(photo.id) },
-                                modifier = Modifier.size(36.dp),
-                            ) {
-                                Icon(
-                                    imageVector = if (photo.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                    contentDescription = if (photo.isFavorite) "Bỏ yêu thích" else "Yêu thích",
-                                    tint = if (photo.isFavorite) colors.danger else colors.textSecondary,
-                                    modifier = Modifier.size(22.dp),
-                                )
+                            if (!isFromTrash) {
+                                IconButton(
+                                    onClick = { onToggleFavorite(photo.id) },
+                                    modifier = Modifier.size(36.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = if (photo.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                        contentDescription = if (photo.isFavorite) "Bỏ yêu thích" else "Yêu thích",
+                                        tint = if (photo.isFavorite) colors.danger else colors.textSecondary,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
                             }
                         }
 
@@ -519,6 +546,33 @@ fun PhotoDetailsContent(
                             color = colors.textSecondary,
                             fontSize = 14.sp,
                         )
+                    }
+                }
+                if (isFromTrash) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                onRestore(photo.id)
+                                onBack()
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.primary),
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Khôi phục", color = Color.White)
+                        }
+                        Button(
+                            onClick = { showDeleteConfirm = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.danger),
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Xóa vĩnh viễn", color = Color.White)
+                        }
                     }
                 }
             }

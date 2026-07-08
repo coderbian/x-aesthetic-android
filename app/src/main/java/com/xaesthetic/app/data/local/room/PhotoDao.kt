@@ -23,12 +23,16 @@ interface PhotoDao {
     suspend fun deleteById(photoId: String)
 
     @Transaction
-    @Query("SELECT * FROM photos ORDER BY createdAt DESC")
+    @Query("SELECT * FROM photos WHERE isDeleted = 0 ORDER BY createdAt DESC")
     fun getAllWithDetails(): Flow<List<PhotoWithDetails>>
 
     @Transaction
-    @Query("SELECT * FROM photos ORDER BY createdAt DESC")
+    @Query("SELECT * FROM photos WHERE isDeleted = 0 ORDER BY createdAt DESC")
     suspend fun getAllWithDetailsOnce(): List<PhotoWithDetails>
+
+    @Transaction
+    @Query("SELECT * FROM photos WHERE isDeleted = 1 ORDER BY createdAt DESC")
+    suspend fun getDeletedWithDetailsOnce(): List<PhotoWithDetails>
 
     @Transaction
     @Query("SELECT * FROM photos WHERE id = :photoId")

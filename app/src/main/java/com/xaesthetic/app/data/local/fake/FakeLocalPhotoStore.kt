@@ -26,9 +26,25 @@ class FakeLocalPhotoStore(
         return photo
     }
 
-    override suspend fun getAll(): List<CapturedPhoto> = photos.toList()
+    override suspend fun getAll(): List<CapturedPhoto> = photos.filter { !it.isDeleted }
+
+    override suspend fun getDeleted(): List<CapturedPhoto> = photos.filter { it.isDeleted }
 
     override suspend fun delete(id: String) {
+        val index = photos.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            photos[index] = photos[index].copy(isDeleted = true)
+        }
+    }
+
+    override suspend fun restore(id: String) {
+        val index = photos.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            photos[index] = photos[index].copy(isDeleted = false)
+        }
+    }
+
+    override suspend fun deletePermanently(id: String) {
         photos.removeAll { it.id == id }
     }
 

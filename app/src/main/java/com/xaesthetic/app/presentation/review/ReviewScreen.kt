@@ -62,6 +62,8 @@ fun ReviewScreen(
     onFinishReview: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    isImportMode: Boolean = false,
+    onDiscard: () -> Unit = {},
 ) {
     val bitmap = remember(photoPath) {
         com.xaesthetic.app.core.BitmapUtils.loadRotatedBitmap(photoPath)?.asImageBitmap()
@@ -190,66 +192,131 @@ fun ReviewScreen(
 
                 when {
                     analysisState.canFinishReview -> {
-                        Button(
-                            onClick = onFinishReview,
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colors.primary,
-                                contentColor = colors.surface,
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                            Text("Xem thư viện", fontSize = actionButtonFontSize)
-                        }
-                    }
-
-                    isLoading || isError -> Unit
-
-                    else -> {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm),
-                        ) {
-                            OutlinedButton(
-                                onClick = onRetake,
-                                modifier = Modifier.weight(1f),
-                                enabled = analysisState.canSaveAndAnalyzeLater,
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textSecondary),
-                                shape = RoundedCornerShape(12.dp),
+                        if (isImportMode) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm),
                             ) {
-                                Text("Chụp lại", fontSize = actionButtonFontSize)
-                            }
+                                OutlinedButton(
+                                    onClick = onDiscard,
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.danger),
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    Text("Bỏ qua", fontSize = actionButtonFontSize)
+                                }
 
+                                Button(
+                                    onClick = onFinishReview,
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = colors.primary,
+                                        contentColor = colors.surface,
+                                    ),
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Lưu ảnh", fontSize = actionButtonFontSize)
+                                }
+                            }
+                        } else {
                             Button(
-                                onClick = { onAnalyzeNow(photoPath, captureMetadata) },
-                                enabled = analysisState.canAnalyzeNow,
-                                modifier = Modifier.weight(1f),
+                                onClick = onFinishReview,
+                                modifier = Modifier.fillMaxWidth(),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = colors.primary,
                                     contentColor = colors.surface,
                                 ),
                                 shape = RoundedCornerShape(12.dp),
                             ) {
-                                Icon(
-                                    Icons.Default.AutoAwesome,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Phân tích", fontSize = actionButtonFontSize)
+                                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                                Text("Xem thư viện", fontSize = actionButtonFontSize)
                             }
                         }
+                    }
 
-                        OutlinedButton(
-                            onClick = { onSaveAndAnalyzeLater(photoPath, captureMetadata) },
-                            enabled = analysisState.canSaveAndAnalyzeLater,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Icon(Icons.Default.SaveAlt, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Lưu & phân tích sau", fontSize = actionButtonFontSize)
+                    isLoading || isError -> Unit
+
+                    else -> {
+                        if (isImportMode) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm),
+                            ) {
+                                OutlinedButton(
+                                    onClick = onDiscard,
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textSecondary),
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    Text("Hủy", fontSize = actionButtonFontSize)
+                                }
+
+                                Button(
+                                    onClick = { onAnalyzeNow(photoPath, captureMetadata) },
+                                    enabled = analysisState.canAnalyzeNow,
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = colors.primary,
+                                        contentColor = colors.surface,
+                                    ),
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Default.AutoAwesome,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Phân tích", fontSize = actionButtonFontSize)
+                                }
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm),
+                            ) {
+                                OutlinedButton(
+                                    onClick = onRetake,
+                                    modifier = Modifier.weight(1f),
+                                    enabled = analysisState.canSaveAndAnalyzeLater,
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textSecondary),
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    Text("Chụp lại", fontSize = actionButtonFontSize)
+                                }
+
+                                Button(
+                                    onClick = { onAnalyzeNow(photoPath, captureMetadata) },
+                                    enabled = analysisState.canAnalyzeNow,
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = colors.primary,
+                                        contentColor = colors.surface,
+                                    ),
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Default.AutoAwesome,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Phân tích", fontSize = actionButtonFontSize)
+                                }
+                            }
+
+                            OutlinedButton(
+                                onClick = { onSaveAndAnalyzeLater(photoPath, captureMetadata) },
+                                enabled = analysisState.canSaveAndAnalyzeLater,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Icon(Icons.Default.SaveAlt, contentDescription = null)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Lưu & phân tích sau", fontSize = actionButtonFontSize)
+                            }
                         }
                     }
                 }

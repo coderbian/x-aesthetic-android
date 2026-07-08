@@ -21,6 +21,7 @@ object PhotoMappers {
             isFavorite = photo.favorite,
             targetStyle = photo.targetStyle,
             source = photo.source,
+            isDeleted = photo.isDeleted,
         )
     }
 
@@ -33,6 +34,7 @@ object PhotoMappers {
             favorite = photo.isFavorite,
             targetStyle = photo.targetStyle,
             source = photo.source,
+            isDeleted = photo.isDeleted,
         )
     }
 

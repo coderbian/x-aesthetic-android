@@ -24,6 +24,7 @@ class PhotoMappersTest {
                 favorite = true,
                 targetStyle = "portrait",
                 source = "camera",
+                isDeleted = true,
             ),
             metadata = CaptureMetadataEntity(
                 photoId = "photo-1",
@@ -64,6 +65,7 @@ class PhotoMappersTest {
         assertEquals("/files/photos/thumbnails/photo-1.jpg", domain.thumbnailPath)
         assertEquals(true, domain.isFavorite)
         assertEquals("portrait", domain.targetStyle)
+        assertEquals(true, domain.isDeleted)
         assertEquals("PROFESSIONAL", domain.metadata.captureMode)
         assertEquals("3:4", domain.metadata.aspectRatio)
         assertEquals("RuleOfThirds", domain.metadata.compositionGuide)
@@ -126,6 +128,7 @@ class PhotoMappersTest {
             ),
             isFavorite = false,
             source = "camera",
+            isDeleted = true,
         )
 
         val details = PhotoWithDetails(
@@ -144,6 +147,7 @@ class PhotoMappersTest {
         assertEquals(original.metadata.aspectRatio, restored.metadata.aspectRatio)
         assertEquals(original.evaluation?.overallScore, restored.evaluation?.overallScore)
         assertEquals(original.evaluation?.summary, restored.evaluation?.summary)
+        assertEquals(original.isDeleted, restored.isDeleted)
     }
 
     @Test

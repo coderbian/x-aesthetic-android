@@ -45,10 +45,14 @@ import com.xaesthetic.app.presentation.camera.components.CameraProControlPanel
 import com.xaesthetic.app.presentation.camera.components.CameraQuickBar
 import com.xaesthetic.app.presentation.camera.components.CameraViewfinderHost
 import com.xaesthetic.app.presentation.camera.components.CameraViewfinderOverlay
+import com.xaesthetic.app.presentation.camera.components.PreviewHintOverlay
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.XAestheticTextStyle
 import com.xaesthetic.app.presentation.design.cameraColors
 import com.xaesthetic.app.service.camera.CameraCaptureController
+import com.xaesthetic.app.service.camera.PreviewSnapshotCapturer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun CameraScreen(
@@ -56,7 +60,7 @@ fun CameraScreen(
     onGalleryClicked: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: CameraViewModel = viewModel(),
+    viewModel: CameraViewModel = viewModel(factory = CameraViewModel.Factory),
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -74,6 +78,31 @@ fun CameraScreen(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         viewModel.onPermissionChecked(granted)
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            viewModel.clearPreviewHint()
+        }
+    }
+
+    LaunchedEffect(uiState.previewSnapshotRequestId) {
+        val requestId = uiState.previewSnapshotRequestId
+        if (requestId == 0 || uiState.previewHintState !is PreviewHintUiState.Requesting) {
+            return@LaunchedEffect
+        }
+        if (!uiState.isCameraReady) {
+            viewModel.onPreviewSnapshotFailed("Camera chưa sẵn sàng.", requestId)
+            return@LaunchedEffect
+        }
+        try {
+            val path = withContext(Dispatchers.IO) {
+                PreviewSnapshotCapturer.captureToCacheFile(context, previewView)
+            }
+            viewModel.deliverPreviewSnapshot(path, requestId)
+        } catch (e: Exception) {
+            viewModel.onPreviewSnapshotFailed(e.message, requestId)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -194,6 +223,16 @@ fun CameraScreen(
             )
 
             Box(
+                modifier = frameModifier,
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                PreviewHintOverlay(
+                    state = uiState.previewHintState,
+                    onDismiss = { viewModel.onEvent(CameraUiEvent.PreviewHintDismissed) },
+                )
+            }
+
+            Box(
                 modifier = frameModifier
                     .pointerInput(Unit) {
                         detectTapGestures {
@@ -206,7 +245,10 @@ fun CameraScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             CameraQuickBar(
                 state = uiState,
-                onClose = onClose,
+                onClose = {
+                    viewModel.clearPreviewHint()
+                    onClose()
+                },
                 onEvent = { event ->
                     if (event == CameraUiEvent.GalleryClicked) {
                         onGalleryClicked()

@@ -34,7 +34,7 @@ bash scripts/format.sh
 - Do not change Gradle or dependency versions without a clear need
 - Do not add VIDEO mode, Motion Photo, or camera color/filter mixing unless explicitly approved
 - Do not use mock seed data in production save/load paths
-- If mock or sample data is needed, restrict it to debug builds, Compose previews, or fake repository implementations (`FakePhotoRepository`, `FakeRemotePhotoAnalysisDataSource`)
+- If mock or sample data is needed, restrict it to debug builds, Compose previews, or fake repository implementations (`FakePhotoRepository`, `FakeRemotePostCaptureAnalysisDataSource`, `FakeRemotePreviewHintDataSource`)
 
 ## Storage Guardrails
 

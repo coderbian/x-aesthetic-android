@@ -1,6 +1,10 @@
 package com.xaesthetic.app.data.remote.dto
 
-data class PhotoAnalysisResponseDto(
+/**
+ * Post-capture analysis API response — scores and comments.
+ * Mapped to Room `photo_evaluations` via [com.xaesthetic.app.data.remote.PostCaptureAnalysisMapper].
+ */
+data class PostCaptureAnalysisResponseDto(
     val overallScore: Float,
     val lightingScore: Float,
     val compositionScore: Float,
@@ -9,5 +13,5 @@ data class PhotoAnalysisResponseDto(
     val shortComment: String,
     val detailedComment: String,
     val mainSuggestion: String? = null,
-    val provider: String = "fake",
+    val provider: String? = null,
 )

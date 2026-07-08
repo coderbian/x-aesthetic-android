@@ -17,7 +17,8 @@ data class CameraUiState(
     val cameraMode: CameraMode = CameraMode.Auto,
     val flashMode: FlashMode = FlashMode.Off,
     val compositionGuide: CompositionGuide? = null,
-    val aiCoachEnabled: Boolean = false,
+    val previewHintState: PreviewHintUiState = PreviewHintUiState.Idle,
+    val previewSnapshotRequestId: Int = 0,
     val activeOverlay: CameraOverlay? = null,
     val isFunctionTrayExpanded: Boolean = false,
     val selectedZoom: LensZoom = LensZoom.OneX,
@@ -40,4 +41,8 @@ data class CameraUiState(
 
     val proPanelVisible: Boolean
         get() = cameraMode == CameraMode.Professional
+
+    val aiCoachActive: Boolean
+        get() = previewHintState is PreviewHintUiState.Requesting ||
+            previewHintState is PreviewHintUiState.Success
 }

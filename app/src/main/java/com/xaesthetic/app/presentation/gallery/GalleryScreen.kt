@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.xaesthetic.app.domain.CapturedPhoto
+import com.xaesthetic.app.domain.isAnalysisFailed
 import com.xaesthetic.app.presentation.design.XAestheticShapes
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.XAestheticTextStyle
@@ -265,7 +266,8 @@ fun GalleryScreen(
                 onDelete = {
                     viewModel.deletePhoto(it)
                     pagerInitialPhotoIndex = null
-                }
+                },
+                onRetryAnalysis = { viewModel.retryPhotoAnalysis(it) },
             )
         } else {
             Column(
@@ -441,7 +443,8 @@ fun GalleryScreen(
                                         isSelectMode = true
                                         selectedPhotoIds.add(photo.id)
                                     }
-                                }
+                                },
+                                onRetryAnalysis = { viewModel.retryPhotoAnalysis(it) },
                             )
                         }
                     }
@@ -569,7 +572,8 @@ private fun PhotoGridItem(
     isSelectMode: Boolean,
     isSelected: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit
+    onLongClick: () -> Unit,
+    onRetryAnalysis: (String) -> Unit,
 ) {
     val colors = xSurfaceColors
     Card(
@@ -609,27 +613,19 @@ private fun PhotoGridItem(
                 )
             }
 
-            // Score badge overlay on the top-right
-            val score = photo.evaluation?.overallScore
-            if (score != null && !isSelectMode) {
-                Box(
+            // Analysis status / score badge overlay on the top-right
+            if (!isSelectMode) {
+                PhotoAnalysisBadge(
+                    evaluation = photo.evaluation,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(XAestheticSpacing.spaceXs)
-                        .size(24.dp)
-                        .background(
-                            color = colors.surface.copy(alpha = 0.82f),
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = String.format(Locale.US, "%.1f", score.toFloat() / 10f),
-                        color = colors.primary,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                        .padding(XAestheticSpacing.spaceXs),
+                    onRetryClick = if (photo.evaluation.isAnalysisFailed()) {
+                        { onRetryAnalysis(photo.id) }
+                    } else {
+                        null
+                    },
+                )
             }
         }
     }

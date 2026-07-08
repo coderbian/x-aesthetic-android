@@ -1,16 +1,17 @@
 package com.xaesthetic.app.data.remote
 
-import com.xaesthetic.app.core.analysis.PhotoAnalysisInput
+import com.xaesthetic.app.data.remote.dto.PostCaptureAnalysisResponseDto
 import com.xaesthetic.app.domain.CaptureMetadata
+import com.xaesthetic.app.domain.PostCaptureAnalysisRequest
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class PhotoAnalysisMapperTest {
+class PostCaptureAnalysisMapperTest {
     @Test
     fun toDomain_mapsDtoFields() {
-        val dto = com.xaesthetic.app.data.remote.dto.PhotoAnalysisResponseDto(
+        val dto = PostCaptureAnalysisResponseDto(
             overallScore = 8.2f,
             lightingScore = 0.85f,
             compositionScore = 0.78f,
@@ -22,7 +23,7 @@ class PhotoAnalysisMapperTest {
             provider = "fake",
         )
 
-        val domain = PhotoAnalysisMapper.toDomain(dto)
+        val domain = PostCaptureAnalysisMapper.toDomain(dto)
 
         assertEquals(82, domain.overallScore)
         assertEquals(0.85f, domain.lightingScore)
@@ -34,18 +35,22 @@ class PhotoAnalysisMapperTest {
     }
 }
 
-class FakeRemotePhotoAnalysisDataSourceTest {
+class FakeRemotePostCaptureAnalysisDataSourceTest {
     @Test
     fun analyze_simulateError_throws() {
-        val dataSource = FakeRemotePhotoAnalysisDataSource(simulateError = true)
-        val input = PhotoAnalysisInput(
+        val dataSource = FakeRemotePostCaptureAnalysisDataSource(simulateError = true)
+        val request = PostCaptureAnalysisRequest(
             photoId = "p1",
-            filePath = "/tmp/photo.jpg",
-            metadata = CaptureMetadata(),
+            image = "/tmp/photo.jpg",
+            captureMetadata = CaptureMetadata(),
         )
 
         try {
-            runBlocking { dataSource.analyze(input) }
+            runBlocking {
+                dataSource.analyze(
+                    PostCaptureAnalysisRequestMapper.toDto(request),
+                )
+            }
             throw AssertionError("Expected AnalysisException")
         } catch (e: AnalysisException) {
             assertTrue(e.message!!.contains("thất bại"))

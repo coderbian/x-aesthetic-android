@@ -29,11 +29,11 @@ class PostCaptureAnalysisCoordinator(
         var preprocessedPath: String? = null
         return try {
             onPhase(AnalysisPhase.Preprocessing)
-            val input = imagePreprocessor.prepare(photo)
-            preprocessedPath = input.preprocessedFilePath
+            val request = imagePreprocessor.prepare(photo)
+            preprocessedPath = request.image
 
             onPhase(AnalysisPhase.Analyzing)
-            val evaluation = photoAnalysisRepository.analyze(input)
+            val evaluation = photoAnalysisRepository.analyze(request)
             onPhase(AnalysisPhase.Success(evaluation))
             evaluation
         } catch (e: AnalysisException) {

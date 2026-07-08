@@ -56,7 +56,7 @@ Goal: keep the new native Android repo buildable, documented, and organized befo
   - [x] `docs/DEVELOPMENT_WORKFLOW.md`
 - [x] Add lightweight analysis abstractions:
   - [x] `AestheticRule`
-  - [x] `PhotoAnalysisInput`
+  - [x] `PostCaptureAnalysisRequest`
   - [x] `RuleFeedback`
 - [x] Add helper scripts:
   - [x] `scripts/check.sh`
@@ -448,8 +448,14 @@ MediaStore / export     → future, not MVP
 ### Review flow
 
 - [x] Review screen shows captured image from cache path (pre-save).
+- [x] Review offers Retake / Analyze Now / Save & Analyze Later (no auto-analysis on open).
+- [x] Analyze Now persists photo, runs post-capture analysis, saves `PhotoEvaluation` to Room.
+- [x] Save & Analyze Later persists photo with `pending` status and enqueues background analysis queue.
+- [x] `AnalysisQueueManager` processes one job at a time (in-memory queue + Room `analysis_jobs` persistence).
+- [x] Gallery/Details show retry for failed analysis (`retryPhotoAnalysis`).
 - [x] After Save: review/gallery/detail screens load from Room record + internal `filePath`.
 - [x] Retake discards cache file without writing to Room.
+- [x] Gallery/Details show Pending/Analyzing/Error/Success states for evaluation.
 
 **Excluded from MVP schema:** `colorScore`, `contrastScore`, `apiVersion`, `rawSummary`.
 
@@ -464,7 +470,9 @@ Acceptance checks:
 
 ## Phase 8 — Post-Capture API Analysis Pipeline
 
-Goal: implement the main MVP analysis path using an external API (or fake/debug provider), persist results into Room `photo_evaluations`, not local models.
+Goal: implement the main MVP **post-capture** analysis path using an external API (or fake/debug provider), persist results into Room `photo_evaluations`, not local models.
+
+**Scope boundary:** This phase covers analysis **after** the user captures a photo (Review screen). It produces a full `PhotoEvaluation` (scores + comments) and **persists to Room**. It is separate from **Preview AI Hint** (viewfinder, on-demand, no Room) — see **Phase 8A**.
 
 **Evaluation model (MVP — stored in `photo_evaluations`):**
 
@@ -490,7 +498,7 @@ No separate feedback table in MVP. Do **not** use: `colorScore`, `contrastScore`
   - [x] compress
   - [x] preserve enough quality for analysis
   - [x] avoid sending full-resolution image unless required
-- [x] Implement `RemotePhotoAnalysisDataSource` (real backend + `FakeRemotePhotoAnalysisDataSource` for debug).
+- [x] Implement `RemotePostCaptureAnalysisDataSource` (real backend + `FakeRemotePostCaptureAnalysisDataSource` for debug).
 - [x] Implement `PhotoAnalysisRepository`.
 - [x] `PostCaptureAnalysisCoordinator` wired to Room save of `photo_evaluations`.
 - [x] Persist analysis result via Room DAO (`photo_evaluations` linked by `photoId`).
@@ -502,15 +510,89 @@ No separate feedback table in MVP. Do **not** use: `colorScore`, `contrastScore`
   - [x] error
   - [x] retrying
 - [x] Replace hardcoded mock evaluation in `AppViewModel.savePhoto()` with coordinator + Room write.
+- [x] Background analysis queue for Save & Analyze Later:
+  - [x] `AnalysisJob` model (`PENDING` / `RUNNING` / `SUCCESS` / `ERROR`, retryCount, timestamps)
+  - [x] Room `analysis_jobs` table (resume after app restart)
+  - [x] `AnalysisQueueManager` — one job at a time, simple auto-retry, manual retry from Gallery/Details
+- [x] Separate API contracts for Preview Hint vs Post-capture Analysis (`docs/API_CONTRACT.md`).
 - [ ] Keep local AI, ONNX, Gemma, and full rule engine out of this phase.
 - [ ] Decide later whether a small offline fallback is needed.
 
 Acceptance checks:
 
-- [x] Review screen triggers analysis for a captured/saved photo.
+- [x] Review screen triggers analysis only when user chooses Analyze Now (not auto on open).
 - [x] UI does not freeze while preprocessing/uploading.
 - [x] Network/API errors show recoverable UI.
 - [x] Analysis result persists in `photo_evaluations` and maps cleanly to review/gallery UI.
+- [x] Post-capture pipeline only — does **not** write preview hints to Room.
+
+---
+
+## Phase 8A — Preview AI Hint Pipeline (Viewfinder)
+
+Goal: on-demand **preview coaching hints** on the camera viewfinder when the user taps **AI Coach**. Hints are short (2–3 sentences), score-free, and **never persisted** to Room. Post-capture analysis (Phase 8) remains the only path that writes `PhotoEvaluation`.
+
+**Two AI pipelines (locked):**
+
+| Pipeline | Trigger | Input | Output | Persistence |
+|----------|---------|-------|--------|-------------|
+| **Preview AI Hint** | Tap AI Coach on viewfinder | Low-res snapshot/frame + live camera metadata | 2–3 sentence hint (no scores) | None — cleared on leave camera |
+| **Post-capture Analysis** | Review after capture | Preprocessed capture file + `CaptureMetadata` | Full `PhotoEvaluation` (scores + comments) | Room `photo_evaluations` |
+
+### Request contract
+
+- [x] Define `PreviewHintRequest` / `PreviewHintRequestDto` (low-res image + metadata snapshot).
+- [x] Metadata aligned with post-capture analysis where applicable:
+  - [x] `mode` (AUTO / PROFESSIONAL)
+  - [x] `ratio`
+  - [x] `gridMode`
+  - [x] `lensZoom`
+  - [x] `flashMode`
+  - [x] `iso`, `shutterSpeedNs`, `whiteBalance`, `ev`, `focusMode`, `focusDistance` (Pro when available)
+  - [x] `targetStyle` if selected
+- [ ] Capture low-res snapshot from current preview frame (background thread; do not block preview).
+
+### Response contract
+
+- [x] Define `PreviewHintResponseDto` — hint text only (2–3 sentences), no scores, no factor breakdown.
+- [x] Define `PostCaptureAnalysisRequestDto` / `PostCaptureAnalysisResponseDto` — scores + comments (see `docs/API_CONTRACT.md`).
+- [x] Define `PreviewHintException` / error model for recoverable failures.
+- [x] Map DTO → ephemeral UI model (`PreviewHintResult`, not `PhotoEvaluation`, not Room entity).
+
+### Service & repository
+
+- [x] Implement `PreviewHintPreprocessor` — downscale/compress preview frame for upload (smaller than post-capture analysis target).
+- [x] Implement `RemotePreviewHintDataSource` (real backend + `FakeRemotePreviewHintDataSource` for debug).
+- [x] Implement `PreviewHintRepository`.
+- [x] Implement `PreviewHintCoordinator` — snapshot → preprocess → remote → UI callback; delete temp files in `finally`.
+- [x] **Do not** call `LocalPhotoStore`, `PhotoEvaluationDao`, or create `photoId` for hints.
+
+### ViewModel & UI (camera)
+
+- [x] Extend `CameraViewModel` with preview hint state: idle / requesting / success / error.
+- [x] Tap **AI Coach** (top bar) triggers hint request (or enters hint mode per `docs/CAMERA_BEHAVIOR.md`).
+- [x] While requesting: light loading indicator on overlay; disable re-tap / cooldown.
+- [x] On success: show hint text (2–3 sentences) in viewfinder overlay.
+- [x] On error: short recoverable message; optional retry after cooldown.
+- [x] Clear hint state when user leaves camera / viewfinder (navigate away, app background — policy TBD in implementation).
+- [x] Hint overlay must not block capture, grid, or Pro controls.
+- [ ] Capture low-res snapshot from current preview frame (background thread; do not block preview) — wired via `PreviewSnapshotCapturer` + `PreviewView.bitmap`; physical device verification pending.
+
+### Explicit non-goals (Phase 8A)
+
+- [ ] No `PhotoEvaluation` or `photo_evaluations` Room writes.
+- [ ] No overall/factor scores in preview hint response.
+- [ ] No continuous / realtime frame streaming analysis.
+- [ ] No local AI, ONNX, or Gemma unless explicitly approved later.
+
+Acceptance checks:
+
+- [x] AI Coach button on viewfinder triggers a preview hint request.
+- [x] UI shows light loading while the hint request is in flight.
+- [x] Hint displays 2–3 sentences on the viewfinder overlay (not only icon color).
+- [x] Hint clears when user leaves the camera screen.
+- [x] No `PhotoEvaluation` row is created in Room for preview hints.
+- [x] Post-capture analysis on Review still persists to Room as in Phase 8.
 
 ---
 
@@ -633,20 +715,20 @@ Primary reference:
 
 ### Data wiring (from `photo_evaluations`)
 
-- [ ] Query `photo_evaluations` joined with `photos` for dashboard metrics.
-- [ ] Overall score = aggregate of `overallScore` across analyzed photos.
-- [ ] Factor scores = aggregate of `lightingScore`, `compositionScore`, `subjectScore`, `backgroundScore`.
-- [ ] Trends = compare latest evaluation vs prior baseline (no hardcoded defaults when history exists).
-- [ ] Recent photos strip reads from Room (`photos` + latest `photo_evaluations`).
-- [ ] Remove hardcoded fallback scores in `AppViewModel` when real history is available.
-- [ ] Handle empty state when no analyzed photos exist (guide user to camera).
-- [ ] Keep chart implementation simple and maintainable.
+- [x] Query `photo_evaluations` joined with `photos` for dashboard metrics.
+- [x] Overall score = aggregate of `overallScore` across analyzed photos.
+- [x] Factor scores = aggregate of `lightingScore`, `compositionScore`, `subjectScore`, `backgroundScore`.
+- [x] Trends = compare latest evaluation vs prior baseline (no hardcoded defaults when history exists).
+- [x] Recent photos strip reads from Room (`photos` + latest `photo_evaluations`).
+- [x] Remove hardcoded fallback scores in `AppViewModel` when real history is available.
+- [x] Handle empty state when no analyzed photos exist (guide user to camera).
+- [x] Keep chart implementation simple and maintainable.
 
 Acceptance checks:
 
-- [ ] Dashboard reflects real `photo_evaluations` history after saves.
-- [ ] No hardcoded progress metrics when Room has data.
-- [ ] Empty state guides user back to camera.
+- [x] Dashboard reflects real `photo_evaluations` history after saves.
+- [x] No hardcoded progress metrics when Room has data.
+- [x] Empty state guides user back to camera.
 
 ---
 
@@ -666,7 +748,7 @@ Goal: make the app stable enough for demo and report.
   - [x] DTO/domain mapping (API response → `photo_evaluations` entity) — `PhotoMappersTest`
   - [x] Room DAO: `photos`, `capture_metadata`, `photo_evaluations` — `PhotoDaoTest`
   - [ ] internal storage copy: cache → `filesDir/photos/`, thumbnail generation
-  - [ ] dashboard metric calculation from `photo_evaluations` history
+  - [x] preview hint DTO/domain mapping + coordinator — `PreviewHintMapperTest`, `PreviewHintCoordinatorTest`
 - [ ] Add basic UI previews for major screens.
 - [ ] Update README with setup/run instructions.
 - [x] Update architecture docs after major flow changes (storage strategy: Room + internal files — 2026).

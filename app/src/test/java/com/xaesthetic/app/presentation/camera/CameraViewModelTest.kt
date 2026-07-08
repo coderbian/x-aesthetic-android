@@ -6,16 +6,49 @@ import com.xaesthetic.app.domain.IntValueRange
 import com.xaesthetic.app.domain.LiveCameraReadout
 import com.xaesthetic.app.domain.LongValueRange
 import com.xaesthetic.app.domain.WhiteBalanceMode
+import com.xaesthetic.app.data.local.fake.FakePreviewHintPreprocessor
+import com.xaesthetic.app.data.local.fake.FakePreviewHintRepository
+import com.xaesthetic.app.service.analysis.PreviewHintCoordinator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CameraViewModelTest {
+    private val testDispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun createViewModel(
+        previewHintCoordinator: PreviewHintCoordinator = PreviewHintCoordinator(
+            preprocessor = FakePreviewHintPreprocessor(),
+            previewHintRepository = FakePreviewHintRepository(),
+        ),
+    ) = CameraViewModel(previewHintCoordinator = previewHintCoordinator)
+
     @Test
     fun onPermissionDenied_setsPermissionError() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
 
         viewModel.onPermissionChecked(granted = false)
 
@@ -26,7 +59,7 @@ class CameraViewModelTest {
 
     @Test
     fun onCameraUnavailable_setsErrorAndDisablesReadyState() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
 
         viewModel.onCameraReady()
         viewModel.onCameraUnavailable("No camera available.")
@@ -41,7 +74,7 @@ class CameraViewModelTest {
 
     @Test
     fun onCaptureFailed_setsCaptureErrorAndStopsCapturing() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
 
         viewModel.onCaptureStarted()
         viewModel.onCaptureFailed("Failed to capture photo.")
@@ -56,7 +89,7 @@ class CameraViewModelTest {
 
     @Test
     fun clearError_removesCurrentError() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
 
         viewModel.onPermissionChecked(granted = false)
         viewModel.clearError()
@@ -66,7 +99,7 @@ class CameraViewModelTest {
 
     @Test
     fun gridToggled_togglesCompositionGuide() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
 
         assertNull(viewModel.uiState.value.compositionGuide)
 
@@ -79,7 +112,7 @@ class CameraViewModelTest {
 
     @Test
     fun trayRatioClicked_opensRatioPickerAndHidesTray() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
 
         viewModel.onEvent(CameraUiEvent.FunctionTrayToggled)
 
@@ -94,7 +127,7 @@ class CameraViewModelTest {
 
     @Test
     fun aspectRatioSelected_updatesRatioAndReturnsToTray() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
 
         viewModel.onEvent(CameraUiEvent.FunctionTrayToggled)
         viewModel.onEvent(CameraUiEvent.TrayRatioClicked)
@@ -107,7 +140,7 @@ class CameraViewModelTest {
 
     @Test
     fun horizonClicked_togglesState() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
 
         assertFalse(viewModel.uiState.value.horizonEnabled)
 
@@ -119,18 +152,48 @@ class CameraViewModelTest {
     }
 
     @Test
-    fun aiCoachToggled_updatesState() {
-        val viewModel = CameraViewModel()
+    fun aiCoachToggled_startsPreviewHintRequest() = runTest {
+        val viewModel = createViewModel()
 
-        assertFalse(viewModel.uiState.value.aiCoachEnabled)
+        assertTrue(viewModel.uiState.value.previewHintState is PreviewHintUiState.Idle)
 
         viewModel.onEvent(CameraUiEvent.AiCoachToggled)
-        assertTrue(viewModel.uiState.value.aiCoachEnabled)
+        assertTrue(viewModel.uiState.value.previewHintState is PreviewHintUiState.Requesting)
+        assertEquals(1, viewModel.uiState.value.previewSnapshotRequestId)
+    }
+
+    @Test
+    fun deliverPreviewSnapshot_populatesHintOnSuccess() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onEvent(CameraUiEvent.AiCoachToggled)
+        viewModel.deliverPreviewSnapshot("/cache/preview_snapshot.jpg", requestId = 1)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.previewHintState is PreviewHintUiState.Success)
+    }
+
+    @Test
+    fun clearPreviewHint_resetsState() {
+        val viewModel = createViewModel()
+        viewModel.onEvent(CameraUiEvent.AiCoachToggled)
+        viewModel.clearPreviewHint()
+
+        assertTrue(viewModel.uiState.value.previewHintState is PreviewHintUiState.Idle)
+    }
+
+    @Test
+    fun onCaptureStarted_clearsPreviewHint() {
+        val viewModel = createViewModel()
+        viewModel.onEvent(CameraUiEvent.AiCoachToggled)
+        viewModel.onCaptureStarted()
+
+        assertTrue(viewModel.uiState.value.previewHintState is PreviewHintUiState.Idle)
     }
 
     @Test
     fun modeSelected_updatesCameraModeAndDismissesOverlays() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
 
         viewModel.onEvent(CameraUiEvent.TrayRatioClicked)
         viewModel.onEvent(CameraUiEvent.ModeSelected(CameraMode.Professional))
@@ -141,7 +204,7 @@ class CameraViewModelTest {
 
     @Test
     fun modeSelected_professionalWithoutManualControls_setsLimitedSupportHint() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
 
         viewModel.onEvent(CameraUiEvent.ModeSelected(CameraMode.Professional))
 
@@ -153,7 +216,7 @@ class CameraViewModelTest {
 
     @Test
     fun cameraCapabilitiesUpdated_filtersZoomOptionsAndDisablesFlash() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
         val capabilities = CameraCapabilities(
             flashSupported = false,
             zoomRatioRange = FloatValueRange(min = 1f, max = 2f),
@@ -171,7 +234,7 @@ class CameraViewModelTest {
 
     @Test
     fun proIsoSelected_clampsToCapabilityRange() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
         viewModel.onEvent(
             CameraUiEvent.CameraCapabilitiesUpdated(
                 CameraCapabilities(
@@ -190,7 +253,7 @@ class CameraViewModelTest {
 
     @Test
     fun proIsoSelected_unsupportedSetsHint() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
 
         viewModel.onEvent(CameraUiEvent.ProIsoSelected(400))
 
@@ -200,7 +263,7 @@ class CameraViewModelTest {
 
     @Test
     fun proWhiteBalanceSelected_updatesWhenSupported() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
         viewModel.onEvent(
             CameraUiEvent.CameraCapabilitiesUpdated(
                 CameraCapabilities(
@@ -216,7 +279,7 @@ class CameraViewModelTest {
 
     @Test
     fun currentCaptureMetadata_includesProSettingsWhenProfessional() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
         viewModel.onEvent(
             CameraUiEvent.CameraCapabilitiesUpdated(
                 CameraCapabilities(
@@ -239,7 +302,7 @@ class CameraViewModelTest {
 
     @Test
     fun flashClicked_cyclesFlashMode() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
         viewModel.onEvent(
             CameraUiEvent.CameraCapabilitiesUpdated(
                 CameraCapabilities(flashSupported = true),
@@ -260,7 +323,7 @@ class CameraViewModelTest {
 
     @Test
     fun lensZoomSelected_updatesSelectedZoom() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
 
         viewModel.onEvent(CameraUiEvent.LensZoomSelected(LensZoom.Two))
 
@@ -269,7 +332,7 @@ class CameraViewModelTest {
 
     @Test
     fun functionTrayToggled_expandsAndCollapsesTray() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
 
         assertFalse(viewModel.uiState.value.isFunctionTrayExpanded)
 
@@ -282,7 +345,7 @@ class CameraViewModelTest {
 
     @Test
     fun viewfinderTapped_closesTrayAndInlineOverlay() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
 
         viewModel.onEvent(CameraUiEvent.FunctionTrayToggled)
         viewModel.onEvent(CameraUiEvent.TrayTimerClicked)
@@ -297,7 +360,7 @@ class CameraViewModelTest {
 
     @Test
     fun cameraCapabilitiesUpdated_keepsIsoAndShutterInAuto() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
         viewModel.onEvent(
             CameraUiEvent.CameraCapabilitiesUpdated(
                 CameraCapabilities(
@@ -315,7 +378,7 @@ class CameraViewModelTest {
 
     @Test
     fun proIsoSelected_fromAutoUsesLiveReadoutValue() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
         viewModel.onEvent(
             CameraUiEvent.CameraCapabilitiesUpdated(
                 CameraCapabilities(
@@ -333,7 +396,7 @@ class CameraViewModelTest {
 
     @Test
     fun liveCameraReadoutUpdated_updatesUiState() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
         val readout = LiveCameraReadout(iso = 640, exposureTimeNs = 16_666_666L)
 
         viewModel.onEvent(CameraUiEvent.LiveCameraReadoutUpdated(readout))
@@ -343,7 +406,7 @@ class CameraViewModelTest {
 
     @Test
     fun onPhotoCaptured_updatesLastCapturedPhotoPath() {
-        val viewModel = CameraViewModel()
+        val viewModel = createViewModel()
 
         viewModel.onPhotoCaptured("/tmp/photo.jpg")
 

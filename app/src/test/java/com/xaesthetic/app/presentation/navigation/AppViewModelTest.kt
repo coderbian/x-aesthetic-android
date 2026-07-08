@@ -1,11 +1,20 @@
 package com.xaesthetic.app.presentation.navigation
 
 import androidx.lifecycle.SavedStateHandle
+import com.xaesthetic.app.data.local.fake.FakeDashboardProgressRepository
 import com.xaesthetic.app.data.local.fake.FakeLocalPhotoStore
 import com.xaesthetic.app.data.local.fake.FakePhotoFileStorage
 import com.xaesthetic.app.data.local.fake.createFakeAnalysisCoordinator
+import com.xaesthetic.app.data.local.fake.createFakeAnalysisQueueManager
+import com.xaesthetic.app.domain.AnalysisStatus
 import com.xaesthetic.app.domain.CaptureMetadata
+import com.xaesthetic.app.domain.CapturedPhoto
+import com.xaesthetic.app.domain.DashboardProgressState
+import com.xaesthetic.app.domain.PhotoEvaluation
 import com.xaesthetic.app.service.analysis.AnalysisPhase
+import com.xaesthetic.app.service.analysis.AnalysisQueueManager
+import com.xaesthetic.app.service.analysis.PostCaptureAnalysisCoordinator
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -38,11 +47,14 @@ class AppViewModelTest {
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
         photoStore: FakeLocalPhotoStore = FakeLocalPhotoStore(),
         fileStorage: FakePhotoFileStorage = FakePhotoFileStorage(),
+        analysisQueueManager: AnalysisQueueManager = createFakeAnalysisQueueManager(photoStore),
     ) = AppViewModel(
         savedStateHandle = savedStateHandle,
         localPhotoStore = photoStore,
         photoFileStorage = fileStorage,
         analysisCoordinator = createFakeAnalysisCoordinator(photoStore),
+        dashboardProgressRepository = FakeDashboardProgressRepository(photoStore),
+        analysisQueueManager = analysisQueueManager,
     )
 
     @Test
@@ -56,6 +68,7 @@ class AppViewModelTest {
         assertEquals("/cache/capture_test.jpg", viewModel.capturedPhotoPath.value)
         assertEquals("AUTO", viewModel.pendingCaptureMetadata.value.captureMode)
         assertTrue(viewModel.reviewAnalysisState.value.pendingPhotoId != null)
+        assertTrue(viewModel.reviewAnalysisState.value.phase is AnalysisPhase.Idle)
     }
 
     @Test
@@ -72,37 +85,99 @@ class AppViewModelTest {
     }
 
     @Test
-    fun startReviewAnalysis_populatesEvaluationOnSuccess() = runTest {
-        val viewModel = createViewModel()
-        viewModel.onPhotoCaptured("/cache/capture_test.jpg", CaptureMetadata(captureMode = "AUTO"))
+    fun analyzeNow_persistsPhotoAndPopulatesEvaluation() = runTest {
+        val photoStore = FakeLocalPhotoStore()
+        val fileStorage = FakePhotoFileStorage()
+        val viewModel = createViewModel(photoStore = photoStore, fileStorage = fileStorage)
+        val metadata = CaptureMetadata(captureMode = "AUTO")
 
-        viewModel.startReviewAnalysis()
+        viewModel.onPhotoCaptured("/cache/capture_test.jpg", metadata)
+        viewModel.analyzeNow("/cache/capture_test.jpg", metadata)
         advanceUntilIdle()
 
         assertTrue(viewModel.reviewAnalysisState.value.phase is AnalysisPhase.Success)
         assertEquals(82, viewModel.reviewAnalysisState.value.evaluation?.overallScore)
-        assertTrue(viewModel.reviewAnalysisState.value.canSave)
+        assertTrue(viewModel.reviewAnalysisState.value.photoPersisted)
+        assertEquals(1, photoStore.getAll().size)
+        assertEquals(AnalysisStatus.SUCCESS, photoStore.getAll().first().evaluation?.analysisStatus)
     }
 
     @Test
-    fun savePhoto_persistsToInternalStorageAndRoom() = runTest {
+    fun saveAndAnalyzeLater_persistsPendingAndNavigatesToGallery() = runTest {
         val photoStore = FakeLocalPhotoStore()
         val fileStorage = FakePhotoFileStorage()
-        val viewModel = createViewModel(photoStore = photoStore, fileStorage = fileStorage)
-        val metadata = CaptureMetadata(captureMode = "PROFESSIONAL", lensZoom = "2")
+        val analysisQueue = createFakeAnalysisQueueManager(photoStore)
+        val viewModel = createViewModel(
+            photoStore = photoStore,
+            fileStorage = fileStorage,
+            analysisQueueManager = analysisQueue,
+        )
+        val metadata = CaptureMetadata(captureMode = "AUTO")
 
         viewModel.onPhotoCaptured("/cache/capture_test.jpg", metadata)
-        viewModel.startReviewAnalysis()
-        advanceUntilIdle()
-        viewModel.savePhoto("/cache/capture_test.jpg", metadata)
+        viewModel.saveAndAnalyzeLater("/cache/capture_test.jpg", metadata)
         advanceUntilIdle()
 
-        assertEquals(1, photoStore.getAll().size)
-        val saved = photoStore.getAll().first()
-        assertTrue(saved.filePath.startsWith("/files/photos/"))
-        assertEquals(82, saved.evaluation?.overallScore)
-        assertEquals("fake", saved.evaluation?.provider)
+        assertNull(viewModel.capturedPhotoPath.value)
         assertEquals(AppDestination.Gallery, viewModel.activeDestination.value)
+        assertEquals(1, photoStore.getAll().size)
+        assertEquals(AnalysisStatus.SUCCESS, photoStore.getAll().first().evaluation?.analysisStatus)
+    }
+
+    @Test
+    fun loadPhotos_emptyStore_dashboardProgressIsEmpty() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.dashboardProgress.value is DashboardProgressState.Empty)
+    }
+
+    @Test
+    fun loadPhotos_withEvaluations_populatesDashboardMetrics() = runTest {
+        val photoStore = FakeLocalPhotoStore()
+        photoStore.save(
+            CapturedPhoto(
+                id = "p1",
+                filePath = "/files/photos/p1.jpg",
+                evaluation = PhotoEvaluation(
+                    overallScore = 80,
+                    lightingScore = 0.8f,
+                    compositionScore = 0.7f,
+                    subjectScore = 0.75f,
+                    backgroundScore = 0.6f,
+                    shortComment = "Tốt.",
+                    analysisStatus = AnalysisStatus.SUCCESS,
+                    createdAt = Instant.now(),
+                    provider = "fake",
+                ),
+            ),
+        )
+        val viewModel = createViewModel(photoStore = photoStore)
+        viewModel.loadPhotos()
+        advanceUntilIdle()
+
+        val state = viewModel.dashboardProgress.value
+        assertTrue(state is DashboardProgressState.InsufficientData)
+        assertEquals(8f, (state as DashboardProgressState.InsufficientData).metrics.overallAverage, 0.01f)
+    }
+
+    @Test
+    fun loadPhotos_pendingEvaluation_notIncludedInDashboard() = runTest {
+        val photoStore = FakeLocalPhotoStore()
+        val viewModel = createViewModel(photoStore = photoStore)
+        advanceUntilIdle()
+
+        photoStore.save(
+            CapturedPhoto(
+                id = "p1",
+                filePath = "/files/photos/p1.jpg",
+                evaluation = PhotoEvaluation(analysisStatus = AnalysisStatus.PENDING),
+            ),
+        )
+        viewModel.loadPhotos()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.dashboardProgress.value is DashboardProgressState.Empty)
     }
 
     @Test

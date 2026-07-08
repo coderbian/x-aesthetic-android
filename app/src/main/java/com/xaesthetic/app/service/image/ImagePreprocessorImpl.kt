@@ -3,8 +3,8 @@ package com.xaesthetic.app.service.image
 import android.content.Context
 import android.graphics.Bitmap
 import com.xaesthetic.app.core.BitmapUtils
-import com.xaesthetic.app.core.analysis.PhotoAnalysisInput
 import com.xaesthetic.app.domain.CapturedPhoto
+import com.xaesthetic.app.domain.PostCaptureAnalysisRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -14,7 +14,7 @@ class ImagePreprocessorImpl(
     private val context: Context,
 ) : ImagePreprocessor {
 
-    override suspend fun prepare(photo: CapturedPhoto): PhotoAnalysisInput = withContext(Dispatchers.Default) {
+    override suspend fun prepare(photo: CapturedPhoto): PostCaptureAnalysisRequest = withContext(Dispatchers.Default) {
         val source = BitmapUtils.loadRotatedBitmap(photo.filePath)
             ?: throw IllegalStateException("Cannot decode image for analysis: ${photo.filePath}")
 
@@ -46,11 +46,10 @@ class ImagePreprocessorImpl(
         if (scaled !== source) scaled.recycle()
         source.recycle()
 
-        PhotoAnalysisInput(
+        PostCaptureAnalysisRequest(
             photoId = photo.id,
-            filePath = photo.filePath,
-            preprocessedFilePath = outputFile.absolutePath,
-            metadata = photo.metadata,
+            image = outputFile.absolutePath,
+            captureMetadata = photo.metadata,
             targetStyle = photo.targetStyle,
         )
     }

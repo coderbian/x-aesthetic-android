@@ -195,7 +195,7 @@ private fun CameraExpandedFunctionTray(
                 onClick = { onEvent(CameraUiEvent.TrayGridClicked) },
             )
             TrayAiButton(
-                enabled = state.aiCoachEnabled,
+                active = state.aiCoachActive,
                 onClick = { onEvent(CameraUiEvent.TrayAiGuideClicked) },
             )
         }
@@ -256,7 +256,7 @@ private fun TrayGridButton(
 
 @Composable
 private fun TrayAiButton(
-    enabled: Boolean,
+    active: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = cameraColors
@@ -264,7 +264,7 @@ private fun TrayAiButton(
         icon = Icons.Default.AutoAwesome,
         label = "AI Guide",
         onClick = onClick,
-        active = enabled,
+        active = active,
         activeTint = colors.primary,
     )
 }

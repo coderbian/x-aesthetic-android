@@ -3,19 +3,17 @@ package com.xaesthetic.app.data.local.fake
 import com.xaesthetic.app.data.local.LocalPhotoStore
 import com.xaesthetic.app.domain.CapturedPhoto
 import com.xaesthetic.app.domain.PhotoEvaluation
-import com.xaesthetic.app.service.analysis.AnalysisPhase
+import com.xaesthetic.app.domain.PostCaptureAnalysisRequest
 import com.xaesthetic.app.service.analysis.PostCaptureAnalysisCoordinator
 import com.xaesthetic.app.service.image.ImagePreprocessor
-import com.xaesthetic.app.core.analysis.PhotoAnalysisInput
 import com.xaesthetic.app.domain.PhotoAnalysisRepository
 
 class FakeImagePreprocessor : ImagePreprocessor {
-    override suspend fun prepare(photo: CapturedPhoto): PhotoAnalysisInput {
-        return PhotoAnalysisInput(
+    override suspend fun prepare(photo: CapturedPhoto): PostCaptureAnalysisRequest {
+        return PostCaptureAnalysisRequest(
             photoId = photo.id,
-            filePath = photo.filePath,
-            preprocessedFilePath = photo.filePath,
-            metadata = photo.metadata,
+            image = photo.filePath,
+            captureMetadata = photo.metadata,
             targetStyle = photo.targetStyle,
         )
     }
@@ -36,7 +34,7 @@ class FakePhotoAnalysisRepository(
     ),
     private val shouldFail: Boolean = false,
 ) : PhotoAnalysisRepository {
-    override suspend fun analyze(input: PhotoAnalysisInput): PhotoEvaluation {
+    override suspend fun analyze(request: PostCaptureAnalysisRequest): PhotoEvaluation {
         if (shouldFail) {
             throw com.xaesthetic.app.data.remote.AnalysisException("Fake failure")
         }

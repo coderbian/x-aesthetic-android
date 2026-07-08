@@ -1,12 +1,12 @@
 package com.xaesthetic.app.data.remote
 
-import com.xaesthetic.app.data.remote.dto.PhotoAnalysisResponseDto
+import com.xaesthetic.app.data.remote.dto.PostCaptureAnalysisResponseDto
 import com.xaesthetic.app.domain.PhotoEvaluation
 import java.time.Instant
 
-object PhotoAnalysisMapper {
-    fun toDomain(dto: PhotoAnalysisResponseDto): PhotoEvaluation {
-        return PhotoEvaluation(
+object PostCaptureAnalysisMapper {
+    fun toDomain(dto: PostCaptureAnalysisResponseDto): PhotoEvaluation =
+        PhotoEvaluation(
             overallScore = (dto.overallScore * 10f).toInt(),
             lightingScore = dto.lightingScore,
             compositionScore = dto.compositionScore,
@@ -19,5 +19,4 @@ object PhotoAnalysisMapper {
             createdAt = Instant.now(),
             provider = dto.provider,
         )
-    }
 }

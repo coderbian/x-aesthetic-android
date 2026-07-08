@@ -110,7 +110,7 @@ This keeps the first deliverable simple and supports fast iteration on analysis 
 
 `core/analysis` provides lightweight contracts for future extensibility:
 
-- `PhotoAnalysisInput` — material sent to remote analysis
+- `PostCaptureAnalysisRequest` — material sent to remote post-capture analysis
 - `RuleFeedback` / `AestheticRule` — future local rule packs
 
 MVP persistence uses `photo_evaluations` in Room, not a normalized `RuleFeedback` table. API DTOs map directly to evaluation entity fields.
@@ -148,7 +148,7 @@ Out of scope:
 
 Deliverables:
 
-- `RemotePhotoAnalysisDataSource` + fake impl for debug
+- `RemotePostCaptureAnalysisDataSource` + fake impl for debug
 - `PostCaptureAnalysisCoordinator` writes `photo_evaluations`
 - Analysis status flow in ViewModel (preprocessing → analyzing → success/error)
 - Map API response to `shortComment`, `detailedComment`, `mainSuggestion`, factor scores

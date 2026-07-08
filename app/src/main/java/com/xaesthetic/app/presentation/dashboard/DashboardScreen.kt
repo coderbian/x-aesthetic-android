@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.xaesthetic.app.domain.DashboardProgressState
+import com.xaesthetic.app.domain.SkillFactor
 import com.xaesthetic.app.presentation.dashboard.components.FactorGrid
 import com.xaesthetic.app.presentation.dashboard.components.QuestChallengeCard
 import com.xaesthetic.app.presentation.dashboard.components.RecentPhotosRow
@@ -41,33 +43,25 @@ fun DashboardScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = xSurfaceColors
-    val photos by viewModel.photos.collectAsStateWithLifecycle()
-    val streakCount by viewModel.streakCount.collectAsStateWithLifecycle()
-    val overallScore by viewModel.overallScore.collectAsStateWithLifecycle()
-    val compositionScore by viewModel.compositionScore.collectAsStateWithLifecycle()
-    val lightingScore by viewModel.lightingScore.collectAsStateWithLifecycle()
-    val subjectScore by viewModel.subjectScore.collectAsStateWithLifecycle()
-    val backgroundScore by viewModel.backgroundScore.collectAsStateWithLifecycle()
-
-    val compositionTrend by viewModel.compositionTrend.collectAsStateWithLifecycle()
-    val lightingTrend by viewModel.lightingTrend.collectAsStateWithLifecycle()
-    val subjectTrend by viewModel.subjectTrend.collectAsStateWithLifecycle()
-    val backgroundTrend by viewModel.backgroundTrend.collectAsStateWithLifecycle()
-
+    val dashboardProgress by viewModel.dashboardProgress.collectAsStateWithLifecycle()
     val scrollState = rememberScrollState()
+
+    val streakCount = when (val state = dashboardProgress) {
+        is DashboardProgressState.Empty -> 0
+        is DashboardProgressState.InsufficientData -> state.metrics.streakCount
+        is DashboardProgressState.Ready -> state.metrics.streakCount
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        // Top streak and notification header
         StreakHeader(
             streakCount = streakCount,
             modifier = Modifier.fillMaxWidth()
         )
 
-        // Scrollable content area
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -76,88 +70,174 @@ fun DashboardScreen(
                 .padding(horizontal = XAestheticSpacing.spaceMd, vertical = XAestheticSpacing.spaceSm),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // 1. Skill Radar Card
-            XCard {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "Phân bổ kỹ năng",
-                                color = colors.textSecondary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Biểu đồ Radar",
-                                color = colors.textPrimary,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(colors.primarySoft, RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Analytics,
-                                contentDescription = null,
-                                tint = colors.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
+            when (val state = dashboardProgress) {
+                DashboardProgressState.Empty -> {
+                    DashboardEmptyState(
+                        onOpenCamera = { viewModel.setDestination(AppDestination.Camera) },
+                    )
+                }
 
-                    XRadarChart(
-                        overallScore = overallScore,
-                        lightingScore = lightingScore,
-                        compositionScore = compositionScore,
-                        subjectScore = subjectScore,
-                        backgroundScore = backgroundScore
+                is DashboardProgressState.InsufficientData -> {
+                    val metrics = state.metrics
+                    DashboardMetricsContent(
+                        overallScore = metrics.overallAverage,
+                        lightingScore = metrics.lightingAverage,
+                        compositionScore = metrics.compositionAverage,
+                        subjectScore = metrics.subjectAverage,
+                        backgroundScore = metrics.backgroundAverage,
+                        lightingTrend = 0f,
+                        compositionTrend = 0f,
+                        subjectTrend = 0f,
+                        backgroundTrend = 0f,
+                        showTrends = false,
+                        weakestSkill = metrics.weakestSkill,
+                        weakestSkillScore = metrics.weakestSkill?.let { skill ->
+                            skillScore(metrics, skill)
+                        } ?: metrics.backgroundAverage,
+                        latestShortComment = metrics.latestShortComment,
+                        recentPhotos = metrics.recentPhotos,
+                        onPracticeClick = { viewModel.setDestination(AppDestination.Camera) },
+                        onViewAllClick = { viewModel.setDestination(AppDestination.Gallery) },
+                    )
+                    DashboardInsufficientDataBanner()
+                }
+
+                is DashboardProgressState.Ready -> {
+                    val metrics = state.metrics
+                    val trends = metrics.trends
+                    DashboardMetricsContent(
+                        overallScore = metrics.overallAverage,
+                        lightingScore = metrics.lightingAverage,
+                        compositionScore = metrics.compositionAverage,
+                        subjectScore = metrics.subjectAverage,
+                        backgroundScore = metrics.backgroundAverage,
+                        lightingTrend = trends.lighting,
+                        compositionTrend = trends.composition,
+                        subjectTrend = trends.subject,
+                        backgroundTrend = trends.background,
+                        showTrends = metrics.hasTrendData,
+                        weakestSkill = metrics.weakestSkill,
+                        weakestSkillScore = metrics.weakestSkill?.let { skill ->
+                            skillScore(metrics, skill)
+                        } ?: metrics.backgroundAverage,
+                        latestShortComment = metrics.latestShortComment,
+                        recentPhotos = metrics.recentPhotos,
+                        onPracticeClick = { viewModel.setDestination(AppDestination.Camera) },
+                        onViewAllClick = { viewModel.setDestination(AppDestination.Gallery) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DashboardMetricsContent(
+    overallScore: Float,
+    lightingScore: Float,
+    compositionScore: Float,
+    subjectScore: Float,
+    backgroundScore: Float,
+    lightingTrend: Float,
+    compositionTrend: Float,
+    subjectTrend: Float,
+    backgroundTrend: Float,
+    showTrends: Boolean,
+    weakestSkill: SkillFactor?,
+    weakestSkillScore: Float,
+    latestShortComment: String?,
+    recentPhotos: List<com.xaesthetic.app.domain.CapturedPhoto>,
+    onPracticeClick: () -> Unit,
+    onViewAllClick: () -> Unit,
+) {
+    val colors = xSurfaceColors
+
+    XCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Phân bổ kỹ năng",
+                        color = colors.textSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Biểu đồ Radar",
+                        color = colors.textPrimary,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(colors.primarySoft, RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Analytics,
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
 
-            // 2. Factor Skill Grid (2x2 grid)
-            FactorGrid(
+            XRadarChart(
+                overallScore = overallScore,
                 lightingScore = lightingScore,
                 compositionScore = compositionScore,
                 subjectScore = subjectScore,
-                backgroundScore = backgroundScore,
-                lightingTrend = lightingTrend,
-                compositionTrend = compositionTrend,
-                subjectTrend = subjectTrend,
-                backgroundTrend = backgroundTrend
+                backgroundScore = backgroundScore
             )
-
-            // 3. Quest / Daily Challenge Card
-            QuestChallengeCard(
-                currentBackgroundScore = backgroundScore,
-                onPracticeClick = {
-                    viewModel.setDestination(AppDestination.Camera)
-                }
-            )
-
-            // 4. Recent Photos list
-            if (photos.isNotEmpty()) {
-                RecentPhotosRow(
-                    photos = photos,
-                    onViewAllClick = {
-                        viewModel.setDestination(AppDestination.Gallery)
-                    }
-                )
-            }
         }
+    }
+
+    FactorGrid(
+        lightingScore = lightingScore,
+        compositionScore = compositionScore,
+        subjectScore = subjectScore,
+        backgroundScore = backgroundScore,
+        lightingTrend = if (showTrends) lightingTrend else 0f,
+        compositionTrend = if (showTrends) compositionTrend else 0f,
+        subjectTrend = if (showTrends) subjectTrend else 0f,
+        backgroundTrend = if (showTrends) backgroundTrend else 0f,
+    )
+
+    QuestChallengeCard(
+        skillLabel = weakestSkill?.labelVi ?: SkillFactor.BACKGROUND.labelVi,
+        currentSkillScore = weakestSkillScore,
+        shortComment = latestShortComment,
+        onPracticeClick = onPracticeClick,
+    )
+
+    if (recentPhotos.isNotEmpty()) {
+        RecentPhotosRow(
+            photos = recentPhotos,
+            onViewAllClick = onViewAllClick,
+        )
+    }
+}
+
+private fun skillScore(
+    metrics: com.xaesthetic.app.domain.DashboardProgressMetrics,
+    skill: SkillFactor,
+): Float {
+    return when (skill) {
+        SkillFactor.LIGHTING -> metrics.lightingAverage
+        SkillFactor.COMPOSITION -> metrics.compositionAverage
+        SkillFactor.SUBJECT -> metrics.subjectAverage
+        SkillFactor.BACKGROUND -> metrics.backgroundAverage
     }
 }

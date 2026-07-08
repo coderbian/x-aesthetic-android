@@ -77,6 +77,8 @@ data class CameraUiState(
     val flashMode: FlashMode = FlashMode.Off,
     val gridMode: GridMode = GridMode.Off,
     val aiCoachEnabled: Boolean = false,
+    val previewHintState: PreviewHintState = PreviewHintState.Idle,
+    val previewHintText: String? = null,
     val selectedZoom: ZoomOption = ZoomOption.OneX,
     val availableZoomOptions: List<ZoomOption> = listOf(
         ZoomOption.OneX,
@@ -106,6 +108,14 @@ enum class FlashMode { Off, Auto, On, Unavailable }
 enum class GridMode { Off, RuleOfThirds, Center, GoldenRatio, Diagonal }
 enum class ZoomOption { OneX, TwoX, ThreeX }
 enum class CaptureTimer { Off, ThreeSeconds, FiveSeconds, TenSeconds }
+
+// Preview AI Hint (Phase 8A) — ephemeral, not persisted to Room
+sealed interface PreviewHintState {
+    data object Idle : PreviewHintState
+    data object Requesting : PreviewHintState
+    data class Success(val hint: String) : PreviewHintState
+    data class Error(val message: String) : PreviewHintState
+}
 
 // PROFESSIONAL mode (Phase 6) — capability-gated
 data class ProCameraSettings(
@@ -253,34 +263,60 @@ Bottom sheet nhỏ trong CameraDarkTheme
 
 | State | Gợi ý UI |
 |---|---|
-| Off | AI icon bình thường |
-| On | AI icon active blue/aqua |
-| Paused | AI icon mờ |
-| Error | AI icon warning nhỏ |
+| Idle (no hint) | AI icon bình thường |
+| Requesting | AI icon active + loading nhẹ trên overlay |
+| Success (hint visible) | AI icon active blue/aqua; hint text trên viewfinder |
+| Error | AI icon warning nhỏ; message ngắn trên overlay |
+| Cooldown / disabled | AI icon mờ; không nhận tap |
 
-### Behavior đã chốt
+### Behavior (Preview AI Hint — Phase 8A)
 
 | Hành động | Kết quả |
 |---|---|
-| Tap AI Coach | Bật/tắt AI hint. |
-| Nếu bật | Hiển thị AI hint placeholder hoặc AI hint thật khi có backend. |
-| Nếu tắt | Ẩn toàn bộ AI hint trên preview. |
-| Nếu đang ở PROFESSIONAL | AI vẫn bật được. |
-| Nếu đang mở tray | Tap vẫn toggle, không bắt buộc đóng tray. |
+| Tap AI Coach | Gửi **Preview Hint request** với low-res snapshot/frame hiện tại + metadata camera hiện tại. |
+| Đang request (`Requesting`) | Disable tap hoặc cooldown; hiện loading nhẹ trên overlay. |
+| Thành công | Hiển thị hint **2–3 câu** trên viewfinder overlay. **Không** hiển thị score. |
+| Lỗi | Hiện message ngắn; user có thể thử lại sau cooldown. |
+| Tap AI Coach lần nữa (khi đã có hint) | Policy: refresh hint (request mới) hoặc dismiss — chọn một behavior khi implement. |
+| Rời camera / viewfinder | **Clear** toàn bộ hint state; không lưu Room. |
+| Nếu đang ở PROFESSIONAL | AI vẫn hoạt động; metadata gửi kèm Pro fields khi có. |
+| Nếu đang mở tray | Tap vẫn trigger hint; tray không bắt buộc đóng. |
+
+### Metadata gửi kèm Preview Hint
+
+Gần giống post-capture analysis (`CaptureMetadata` / `capture_metadata`):
+
+```text
+mode, ratio, gridMode, lensZoom, flashMode,
+iso, shutterSpeedNs, whiteBalance, ev, focusMode, focusDistance,
+targetStyle (nếu có)
+```
+
+### Persistence rule (locked)
+
+| Pipeline | Lưu Room? |
+|---|---|
+| Preview AI Hint | **Không** — không tạo `PhotoEvaluation`, không ghi `photo_evaluations` |
+| Post-capture Analysis (Review) | **Có** — sau Save, Phase 8 pipeline |
 
 ### AI hint hiển thị ở đâu?
 
-Ưu tiên:
-
 ```text
-Không dùng pill trên preview — chỉ đổi màu icon AI Coach ở top quick bar.
+Viewfinder overlay — card/panel mờ trên preview (2–3 câu, không che shutter)
 ```
 
-### MVP
+Icon top bar vẫn báo trạng thái active/requesting/error; **text hint** nằm trên overlay, không chỉ đổi màu icon.
 
-- Toggle `aiCoachEnabled`.
-- **Không** hiển thị text pill trên preview; active state qua màu icon top bar.
-- Chưa gọi API/AI thật.
+### MVP (Phase 8A target)
+
+- Tap AI Coach → request hint → overlay 2–3 câu.
+- Fake/debug provider cho dev (`FakeRemotePreviewHintDataSource`).
+- Clear hint khi rời camera.
+- Không score, không Room.
+
+### Legacy MVP (superseded)
+
+Trước Phase 8A, MVP chỉ toggle `aiCoachEnabled` và đổi màu icon — **không** gọi API. Phase 8A thay thế behavior này bằng on-demand hint request.
 
 ---
 
@@ -347,30 +383,42 @@ Implementation: `ViewfinderFrameCalculator.kt`, `CameraViewfinderHost.kt`.
 
 | Điều kiện | Hiển thị |
 |---|---|
-| `aiCoachEnabled = false` | Không |
-| `aiCoachEnabled = true` | Có |
-| Camera đang capture | Có thể ẩn tạm |
-| Countdown | Có thể ẩn hoặc giữ, tùy UI |
-| Review screen | Không thuộc camera overlay |
+| `previewHintState = Success` | Có — text hint 2–3 câu |
+| `previewHintState = Requesting` | Loading nhẹ (spinner/skeleton trên overlay) |
+| `previewHintState = Error` | Message lỗi ngắn + optional retry |
+| `previewHintState = Idle` | Không |
+| User rời camera | Clear — overlay biến mất |
+| Camera đang capture | Ẩn tạm hoặc giữ hint cũ (policy khi implement) |
+| Countdown | Có thể ẩn tạm |
+| Review screen | Không thuộc camera overlay — dùng post-capture analysis UI |
 
-### Nội dung MVP
-
-Không hiển thị text pill trên viewfinder. Chỉ dùng **màu icon AI Coach** ở top bar để báo trạng thái bật.
-
-### Nội dung future
+### Nội dung (Phase 8A)
 
 ```text
-Thử đặt chủ thể gần đường lưới bên trái.
+2–3 câu gợi ý ngắn, ví dụ:
+"Ánh sáng hơi tối ở vùng chủ thể. Thử di chuyển nhẹ về phía nguồn sáng.
+Bố cục đang lệch trái — cân bằng thêm khoảng trống bên phải khung hình."
 ```
 
-### Quy tắc future
+### Quy tắc nội dung (locked)
 
 | Rule | Mô tả |
 |---|---|
-| Tối đa 1 hint | Không hiện nhiều gợi ý cùng lúc |
-| Ngắn | Một câu |
-| Có cooldown | Không đổi liên tục |
-| Có confidence threshold | Chỉ hiện khi đủ chắc |
+| Độ dài | **2–3 câu** — không paragraph dài |
+| Không score | Không hiển thị overall/factor scores trên viewfinder |
+| Không lưu | Hint không ghi vào Room; clear khi rời camera |
+| Một hint active | Chỉ một block hint tại một thời điểm |
+| Cooldown | Sau request, disable tap ngắn để tránh spam API |
+| Không che capture | Overlay không che shutter / lens row |
+
+### Style gợi ý
+
+| Thuộc tính | Giá trị gợi ý |
+|---|---|
+| Vị trí | Cạnh trên hoặc dưới viewfinder, trong frame bounds |
+| Nền | Dark translucent card |
+| Text | Trắng / aqua nhạt, 13–14sp |
+| Max lines | ~3–4 lines equivalent |
 
 ---
 
@@ -573,18 +621,16 @@ Tray Grid **mở Grid Type Picker**, không chỉ toggle.
 
 ## 7.8 Tray item: AI Guide
 
-Tray AI Guide **mở AI Guide Settings**, không chỉ toggle.
-
 | Hành động | Kết quả |
 |---|---|
-| Tap AI Guide trong tray | Toggle AI Coach On/Off, đồng bộ với top bar. |
-| Future | Có thể mở settings chi tiết nếu sau này cần nhiều mức AI hơn. |
+| Tap AI Guide trong tray | Giống tap AI Coach top bar — trigger **Preview Hint request** (Phase 8A). |
+| Future | Có thể mở settings chi tiết (intensity, auto-hint) nếu cần. |
 
 Đồng bộ với top bar:
 
-- Top bar AI Coach tap: bật/tắt nhanh.
-- Tray AI Guide: cũng bật/tắt nhanh cùng state.
-- Top bar và tray icon phải cùng active/inactive color.
+- Top bar AI Coach tap: request preview hint.
+- Tray AI Guide: cùng hành vi request hint.
+- Top bar và tray icon phản ánh `previewHintState` (idle / requesting / success / error).
 
 ---
 
@@ -804,8 +850,8 @@ Expanded:
 
 | Thành phần | Behavior |
 |---|---|
-| AI Coach | Có thể bật; hint placeholder/basic cho đến khi có realtime coaching. |
-| Pro panel + AI | Không che khuất preview quá mức; ưu tiên preview là trung tâm. |
+| AI Coach | Tap request Preview Hint; metadata bao gồm Pro fields đang active. |
+| Pro panel + AI hint overlay | Không che preview quá mức; ưu tiên preview là trung tâm. |
 
 ---
 
@@ -887,31 +933,28 @@ Behavior:
 
 Mở từ:
 
-- Tray AI Guide
+- Tray AI Guide (future — MVP Phase 8A dùng tap trực tiếp để request hint)
 
-MVP hiện tại không mở dialog riêng. Tray AI Guide toggle trực tiếp và đồng bộ với top bar.
-
-Options MVP (nếu sau này cần tách dialog):
+MVP Phase 8A:
 
 ```text
-Off
-On
+Tap AI Coach / AI Guide → Preview Hint request (no separate settings dialog)
 ```
 
 Options future:
 
 ```text
 Off
-Light
+Light (manual tap only)
 Standard
-Learning
+Learning (auto-hint with cooldown)
 ```
 
-Behavior:
+Behavior future:
 
-- Off → `aiCoachEnabled = false`.
-- On/Light/Standard/Learning → `aiCoachEnabled = true`.
-- Top bar AI Coach active nếu AI không Off.
+- Off → disable AI Coach tap.
+- Light → manual tap only (same as Phase 8A).
+- Standard/Learning → optional auto-refresh with cooldown.
 
 ---
 
@@ -959,7 +1002,7 @@ Behavior:
 | Flash | Cycle Off/Auto/On ở UI state; wire CameraX nếu khả thi. |
 | Ratio | Mở picker, update state. |
 | Grid | Tap on/off; long press/tray mở selector. |
-| AI Coach | Top bar toggle; tray mở settings đơn giản. |
+| AI Coach | Tap → Preview Hint request; overlay 2–3 câu; clear on leave camera. |
 | Lens selector | Chọn 1x/2/3; wire CameraX zoom nếu khả thi. |
 | Tray | Expand/collapse, mở picker/settings. |
 | Timer | Picker + countdown + capture. |
@@ -977,7 +1020,8 @@ Behavior:
 | Histogram overlay | Live histogram trong PROFESSIONAL. |
 | RAW / DNG capture | Không trong MVP. |
 | Raw Camera2 session | Fallback nếu Camera2Interop không đủ cho device cụ thể. |
-| AI Guide real-time | Gợi ý thật dựa trên frame/camera context. |
+| AI Guide real-time streaming | Continuous frame analysis — **out of scope**; Phase 8A is on-demand tap only. |
+| AI Guide auto-refresh | Periodic hints without tap — future settings tier. |
 | Physical crop output | Ảnh output đúng selected ratio. |
 | Gallery thật | Local gallery + metadata. |
 | Camera settings đầy đủ | Resolution, storage, capability info. |
@@ -1013,6 +1057,7 @@ Sau khi UI shell hoàn thiện, wire behavior theo thứ tự:
 13. CameraCapabilitiesRepository probe
 14. ManualCameraControl (Camera2Interop) cho PROFESSIONAL
 15. CaptureMetadata Pro fields on capture
+16. PreviewHintCoordinator + viewfinder overlay (Phase 8A)
 ```
 
 ---

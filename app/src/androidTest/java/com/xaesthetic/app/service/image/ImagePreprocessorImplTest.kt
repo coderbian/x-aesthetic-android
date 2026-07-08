@@ -44,15 +44,14 @@ class ImagePreprocessorImplTest {
             metadata = CaptureMetadata(captureMode = "AUTO"),
         )
 
-        val input = preprocessor.prepare(photo)
-        val preprocessed = File(input.preprocessedFilePath!!)
+        val request = preprocessor.prepare(photo)
+        val preprocessed = File(request.image)
         tempFiles.add(preprocessed)
 
-        assertEquals(photo.id, input.photoId)
-        assertEquals(sourceFile.absolutePath, input.filePath)
+        assertEquals(photo.id, request.photoId)
         assertTrue(preprocessed.exists())
         assertTrue(preprocessed.length() < sourceFile.length())
-        assertNotNull(input.preprocessedFilePath)
+        assertNotNull(request.image)
     }
 
     private fun createLargeCaptureFile(width: Int, height: Int, quality: Int): File {

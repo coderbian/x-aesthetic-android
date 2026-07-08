@@ -17,7 +17,7 @@ com.xaesthetic.app
 │   └── analysis      shared feedback DTOs and rule contracts
 ├── data
 │   ├── local         Room database, file I/O, DataStore preferences
-│   └── remote        remote analysis contracts and implementations
+│   └── remote        remote analysis + preview hint contracts and implementations
 ├── domain            entities, repository contracts, camera capability & Pro settings models
 ├── presentation
 │   ├── camera        camera screen, ViewModel, UI state
@@ -26,7 +26,7 @@ com.xaesthetic.app
 │   ├── review        post-capture review
 │   └── design        theme tokens and shared UI primitives
 └── service
-    ├── analysis      post-capture orchestration
+    ├── analysis      preview hint + post-capture orchestration
     ├── camera        CameraX binding, capture, capability probe, manual controls (Camera2Interop)
     └── image         image preprocessing and thumbnail generation
 ```
@@ -168,7 +168,7 @@ Legacy note: `LocalPhotoStoreImpl` (JSON + mock seed) is scaffold only and will 
 
 - external API analysis boundary
 - request/response DTOs and mapping to `photo_evaluations` domain/entity shape
-- `FakeRemotePhotoAnalysisDataSource` for debug and previews
+- `FakeRemotePostCaptureAnalysisDataSource` for debug and previews
 
 ### `service/image`
 
@@ -207,18 +207,55 @@ CameraViewModel
 
 ### `service/analysis`
 
+Two distinct orchestration paths — **do not merge** preview hints with post-capture evaluation persistence.
+
+| Coordinator | Pipeline | Persists to Room |
+|-------------|----------|------------------|
+| `PreviewHintCoordinator` | Preview AI Hint (viewfinder) | **No** |
+| `PostCaptureAnalysisCoordinator` | Post-capture Analysis (Review) | **Yes** → `photo_evaluations` |
+
+#### PreviewHintPipeline (Phase 8A — planned)
+
+```text
+CameraViewModel (tap AI Coach)
+    → grab low-res preview snapshot
+    → PreviewHintPreprocessor (resize/compress)
+    → RemotePreviewHintDataSource
+    → ephemeral hint text → viewfinder overlay
+    → clear on leave camera
+```
+
+- **Input:** low-res frame + live metadata snapshot (`mode`, `ratio`, `gridMode`, `lensZoom`, `flashMode`, Pro fields when set, optional `targetStyle`).
+- **Output:** 2–3 sentence hint string only — **no scores**, no factor metrics.
+- **Persistence:** none; temp snapshot files deleted after request; no `photos` / `photo_evaluations` writes.
+
+#### PostCaptureAnalysisPipeline (Phase 8 — implemented)
+
 - coordination: preprocessing → remote analysis → persist `photo_evaluations` via repository
-- `PostCaptureAnalysisCoordinator` orchestrates the save + analyze pipeline
+- `PostCaptureAnalysisCoordinator` orchestrates analyze-on-review; Room save happens on **Save photo**, not on hint
 
 ### `core/analysis`
 
-- shared input contracts (`PhotoAnalysisInput`) for API requests
+- separate API contracts: `PreviewHintRequestDto` / `PreviewHintResponseDto` vs `PostCaptureAnalysisRequestDto` / `PostCaptureAnalysisResponseDto` (see `docs/API_CONTRACT.md`)
 - lightweight rule abstraction (`AestheticRule`, `RuleFeedback`) for future local rules — **not** persisted as separate MVP tables
 - no plugin manager
 
 ## Planned Flow
 
-### Capture → Save → Analyze
+### Preview AI Hint (viewfinder — on demand)
+
+```mermaid
+flowchart TD
+    tapAi[Tap AI Coach on viewfinder] --> snapshot[Low-res preview snapshot]
+    snapshot --> meta[Live CaptureMetadata snapshot]
+    meta --> preHint[PreviewHintPreprocessor]
+    preHint --> remoteHint[RemotePreviewHintDataSource]
+    remoteHint --> overlay[Viewfinder hint overlay 2-3 sentences]
+    overlay --> leave[User leaves camera]
+    leave --> clear[Clear hint state - no Room write]
+```
+
+### Capture → Save → Analyze (post-capture)
 
 ```mermaid
 flowchart TD
@@ -230,7 +267,7 @@ flowchart TD
     copyFile --> roomPhotos[Room: photos + capture_metadata]
     roomPhotos --> coordinator[PostCaptureAnalysisCoordinator]
     coordinator --> preprocessor[ImagePreprocessor]
-    preprocessor --> remote[RemotePhotoAnalysisDataSource]
+    preprocessor --> remote[RemotePostCaptureAnalysisDataSource]
     remote --> roomEval[Room: photo_evaluations]
     roomEval --> gallery[Gallery / Dashboard]
 ```
@@ -250,6 +287,21 @@ flowchart LR
 
 ## Analysis Contract Strategy
 
+X-Aesthetic has **two AI contracts**. Only post-capture analysis uses the `photo_evaluations` persistence shape.
+
+### Preview AI Hint (ephemeral)
+
+| Aspect | Contract |
+|--------|----------|
+| Trigger | User taps AI Coach on viewfinder |
+| Image | Low-res preview snapshot / frame |
+| Metadata | Same fields as post-capture where available: `mode`, `ratio`, `gridMode`, `lensZoom`, `flashMode`, Pro fields, optional `targetStyle` |
+| Response | Hint text only — **2–3 sentences**, Vietnamese or app locale |
+| Scores | **None** |
+| Persistence | **None** — cleared when leaving camera; no Room tables |
+
+### Post-capture Analysis (persisted)
+
 Remote API responses map into the `photo_evaluations` Room entity:
 
 - factor scores (`lightingScore`, `compositionScore`, `subjectScore`, `backgroundScore`)
@@ -258,7 +310,7 @@ Remote API responses map into the `photo_evaluations` Room entity:
 - `mainSuggestion` — primary coaching action
 - `provider` — traceability (`fake`, `backend`, `gemini`)
 
-`core/analysis` contracts (`PhotoAnalysisInput`, `RuleFeedback`) remain available for future local rule packs but are not the MVP persistence shape.
+`core/analysis` contracts (`PostCaptureAnalysisRequest`, `RuleFeedback`, `AestheticRule`) remain available for future local rule packs but are not the MVP persistence shape.
 
 ## Implemented (baseline)
 
@@ -267,17 +319,20 @@ Remote API responses map into the `photo_evaluations` Room entity:
 - Camera behavior wiring for quick bar, tray, pickers, mode carousel (Phase 5)
 - Camera capability probe, Camera2Interop Pro mode, manual controls (Phase 6)
 - Compose design system tokens (Phase 2)
-- Gallery, review, dashboard UI shells with bottom navigation (scaffold — **pending Room wiring**)
-- `LocalPhotoStoreImpl` JSON scaffold with mock seed (**to be replaced**)
+- Gallery, review, dashboard UI shells with bottom navigation
+- Room database + internal photo storage (Phase 7)
+- Post-capture fake/API analysis pipeline → `photo_evaluations` (Phase 8)
+- Dashboard metrics computed from `photo_evaluations` history (Phase 11)
+- Preview AI Hint pipeline — **planned (Phase 8A)**, not yet implemented
 
 ## Deferred Systems
 
 The following are intentionally not implemented yet:
 
-- realtime frame analysis / live AI coaching on preview (backend)
+- **Preview AI Hint** backend wiring on viewfinder (Phase 8A — contract documented, implementation pending)
 - local AI inference
 - plugin runtime management
-- Room database and internal storage pipeline (Phase 7 — planned, not yet implemented)
 - MediaStore export to device photo library
 - separate feedback/comment tables in Room
 - raw Camera2 `CameraDevice` session (fallback only if Camera2Interop is insufficient)
+- continuous realtime frame analysis / streaming coaching (preview hints are **on-demand per tap**, not live stream)

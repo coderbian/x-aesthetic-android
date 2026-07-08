@@ -1,7 +1,14 @@
 package com.xaesthetic.app.presentation.camera
 
+import android.app.Application
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.xaesthetic.app.data.local.fake.createFakePreviewHintCoordinator
+import com.xaesthetic.app.data.remote.FakeRemotePreviewHintDataSource
+import com.xaesthetic.app.data.remote.PreviewHintRepositoryImpl
 import com.xaesthetic.app.domain.CameraCapabilities
 import com.xaesthetic.app.domain.CameraLensFacing
 import com.xaesthetic.app.domain.CaptureMetadata
@@ -9,6 +16,8 @@ import com.xaesthetic.app.domain.LiveCameraReadout
 import com.xaesthetic.app.domain.ProCameraSettings
 import com.xaesthetic.app.domain.ProFocusMode
 import com.xaesthetic.app.domain.WhiteBalanceMode
+import com.xaesthetic.app.service.analysis.PreviewHintCoordinator
+import com.xaesthetic.app.service.image.PreviewHintPreprocessorImpl
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,13 +25,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 
-class CameraViewModel : ViewModel() {
+class CameraViewModel(
+    private val previewHintCoordinator: PreviewHintCoordinator,
+) : ViewModel() {
     private val _uiState = MutableStateFlow(CameraUiState())
     val uiState: StateFlow<CameraUiState> = _uiState.asStateFlow()
 
     private var countdownJob: Job? = null
     private var pendingCapture: (() -> Unit)? = null
+    private var previewHintJob: Job? = null
+    private var previewHintCooldownUntilMs: Long = 0L
+    private var activeSnapshotRequestId: Int = 0
 
     fun onEvent(event: CameraUiEvent) {
         when (event) {
@@ -31,8 +46,8 @@ class CameraViewModel : ViewModel() {
             CameraUiEvent.TrayRatioClicked -> openInlineOverlay(CameraOverlay.RatioPicker)
             CameraUiEvent.GridToggled -> toggleGridQuick()
             CameraUiEvent.GridLongPressed, CameraUiEvent.TrayGridClicked -> openOverlay(CameraOverlay.GridSelector)
-            CameraUiEvent.AiCoachToggled -> toggleAiCoachQuick()
-            CameraUiEvent.TrayAiGuideClicked -> toggleAiCoachQuick()
+            CameraUiEvent.AiCoachToggled, CameraUiEvent.TrayAiGuideClicked -> requestPreviewHintFromCamera()
+            CameraUiEvent.PreviewHintDismissed -> clearPreviewHint()
             CameraUiEvent.TraySettingsClicked -> {
                 collapseTray()
                 openOverlay(CameraOverlay.CameraSettings)
@@ -83,12 +98,7 @@ class CameraViewModel : ViewModel() {
                 }
             }
             is CameraUiEvent.CompositionGuideSelected -> {
-                _uiState.update {
-                    it.copy(
-                        compositionGuide = event.guide,
-                        aiCoachEnabled = it.aiCoachEnabled,
-                    )
-                }
+                _uiState.update { it.copy(compositionGuide = event.guide) }
                 dismissOverlays()
             }
             is CameraUiEvent.LensZoomSelected -> {
@@ -150,6 +160,88 @@ class CameraViewModel : ViewModel() {
         }
     }
 
+    fun requestPreviewHintFromCamera() {
+        if (previewHintJob?.isActive == true) return
+        if (System.currentTimeMillis() < previewHintCooldownUntilMs) return
+
+        activeSnapshotRequestId += 1
+        _uiState.update {
+            it.copy(
+                previewHintState = PreviewHintUiState.Requesting,
+                previewSnapshotRequestId = activeSnapshotRequestId,
+            )
+        }
+    }
+
+    fun deliverPreviewSnapshot(imageFilePath: String, requestId: Int) {
+        if (requestId != activeSnapshotRequestId) {
+            deleteSnapshotFile(imageFilePath)
+            return
+        }
+
+        previewHintJob?.cancel()
+        previewHintJob = viewModelScope.launch {
+            try {
+                val result = previewHintCoordinator.requestHintWithPhases(
+                    imageFilePath = imageFilePath,
+                    metadata = currentPreviewHintMetadata(),
+                ) { phase ->
+                    when (phase) {
+                        is com.xaesthetic.app.service.analysis.PreviewHintPhase.Success -> {
+                            _uiState.update {
+                                it.copy(previewHintState = PreviewHintUiState.Success(phase.result))
+                            }
+                        }
+                        is com.xaesthetic.app.service.analysis.PreviewHintPhase.Error -> {
+                            _uiState.update {
+                                it.copy(previewHintState = PreviewHintUiState.Error(phase.message))
+                            }
+                        }
+                        else -> Unit
+                    }
+                }
+                _uiState.update {
+                    it.copy(previewHintState = PreviewHintUiState.Success(result))
+                }
+                previewHintCooldownUntilMs = System.currentTimeMillis() + PREVIEW_HINT_COOLDOWN_MS
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        previewHintState = PreviewHintUiState.Error(
+                            e.message ?: "Không thể lấy gợi ý AI.",
+                        ),
+                    )
+                }
+                previewHintCooldownUntilMs = System.currentTimeMillis() + PREVIEW_HINT_COOLDOWN_MS
+            } finally {
+                deleteSnapshotFile(imageFilePath)
+            }
+        }
+    }
+
+    fun onPreviewSnapshotFailed(message: String?, requestId: Int) {
+        if (requestId != activeSnapshotRequestId) return
+        _uiState.update {
+            it.copy(
+                previewHintState = PreviewHintUiState.Error(
+                    message ?: "Không thể chụp khung hình preview.",
+                ),
+            )
+        }
+        previewHintCooldownUntilMs = System.currentTimeMillis() + PREVIEW_HINT_COOLDOWN_MS
+    }
+
+    fun clearPreviewHint() {
+        previewHintJob?.cancel()
+        previewHintJob = null
+        _uiState.update {
+            it.copy(
+                previewHintState = PreviewHintUiState.Idle,
+                previewSnapshotRequestId = 0,
+            )
+        }
+    }
+
     fun onCaptureClicked(onReady: () -> Unit) {
         if (_uiState.value.isCapturing || _uiState.value.countdownRemaining != null) {
             return
@@ -177,6 +269,7 @@ class CameraViewModel : ViewModel() {
         path: String,
         metadata: CaptureMetadata = currentCaptureMetadata(),
     ) {
+        clearPreviewHint()
         _uiState.update {
             it.copy(
                 lastCapturedPhotoPath = path,
@@ -205,6 +298,16 @@ class CameraViewModel : ViewModel() {
             horizonAngleDegrees = state.horizonAngleDegrees.takeIf { state.horizonEnabled },
             lensZoom = state.selectedZoom.label,
             flashMode = state.flashMode.label,
+        )
+    }
+
+    fun currentPreviewHintMetadata(): CaptureMetadata {
+        val base = currentCaptureMetadata()
+        val readout = _uiState.value.liveCameraReadout
+        return base.copy(
+            iso = base.iso ?: readout.iso,
+            exposureTimeNs = base.exposureTimeNs ?: readout.exposureTimeNs,
+            exposureCompensation = base.exposureCompensation ?: readout.exposureCompensation,
         )
     }
 
@@ -240,6 +343,7 @@ class CameraViewModel : ViewModel() {
     }
 
     fun onCaptureStarted() {
+        clearPreviewHint()
         _uiState.update {
             it.copy(
                 isCapturing = true,
@@ -290,12 +394,6 @@ class CameraViewModel : ViewModel() {
                 null
             }
             current.copy(compositionGuide = nextGuide)
-        }
-    }
-
-    private fun toggleAiCoachQuick() {
-        _uiState.update { current ->
-            current.copy(aiCoachEnabled = !current.aiCoachEnabled)
         }
     }
 
@@ -581,5 +679,26 @@ class CameraViewModel : ViewModel() {
                 ?: 0f,
             focusDistance = current.focusDistance ?: capabilities.focusDistanceRange?.min,
         )
+    }
+
+    private fun deleteSnapshotFile(path: String) {
+        runCatching { File(path).delete() }
+    }
+
+    companion object {
+        const val PREVIEW_HINT_COOLDOWN_MS = 8_000L
+
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = checkNotNull(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]) as Application
+                val coordinator = PreviewHintCoordinator(
+                    preprocessor = PreviewHintPreprocessorImpl(application),
+                    previewHintRepository = PreviewHintRepositoryImpl(
+                        remote = FakeRemotePreviewHintDataSource(),
+                    ),
+                )
+                CameraViewModel(previewHintCoordinator = coordinator)
+            }
+        }
     }
 }

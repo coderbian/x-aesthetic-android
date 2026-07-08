@@ -51,6 +51,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +71,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xaesthetic.app.domain.CapturedPhoto
+import com.xaesthetic.app.domain.isAnalysisFailed
+import com.xaesthetic.app.domain.isAnalysisInProgress
+import com.xaesthetic.app.domain.isSuccessfulAnalysis
 import com.xaesthetic.app.presentation.design.XAestheticShapes
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.xSurfaceColors
@@ -167,7 +171,8 @@ fun PhotoDetailsPagerScreen(
     initialIndex: Int,
     onBack: () -> Unit,
     onToggleFavorite: (String) -> Unit,
-    onDelete: (String) -> Unit
+    onDelete: (String) -> Unit,
+    onRetryAnalysis: (String) -> Unit = {},
 ) {
     val colors = xSurfaceColors
     val pagerState = rememberPagerState(
@@ -197,7 +202,8 @@ fun PhotoDetailsPagerScreen(
                     photo = photo,
                     onBack = onBack,
                     onToggleFavorite = onToggleFavorite,
-                    onDelete = onDelete
+                    onDelete = onDelete,
+                    onRetryAnalysis = onRetryAnalysis,
                 )
             }
         }
@@ -210,7 +216,8 @@ fun PhotoDetailsContent(
     photo: CapturedPhoto,
     onBack: () -> Unit,
     onToggleFavorite: (String) -> Unit,
-    onDelete: (String) -> Unit
+    onDelete: (String) -> Unit,
+    onRetryAnalysis: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val colors = xSurfaceColors
@@ -321,87 +328,131 @@ fun PhotoDetailsContent(
                 .padding(XAestheticSpacing.spaceMd)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm)) {
-                // Header of overlay card (Overall score only, no Details toggle row)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = XAestheticSpacing.spaceXs),
-                    horizontalArrangement = Arrangement.Start,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = String.format(Locale.US, "%.1f", (photo.evaluation?.overallScore ?: 80).toFloat() / 10f),
-                        color = colors.primary,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "OVERALL SCORE",
-                        color = colors.textMuted,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.5.sp
-                    )
-                }
-
-                // AI Advice card
-                photo.evaluation?.let { eval ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(colors.primary.copy(alpha = 0.05f), shape = RoundedCornerShape(12.dp))
-                            .border(1.dp, colors.primary.copy(alpha = 0.1f), shape = RoundedCornerShape(12.dp))
-                            .padding(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Lightbulb,
-                            contentDescription = null,
-                            tint = colors.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                when {
+                    photo.evaluation.isSuccessfulAnalysis() -> {
+                        val eval = photo.evaluation!!
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = XAestheticSpacing.spaceXs),
+                            horizontalArrangement = Arrangement.Start,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
-                                text = "AI ADVICE",
+                                text = String.format(Locale.US, "%.1f", (eval.overallScore ?: 0).toFloat() / 10f),
                                 color = colors.primary,
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "OVERALL SCORE",
+                                color = colors.textMuted,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp
-                            )
-                            Text(
-                                text = eval.summary.ifEmpty { "Ánh sáng và chủ thể rất tốt. Hãy điều chỉnh góc chụp thấp xuống một chút để tăng tính nghệ thuật cho bức ảnh tiếp theo." },
-                                color = colors.textSecondary,
-                                fontSize = 13.sp,
-                                lineHeight = 16.sp
+                                letterSpacing = 1.5.sp
                             )
                         }
-                    }
 
-                    // Grid of metrics (2 columns, always visible)
-                    if (eval.metrics.isNotEmpty()) {
-                        val metricsList = eval.metrics.toList()
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            for (i in metricsList.indices step 2) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                                ) {
-                                    Box(modifier = Modifier.weight(1f)) {
-                                        val (name, value) = metricsList[i]
-                                        MetricItem(name = name, value = value)
-                                    }
-                                    if (i + 1 < metricsList.size) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(colors.primary.copy(alpha = 0.05f), shape = RoundedCornerShape(12.dp))
+                                .border(1.dp, colors.primary.copy(alpha = 0.1f), shape = RoundedCornerShape(12.dp))
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Lightbulb,
+                                contentDescription = null,
+                                tint = colors.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "AI ADVICE",
+                                    color = colors.primary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.sp
+                                )
+                                Text(
+                                    text = eval.summary.ifBlank { eval.detailedComment },
+                                    color = colors.textSecondary,
+                                    fontSize = 13.sp,
+                                    lineHeight = 16.sp
+                                )
+                            }
+                        }
+
+                        if (eval.metrics.isNotEmpty()) {
+                            val metricsList = eval.metrics.toList()
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                for (i in metricsList.indices step 2) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
                                         Box(modifier = Modifier.weight(1f)) {
-                                            val (name, value) = metricsList[i + 1]
+                                            val (name, value) = metricsList[i]
                                             MetricItem(name = name, value = value)
                                         }
-                                    } else {
-                                        Spacer(modifier = Modifier.weight(1f))
+                                        if (i + 1 < metricsList.size) {
+                                            Box(modifier = Modifier.weight(1f)) {
+                                                val (name, value) = metricsList[i + 1]
+                                                MetricItem(name = name, value = value)
+                                            }
+                                        } else {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                        }
                                     }
                                 }
                             }
                         }
+                    }
+
+                    photo.evaluation.isAnalysisInProgress() -> {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = colors.primary,
+                                strokeWidth = 2.dp,
+                            )
+                            Text(
+                                text = "Đang phân tích ảnh…",
+                                color = colors.textSecondary,
+                                fontSize = 14.sp,
+                            )
+                        }
+                    }
+
+                    photo.evaluation.isAnalysisFailed() -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = photo.evaluation?.shortComment ?: "Phân tích thất bại.",
+                                color = colors.danger,
+                                fontSize = 14.sp,
+                            )
+                            TextButton(onClick = { onRetryAnalysis(photo.id) }) {
+                                Text(
+                                    text = "Thử lại phân tích",
+                                    color = colors.primary,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                    }
+
+                    else -> {
+                        Text(
+                            text = "Phân tích đang chờ xử lý.",
+                            color = colors.textSecondary,
+                            fontSize = 14.sp,
+                        )
                     }
                 }
             }

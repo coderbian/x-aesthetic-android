@@ -1,8 +1,10 @@
 package com.xaesthetic.app.core.analysis
 
+import com.xaesthetic.app.domain.PostCaptureAnalysisRequest
+
 interface AestheticRule {
     val id: String
-    val description: String
+    val name: String
 
-    suspend fun evaluate(input: PhotoAnalysisInput): List<RuleFeedback>
+    suspend fun evaluate(input: PostCaptureAnalysisRequest): List<RuleFeedback>
 }

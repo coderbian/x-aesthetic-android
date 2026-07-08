@@ -10,14 +10,16 @@ import androidx.room.RoomDatabase
         PhotoEntity::class,
         CaptureMetadataEntity::class,
         PhotoEvaluationEntity::class,
+        AnalysisJobEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun photoDao(): PhotoDao
     abstract fun captureMetadataDao(): CaptureMetadataDao
     abstract fun photoEvaluationDao(): PhotoEvaluationDao
+    abstract fun analysisJobDao(): AnalysisJobDao
 
     companion object {
         @Volatile
@@ -29,7 +31,9 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "xaesthetic.db",
-                ).build().also { instance = it }
+                )
+                    .fallbackToDestructiveMigration()
+                    .build().also { instance = it }
             }
         }
     }

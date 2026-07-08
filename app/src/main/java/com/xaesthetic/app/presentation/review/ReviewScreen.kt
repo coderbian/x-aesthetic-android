@@ -20,9 +20,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xaesthetic.app.domain.CaptureMetadata
@@ -54,7 +57,9 @@ fun ReviewScreen(
     captureMetadata: CaptureMetadata,
     analysisState: ReviewAnalysisUiState,
     onRetake: () -> Unit,
-    onSave: (path: String, metadata: CaptureMetadata) -> Unit,
+    onAnalyzeNow: (path: String, metadata: CaptureMetadata) -> Unit,
+    onSaveAndAnalyzeLater: (path: String, metadata: CaptureMetadata) -> Unit,
+    onFinishReview: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -63,10 +68,9 @@ fun ReviewScreen(
     }
     val colors = xSurfaceColors
     val evaluation = analysisState.evaluation
-    val isLoading = analysisState.phase is AnalysisPhase.Preprocessing ||
-        analysisState.phase is AnalysisPhase.Analyzing ||
-        analysisState.phase is AnalysisPhase.Retrying
+    val isLoading = analysisState.isLoading
     val isError = analysisState.phase is AnalysisPhase.Error
+    val showResults = evaluation != null && analysisState.phase is AnalysisPhase.Success
 
     Column(
         modifier = modifier
@@ -81,7 +85,10 @@ fun ReviewScreen(
                 .padding(horizontal = XAestheticSpacing.spaceSm, vertical = 0.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onRetake) {
+            IconButton(
+                onClick = onRetake,
+                enabled = !analysisState.photoPersisted && !isLoading,
+            ) {
                 Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
             }
             Text(
@@ -131,7 +138,7 @@ fun ReviewScreen(
                 )
                 .padding(horizontal = XAestheticSpacing.spaceMd, vertical = 12.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
                     isLoading -> {
                         Row(
@@ -177,135 +184,185 @@ fun ReviewScreen(
                         }
                     }
 
-                    evaluation != null -> {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 2.dp),
-                            horizontalArrangement = Arrangement.Start,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = String.format(
-                                    Locale.US,
-                                    "%.1f",
-                                    (evaluation.overallScore ?: 0) / 10f,
-                                ),
-                                color = colors.primary,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "OVERALL SCORE",
-                                color = colors.textMuted,
-                                fontSize = 8.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.2.sp
-                            )
-                        }
+                    showResults -> {
+                        EvaluationResultsCard(evaluation = evaluation!!)
+                    }
 
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(colors.primary.copy(alpha = 0.05f), shape = RoundedCornerShape(10.dp))
-                                .border(1.dp, colors.primary.copy(alpha = 0.1f), shape = RoundedCornerShape(10.dp))
-                                .padding(6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Lightbulb,
-                                contentDescription = null,
-                                tint = colors.primary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text(
-                                    text = "AI ADVICE",
-                                    color = colors.primary,
-                                    fontSize = 8.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.sp
-                                )
-                                Text(
-                                    text = evaluation.shortComment.ifBlank { evaluation.detailedComment },
-                                    color = colors.textSecondary,
-                                    fontSize = 11.sp,
-                                    lineHeight = 13.sp
-                                )
-                                evaluation.mainSuggestion?.let { suggestion ->
-                                    Text(
-                                        text = suggestion,
-                                        color = colors.primary,
-                                        fontSize = 10.sp,
-                                        lineHeight = 12.sp,
-                                    )
-                                }
-                            }
-                        }
-
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Box(modifier = Modifier.weight(1f)) {
-                                    MetricItem(name = "composition", value = evaluation.compositionScore)
-                                }
-                                Box(modifier = Modifier.weight(1f)) {
-                                    MetricItem(name = "lighting", value = evaluation.lightingScore)
-                                }
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Box(modifier = Modifier.weight(1f)) {
-                                    MetricItem(name = "subject", value = evaluation.subjectScore)
-                                }
-                                Box(modifier = Modifier.weight(1f)) {
-                                    MetricItem(name = "background", value = evaluation.backgroundScore)
-                                }
-                            }
-                        }
+                    else -> {
+                        Text(
+                            text = "Chọn cách xử lý ảnh trước khi tiếp tục.",
+                            color = colors.textSecondary,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Start,
+                        )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm)
-                ) {
-                    OutlinedButton(
-                        onClick = onRetake,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textSecondary),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Chụp lại",
-                            modifier = Modifier.padding(end = 8.dp)
-                        )
-                        Text("Chụp lại")
+                when {
+                    analysisState.canFinishReview -> {
+                        Button(
+                            onClick = onFinishReview,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colors.primary,
+                                contentColor = colors.surface,
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                            Text("Xem thư viện")
+                        }
                     }
 
-                    Button(
-                        onClick = { onSave(photoPath, captureMetadata) },
-                        enabled = analysisState.canSave,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.surface),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = "Lưu",
-                            modifier = Modifier.padding(end = 8.dp)
-                        )
-                        Text("Lưu ảnh")
+                    isLoading || isError -> Unit
+
+                    else -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm)
+                        ) {
+                            OutlinedButton(
+                                onClick = onRetake,
+                                modifier = Modifier.weight(1f),
+                                enabled = analysisState.canSaveAndAnalyzeLater,
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textSecondary),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text("Chụp lại")
+                            }
+
+                            Button(
+                                onClick = { onAnalyzeNow(photoPath, captureMetadata) },
+                                enabled = analysisState.canAnalyzeNow,
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = colors.primary,
+                                    contentColor = colors.surface,
+                                ),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.AutoAwesome,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Phân tích ngay", fontSize = 12.sp)
+                            }
+                        }
+
+                        OutlinedButton(
+                            onClick = { onSaveAndAnalyzeLater(photoPath, captureMetadata) },
+                            enabled = analysisState.canSaveAndAnalyzeLater,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(Icons.Default.SaveAlt, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Lưu & phân tích sau")
+                        }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EvaluationResultsCard(
+    evaluation: com.xaesthetic.app.domain.PhotoEvaluation,
+) {
+    val colors = xSurfaceColors
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 2.dp),
+        horizontalArrangement = Arrangement.Start,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = String.format(
+                Locale.US,
+                "%.1f",
+                (evaluation.overallScore ?: 0) / 10f,
+            ),
+            color = colors.primary,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = "OVERALL SCORE",
+            color = colors.textMuted,
+            fontSize = 8.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.2.sp
+        )
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.primary.copy(alpha = 0.05f), shape = RoundedCornerShape(10.dp))
+            .border(1.dp, colors.primary.copy(alpha = 0.1f), shape = RoundedCornerShape(10.dp))
+            .padding(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Lightbulb,
+            contentDescription = null,
+            tint = colors.primary,
+            modifier = Modifier.size(14.dp)
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                text = "AI ADVICE",
+                color = colors.primary,
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp
+            )
+            Text(
+                text = evaluation.shortComment.ifBlank { evaluation.detailedComment },
+                color = colors.textSecondary,
+                fontSize = 11.sp,
+                lineHeight = 13.sp
+            )
+            evaluation.mainSuggestion?.let { suggestion ->
+                Text(
+                    text = suggestion,
+                    color = colors.primary,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                )
+            }
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
+                MetricItem(name = "composition", value = evaluation.compositionScore)
+            }
+            Box(modifier = Modifier.weight(1f)) {
+                MetricItem(name = "lighting", value = evaluation.lightingScore)
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
+                MetricItem(name = "subject", value = evaluation.subjectScore)
+            }
+            Box(modifier = Modifier.weight(1f)) {
+                MetricItem(name = "background", value = evaluation.backgroundScore)
             }
         }
     }

@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.xaesthetic.app.presentation.camera.CameraUiEvent
 import com.xaesthetic.app.presentation.camera.CameraUiState
+import com.xaesthetic.app.presentation.camera.PreviewHintUiState
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.cameraColors
 
@@ -110,13 +111,17 @@ fun CameraQuickBar(
         QuickBarIconButton(
             onClick = { onEvent(CameraUiEvent.AiCoachToggled) },
             contentDescription = "AI Coach",
-            active = state.aiCoachEnabled,
+            active = state.aiCoachActive,
             activeColor = colors.primary,
         ) {
             Icon(
                 imageVector = Icons.Default.AutoAwesome,
                 contentDescription = null,
-                tint = if (state.aiCoachEnabled) colors.primary else colors.textPrimary,
+                tint = when (state.previewHintState) {
+                    is PreviewHintUiState.Error -> colors.danger
+                    PreviewHintUiState.Requesting, is PreviewHintUiState.Success -> colors.primary
+                    PreviewHintUiState.Idle -> colors.textPrimary
+                },
                 modifier = Modifier.size(24.dp),
             )
         }

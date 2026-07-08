@@ -1,9 +1,5 @@
 package com.xaesthetic.app.presentation.review
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Matrix
-import android.media.ExifInterface
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,10 +20,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -47,35 +47,64 @@ import androidx.compose.ui.unit.sp
 import com.xaesthetic.app.domain.CaptureMetadata
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.xSurfaceColors
+import com.xaesthetic.app.service.analysis.AnalysisPhase
 import java.util.Locale
 
 @Composable
 fun ReviewScreen(
     photoPath: String,
+    captureMetadata: CaptureMetadata,
+    analysisState: ReviewAnalysisUiState,
     onRetake: () -> Unit,
-    onSave: (path: String, metadata: CaptureMetadata) -> Unit,
+    onBack: () -> Unit,
+    onAnalyzeNow: (path: String, metadata: CaptureMetadata) -> Unit,
+    onSaveAndAnalyzeLater: (path: String, metadata: CaptureMetadata) -> Unit,
+    onFinishReview: () -> Unit,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val bitmap = remember(photoPath) {
         com.xaesthetic.app.core.BitmapUtils.loadRotatedBitmap(photoPath)?.asImageBitmap()
     }
     val colors = xSurfaceColors
+    val evaluation = analysisState.evaluation
+    val isLoading = analysisState.isLoading
+    val isError = analysisState.phase is AnalysisPhase.Error
+    val showResults = evaluation != null && analysisState.phase is AnalysisPhase.Success
 
-    Column(
+    val actionButtonFontSize = 13.sp
+
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        // Custom Header Bar
+        if (bitmap == null) {
+            Text(
+                text = "Không thể tải ảnh đã chụp.",
+                color = colors.danger,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.align(Alignment.Center),
+            )
+        } else {
+            Image(
+                bitmap = bitmap,
+                contentDescription = "Captured photo",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit,
+            )
+        }
+
         Row(
             modifier = Modifier
+                .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .background(colors.surface.copy(alpha = 0.7f))
                 .statusBarsPadding()
                 .padding(horizontal = XAestheticSpacing.spaceSm, vertical = 0.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onRetake) {
+            IconButton(onClick = onBack) {
                 Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
             }
             Text(
@@ -83,171 +112,255 @@ fun ReviewScreen(
                 color = colors.textPrimary,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = XAestheticSpacing.spaceSm)
+                modifier = Modifier.padding(start = XAestheticSpacing.spaceSm),
             )
         }
 
-        // Photo Viewport Box (takes up all remaining space between top and bottom bars)
         Box(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            if (bitmap == null) {
-                Text(
-                    text = "Không thể tải ảnh đã chụp.",
-                    color = colors.danger,
-                    fontWeight = FontWeight.Medium
-                )
-            } else {
-                Image(
-                    bitmap = bitmap,
-                    contentDescription = "Captured photo",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
-                )
-            }
-        }
-
-        // Glassmorphic details card sitting directly below the photo viewport (non-overlapping)
-        Box(
-            modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = XAestheticSpacing.spaceMd, vertical = XAestheticSpacing.spaceSm)
                 .background(
-                    colors.surface.copy(alpha = 0.85f),
-                    shape = RoundedCornerShape(16.dp)
+                    colors.surface.copy(alpha = 0.8f),
+                    shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 16.dp, bottomEnd = 16.dp),
                 )
                 .border(
                     width = 1.dp,
-                    color = colors.border.copy(alpha = 0.3f),
-                    shape = RoundedCornerShape(16.dp)
+                    color = colors.border.copy(alpha = 0.25f),
+                    shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 16.dp, bottomEnd = 16.dp),
                 )
-                .padding(horizontal = XAestheticSpacing.spaceMd, vertical = 12.dp)
+                .padding(horizontal = XAestheticSpacing.spaceMd, vertical = 12.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                // Header of details card (Overall score only)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 2.dp),
-                    horizontalArrangement = Arrangement.Start,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "8.2",
-                        color = colors.primary,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "OVERALL SCORE",
-                        color = colors.textMuted,
-                        fontSize = 8.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp
-                    )
-                }
-
-                // AI Advice card
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(colors.primary.copy(alpha = 0.05f), shape = RoundedCornerShape(10.dp))
-                        .border(1.dp, colors.primary.copy(alpha = 0.1f), shape = RoundedCornerShape(10.dp))
-                        .padding(6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Lightbulb,
-                        contentDescription = null,
-                        tint = colors.primary,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(
-                            text = "AI ADVICE",
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    isLoading -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = colors.primary,
+                                strokeWidth = 2.dp,
+                            )
+                            Text(
+                                text = analysisStatusText(analysisState.phase),
+                                color = colors.textSecondary,
+                                fontSize = 12.sp,
+                            )
+                        }
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .clip(CircleShape),
                             color = colors.primary,
-                            fontSize = 8.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
+                            trackColor = colors.surfaceSoft.copy(alpha = 0.5f),
                         )
+                    }
+
+                    isError -> {
                         Text(
-                            text = "Bố cục của bạn rất cân đối. Hãy thử điều chỉnh góc chụp thấp xuống một chút để tăng tính nghệ thuật cho bức ảnh tiếp theo.",
-                            color = colors.textSecondary,
-                            fontSize = 11.sp,
-                            lineHeight = 13.sp
+                            text = (analysisState.phase as AnalysisPhase.Error).message,
+                            color = colors.danger,
+                            fontSize = 12.sp,
                         )
+                        OutlinedButton(
+                            onClick = onRetry,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(Icons.Default.Refresh, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Thử lại", fontSize = actionButtonFontSize)
+                        }
+                    }
+
+                    showResults -> {
+                        EvaluationResultsCard(evaluation = evaluation!!)
                     }
                 }
 
-                // Grid of metrics (2 columns, always visible)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            MetricItem(name = "composition", value = 0.85f)
-                        }
-                        Box(modifier = Modifier.weight(1f)) {
-                            MetricItem(name = "lighting", value = 0.78f)
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            MetricItem(name = "subject", value = 0.82f)
-                        }
-                        Box(modifier = Modifier.weight(1f)) {
-                            MetricItem(name = "background", value = 0.75f)
-                        }
-                    }
+                if (showResults || isLoading || isError) {
+                    Spacer(modifier = Modifier.height(4.dp))
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // Bottom actions: Chụp lại & Lưu ảnh
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm)
-                ) {
-                    OutlinedButton(
-                        onClick = onRetake,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textSecondary),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Chụp lại",
-                            modifier = Modifier.padding(end = 8.dp)
-                        )
-                        Text("Chụp lại")
+                when {
+                    analysisState.canFinishReview -> {
+                        Button(
+                            onClick = onFinishReview,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colors.primary,
+                                contentColor = colors.surface,
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                            Text("Xem thư viện", fontSize = actionButtonFontSize)
+                        }
                     }
 
-                    Button(
-                        onClick = { onSave(photoPath, CaptureMetadata()) },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.surface),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = "Lưu",
-                            modifier = Modifier.padding(end = 8.dp)
-                        )
-                        Text("Lưu ảnh")
+                    isLoading || isError -> Unit
+
+                    else -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm),
+                        ) {
+                            OutlinedButton(
+                                onClick = onRetake,
+                                modifier = Modifier.weight(1f),
+                                enabled = analysisState.canSaveAndAnalyzeLater,
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textSecondary),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Text("Chụp lại", fontSize = actionButtonFontSize)
+                            }
+
+                            Button(
+                                onClick = { onAnalyzeNow(photoPath, captureMetadata) },
+                                enabled = analysisState.canAnalyzeNow,
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = colors.primary,
+                                    contentColor = colors.surface,
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Icon(
+                                    Icons.Default.AutoAwesome,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Phân tích", fontSize = actionButtonFontSize)
+                            }
+                        }
+
+                        OutlinedButton(
+                            onClick = { onSaveAndAnalyzeLater(photoPath, captureMetadata) },
+                            enabled = analysisState.canSaveAndAnalyzeLater,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(Icons.Default.SaveAlt, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Lưu & phân tích sau", fontSize = actionButtonFontSize)
+                        }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun EvaluationResultsCard(
+    evaluation: com.xaesthetic.app.domain.PhotoEvaluation,
+) {
+    val colors = xSurfaceColors
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 2.dp),
+        horizontalArrangement = Arrangement.Start,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = String.format(
+                Locale.US,
+                "%.1f",
+                (evaluation.overallScore ?: 0) / 10f,
+            ),
+            color = colors.primary,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = "OVERALL SCORE",
+            color = colors.textMuted,
+            fontSize = 8.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.2.sp
+        )
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.primary.copy(alpha = 0.05f), shape = RoundedCornerShape(10.dp))
+            .border(1.dp, colors.primary.copy(alpha = 0.1f), shape = RoundedCornerShape(10.dp))
+            .padding(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Lightbulb,
+            contentDescription = null,
+            tint = colors.primary,
+            modifier = Modifier.size(14.dp)
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                text = "AI ADVICE",
+                color = colors.primary,
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp
+            )
+            Text(
+                text = evaluation.shortComment.ifBlank { evaluation.detailedComment },
+                color = colors.textSecondary,
+                fontSize = 11.sp,
+                lineHeight = 13.sp
+            )
+            evaluation.mainSuggestion?.let { suggestion ->
+                Text(
+                    text = suggestion,
+                    color = colors.primary,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                )
+            }
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
+                MetricItem(name = "composition", value = evaluation.compositionScore)
+            }
+            Box(modifier = Modifier.weight(1f)) {
+                MetricItem(name = "lighting", value = evaluation.lightingScore)
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
+                MetricItem(name = "subject", value = evaluation.subjectScore)
+            }
+            Box(modifier = Modifier.weight(1f)) {
+                MetricItem(name = "background", value = evaluation.backgroundScore)
+            }
+        }
+    }
+}
+
+private fun analysisStatusText(phase: AnalysisPhase): String = when (phase) {
+    AnalysisPhase.Preprocessing -> "Đang chuẩn bị ảnh..."
+    AnalysisPhase.Analyzing -> "Đang phân tích ảnh..."
+    AnalysisPhase.Retrying -> "Đang thử lại..."
+    else -> "Đang xử lý..."
 }
 
 @Composable
@@ -270,7 +383,7 @@ private fun MetricItem(name: String, value: Float) {
             Text(text = String.format(Locale.US, "%.1f", value * 10f), color = colors.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
         LinearProgressIndicator(
-            progress = value,
+            progress = { value },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(3.dp)

@@ -17,4 +17,7 @@ data class CaptureMetadata(
     val focusDistance: Float? = null,
     val horizonAngleDegrees: Float? = null,
     val contextLabel: String? = null,
+    val lensZoom: String? = null,
+    val flashMode: String? = null,
+    val deviceModel: String? = null,
 )

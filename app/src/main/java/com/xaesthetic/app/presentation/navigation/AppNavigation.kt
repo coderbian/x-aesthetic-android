@@ -1,11 +1,17 @@
 package com.xaesthetic.app.presentation.navigation
 
+import android.app.Activity
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
@@ -17,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -25,12 +32,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.xaesthetic.app.domain.CaptureMetadata
 import com.xaesthetic.app.presentation.camera.CameraScreen
 import com.xaesthetic.app.presentation.design.CameraDarkTheme
 import com.xaesthetic.app.presentation.design.XAestheticTheme
 import com.xaesthetic.app.presentation.design.components.XBottomBar
 import com.xaesthetic.app.presentation.design.xSurfaceColors
 import com.xaesthetic.app.presentation.gallery.GalleryScreen
+import com.xaesthetic.app.presentation.gallery.GallerySelectionActionBar
 import com.xaesthetic.app.presentation.dashboard.DashboardScreen
 import com.xaesthetic.app.presentation.review.ReviewScreen
 
@@ -39,19 +48,32 @@ fun AppNavigation(
     modifier: Modifier = Modifier,
     viewModel: AppViewModel = viewModel(factory = AppViewModel.Factory),
 ) {
+    val context = LocalContext.current
     val capturedPhotoPath by viewModel.capturedPhotoPath.collectAsStateWithLifecycle()
+    val pendingCaptureMetadata by viewModel.pendingCaptureMetadata.collectAsStateWithLifecycle()
+    val reviewAnalysisState by viewModel.reviewAnalysisState.collectAsStateWithLifecycle()
     val activeDestination by viewModel.activeDestination.collectAsStateWithLifecycle()
     val isDetailActive by viewModel.isDetailActive.collectAsStateWithLifecycle()
+
+    BackHandler {
+        if (!viewModel.handleSystemBack()) {
+            (context as? Activity)?.finish()
+        }
+    }
 
     if (capturedPhotoPath != null) {
         XAestheticTheme {
             ReviewScreen(
                 modifier = Modifier.fillMaxSize(),
                 photoPath = capturedPhotoPath!!,
+                captureMetadata = pendingCaptureMetadata,
+                analysisState = reviewAnalysisState,
                 onRetake = viewModel::onRetake,
-                onSave = { path, metadata ->
-                    viewModel.savePhoto(path, metadata)
-                }
+                onBack = viewModel::onReviewBack,
+                onAnalyzeNow = viewModel::analyzeNow,
+                onSaveAndAnalyzeLater = viewModel::saveAndAnalyzeLater,
+                onFinishReview = viewModel::finishReview,
+                onRetry = viewModel::retryReviewAnalysis,
             )
         }
     } else {
@@ -71,22 +93,49 @@ fun AppNavigation(
                 }
             }
             AppDestination.Gallery -> {
+                val gallerySelectMode by viewModel.gallerySelectMode.collectAsStateWithLifecycle()
+                val gallerySelectedPhotoIds by viewModel.gallerySelectedPhotoIds.collectAsStateWithLifecycle()
                 XAestheticTheme {
                     Scaffold(
                         bottomBar = {
-                            if (!isDetailActive) {
-                                AppBottomBar(
-                                    activeDestination = activeDestination,
-                                    onDestinationSelected = viewModel::setDestination
-                                )
+                            when {
+                                isDetailActive -> Unit
+                                gallerySelectMode -> {
+                                    GallerySelectionActionBar(
+                                        hasSelection = gallerySelectedPhotoIds.isNotEmpty(),
+                                        selectedCount = gallerySelectedPhotoIds.size,
+                                        onShare = {},
+                                        onDelete = {
+                                            val count = gallerySelectedPhotoIds.size
+                                            viewModel.deletePhotos(gallerySelectedPhotoIds.toList())
+                                            Toast.makeText(context, "Đã xóa $count ảnh", Toast.LENGTH_SHORT).show()
+                                            viewModel.exitGallerySelectMode()
+                                        },
+                                        onFavorite = {
+                                            if (gallerySelectedPhotoIds.isEmpty()) {
+                                                Toast.makeText(context, "Chưa chọn ảnh nào", Toast.LENGTH_SHORT).show()
+                                            } else {
+                                                viewModel.toggleFavoritePhotos(gallerySelectedPhotoIds.toList())
+                                                Toast.makeText(context, "Đã cập nhật yêu thích", Toast.LENGTH_SHORT).show()
+                                                viewModel.exitGallerySelectMode()
+                                            }
+                                        },
+                                    )
+                                }
+                                else -> {
+                                    AppBottomBar(
+                                        activeDestination = activeDestination,
+                                        onDestinationSelected = viewModel::setDestination,
+                                    )
+                                }
                             }
-                        }
+                        },
                     ) { paddingValues ->
                         GalleryScreen(
                             viewModel = viewModel,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(if (isDetailActive) PaddingValues(0.dp) else paddingValues)
+                                .padding(if (isDetailActive) PaddingValues(0.dp) else paddingValues),
                         )
                     }
                 }
@@ -123,22 +172,25 @@ fun AppBottomBar(
 
     XBottomBar {
         AppBottomNavigationItem(
+            modifier = Modifier.weight(1f),
             selected = activeDestination == AppDestination.Camera,
             onClick = { onDestinationSelected(AppDestination.Camera) },
             icon = Icons.Default.PhotoCamera,
-            label = "Camera"
+            label = "Camera",
         )
         AppBottomNavigationItem(
+            modifier = Modifier.weight(1f),
             selected = activeDestination == AppDestination.Gallery,
             onClick = { onDestinationSelected(AppDestination.Gallery) },
             icon = Icons.Default.PhotoLibrary,
-            label = "Thư viện"
+            label = "Thư viện",
         )
         AppBottomNavigationItem(
+            modifier = Modifier.weight(1f),
             selected = activeDestination == AppDestination.Progress,
             onClick = { onDestinationSelected(AppDestination.Progress) },
             icon = Icons.Default.BarChart,
-            label = "Tiến bộ"
+            label = "Tiến bộ",
         )
     }
 }
@@ -149,33 +201,34 @@ private fun AppBottomNavigationItem(
     onClick: () -> Unit,
     icon: ImageVector,
     label: String,
+    modifier: Modifier = Modifier,
 ) {
     val colors = xSurfaceColors
 
     Surface(
         color = if (selected) colors.primarySoft else androidx.compose.ui.graphics.Color.Transparent,
         shape = RoundedCornerShape(16.dp),
-        modifier = Modifier
-            .clickable(onClick = onClick)
+        modifier = modifier.clickable(onClick = onClick),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (selected) colors.primary else colors.textSecondary
+                tint = if (selected) colors.primary else colors.textSecondary,
+                modifier = Modifier.size(24.dp),
             )
-            if (selected) {
-                Text(
-                    text = label,
-                    color = colors.primary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
+            Text(
+                text = label,
+                color = if (selected) colors.primary else colors.textSecondary,
+                fontSize = 10.sp,
+                fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            )
         }
     }
 }

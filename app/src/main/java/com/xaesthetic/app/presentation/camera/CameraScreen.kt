@@ -31,10 +31,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.xaesthetic.app.domain.CaptureMetadata
 import com.xaesthetic.app.presentation.camera.components.CameraBottomControls
 import com.xaesthetic.app.presentation.camera.components.CameraCountdownOverlay
 import com.xaesthetic.app.presentation.camera.components.CameraHorizonSensorEffect
@@ -44,18 +46,22 @@ import com.xaesthetic.app.presentation.camera.components.CameraProControlPanel
 import com.xaesthetic.app.presentation.camera.components.CameraQuickBar
 import com.xaesthetic.app.presentation.camera.components.CameraViewfinderHost
 import com.xaesthetic.app.presentation.camera.components.CameraViewfinderOverlay
+import com.xaesthetic.app.presentation.camera.components.PreviewHintOverlay
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.XAestheticTextStyle
 import com.xaesthetic.app.presentation.design.cameraColors
 import com.xaesthetic.app.service.camera.CameraCaptureController
+import com.xaesthetic.app.service.camera.PreviewSnapshotCapturer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun CameraScreen(
-    onPhotoCaptured: (String) -> Unit,
+    onPhotoCaptured: (String, CaptureMetadata) -> Unit,
     onGalleryClicked: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: CameraViewModel = viewModel(),
+    viewModel: CameraViewModel = viewModel(factory = CameraViewModel.Factory),
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -73,6 +79,31 @@ fun CameraScreen(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         viewModel.onPermissionChecked(granted)
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            viewModel.clearPreviewHint()
+        }
+    }
+
+    LaunchedEffect(uiState.previewSnapshotRequestId) {
+        val requestId = uiState.previewSnapshotRequestId
+        if (requestId == 0 || uiState.previewHintState !is PreviewHintUiState.Requesting) {
+            return@LaunchedEffect
+        }
+        if (!uiState.isCameraReady) {
+            viewModel.onPreviewSnapshotFailed("Camera chưa sẵn sàng.", requestId)
+            return@LaunchedEffect
+        }
+        try {
+            val path = withContext(Dispatchers.IO) {
+                PreviewSnapshotCapturer.captureToCacheFile(context, previewView)
+            }
+            viewModel.deliverPreviewSnapshot(path, requestId)
+        } catch (e: Exception) {
+            viewModel.onPreviewSnapshotFailed(e.message, requestId)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -102,9 +133,12 @@ fun CameraScreen(
                 previewView = previewView,
                 lensFacing = uiState.lensFacing,
                 targetAspectRatio = uiState.aspectRatio.toCameraXAspectRatio(),
-                onReady = viewModel::onCameraReady,
                 onCapabilitiesReady = {
                     viewModel.onEvent(CameraUiEvent.CameraCapabilitiesUpdated(it))
+                },
+                onReady = {
+                    viewModel.onCameraReady()
+                    applyHardwareCameraSettings(cameraController, viewModel.uiState.value)
                 },
                 onError = viewModel::onCameraUnavailable,
             )
@@ -113,47 +147,19 @@ fun CameraScreen(
         onDispose {
             cameraController.setLiveReadoutListener(null)
             cameraController.unbind()
+            viewModel.onCameraStopped()
         }
     }
 
     LaunchedEffect(
         uiState.isCameraReady,
         uiState.flashMode,
-        uiState.cameraCapabilities.flashSupported,
-    ) {
-        if (uiState.isCameraReady && uiState.cameraCapabilities.flashSupported) {
-            cameraController.setFlashMode(uiState.flashMode.toImageCaptureFlashMode())
-        }
-    }
-
-    LaunchedEffect(
-        uiState.isCameraReady,
+        uiState.cameraCapabilities,
         uiState.selectedZoom,
-        uiState.cameraCapabilities.zoomRatioRange,
-    ) {
-        if (uiState.isCameraReady) {
-            cameraController.setZoomRatio(
-                zoomRatio = uiState.selectedZoom.value,
-                capabilities = uiState.cameraCapabilities,
-            )
-        }
-    }
-
-    LaunchedEffect(
-        uiState.isCameraReady,
         uiState.cameraMode,
         uiState.proCameraSettings,
-        uiState.cameraCapabilities,
     ) {
-        if (!uiState.isCameraReady) return@LaunchedEffect
-        if (uiState.cameraMode == CameraMode.Professional) {
-            cameraController.applyProSettings(
-                settings = uiState.proCameraSettings,
-                capabilities = uiState.cameraCapabilities,
-            )
-        } else {
-            cameraController.resetAutoControls()
-        }
+        applyHardwareCameraSettings(cameraController, uiState)
     }
 
     CameraHorizonSensorEffect(
@@ -200,12 +206,26 @@ fun CameraScreen(
                         }
                     },
             )
+
+            Box(
+                modifier = frameModifier
+                    .zIndex(1f),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                PreviewHintOverlay(
+                    state = uiState.previewHintState,
+                    onDismiss = { viewModel.onEvent(CameraUiEvent.PreviewHintDismissed) },
+                )
+            }
         }
 
         Column(modifier = Modifier.fillMaxSize()) {
             CameraQuickBar(
                 state = uiState,
-                onClose = onClose,
+                onClose = {
+                    viewModel.clearPreviewHint()
+                    onClose()
+                },
                 onEvent = { event ->
                     if (event == CameraUiEvent.GalleryClicked) {
                         onGalleryClicked()
@@ -268,7 +288,7 @@ fun CameraScreen(
                             onPhotoCaptured = { path, captureMetadata ->
                                 viewModel.onPhotoCaptured(path, captureMetadata)
                                 viewModel.onCaptureSucceeded()
-                                onPhotoCaptured(path)
+                                onPhotoCaptured(path, captureMetadata)
                             },
                             onError = { message ->
                                 viewModel.onCaptureFailed(message)
@@ -313,6 +333,28 @@ private fun FlashMode.toImageCaptureFlashMode(): Int {
         FlashMode.Off -> ImageCapture.FLASH_MODE_OFF
         FlashMode.Auto -> ImageCapture.FLASH_MODE_AUTO
         FlashMode.On -> ImageCapture.FLASH_MODE_ON
+    }
+}
+
+private fun applyHardwareCameraSettings(
+    cameraController: CameraCaptureController,
+    state: CameraUiState,
+) {
+    if (!state.isCameraReady) return
+    if (state.cameraCapabilities.flashSupported) {
+        cameraController.setFlashMode(state.flashMode.toImageCaptureFlashMode())
+    }
+    cameraController.setZoomRatio(
+        zoomRatio = state.selectedZoom.value,
+        capabilities = state.cameraCapabilities,
+    )
+    if (state.cameraMode == CameraMode.Professional) {
+        cameraController.applyProSettings(
+            settings = state.proCameraSettings,
+            capabilities = state.cameraCapabilities,
+        )
+    } else {
+        cameraController.resetAutoControls()
     }
 }
 

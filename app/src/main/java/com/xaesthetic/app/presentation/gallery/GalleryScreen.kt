@@ -3,11 +3,6 @@ package com.xaesthetic.app.presentation.gallery
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.widget.Toast
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -45,13 +40,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -59,7 +52,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -67,13 +59,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -84,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.xaesthetic.app.domain.CapturedPhoto
+import com.xaesthetic.app.domain.isAnalysisFailed
 import com.xaesthetic.app.presentation.design.XAestheticShapes
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.XAestheticTextStyle
@@ -193,24 +186,16 @@ fun GalleryScreen(
     val context = LocalContext.current
     val colors = xSurfaceColors
     val photos by viewModel.photos.collectAsStateWithLifecycle()
+    val galleryDetailPhotoIndex by viewModel.galleryDetailPhotoIndex.collectAsStateWithLifecycle()
+    val gallerySelectMode by viewModel.gallerySelectMode.collectAsStateWithLifecycle()
+    val selectedPhotoIds by viewModel.gallerySelectedPhotoIds.collectAsStateWithLifecycle()
     var selectedCategory by remember { mutableStateOf("Tất cả") }
     
     // Grid columns configuration (toggles between 2, 3, 4)
     var gridColumns by remember { mutableIntStateOf(3) }
-    
-    // Multi-select state
-    var isSelectMode by remember { mutableStateOf(false) }
-    val selectedPhotoIds = remember { mutableStateListOf<String>() }
-    
-    // Photo detail pager state
-    var pagerInitialPhotoIndex by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.loadPhotos()
-    }
-
-    LaunchedEffect(pagerInitialPhotoIndex) {
-        viewModel.setDetailActive(pagerInitialPhotoIndex != null)
     }
 
     val filteredPhotos = remember(photos, selectedCategory) {
@@ -256,16 +241,17 @@ fun GalleryScreen(
     var accumulativeZoom by remember { mutableStateOf(1f) }
 
     Box(modifier = modifier.fillMaxSize().background(colors.background)) {
-        if (pagerInitialPhotoIndex != null) {
+        if (galleryDetailPhotoIndex != null) {
             PhotoDetailsPagerScreen(
                 photos = filteredPhotos,
-                initialIndex = pagerInitialPhotoIndex!!,
-                onBack = { pagerInitialPhotoIndex = null },
+                initialIndex = galleryDetailPhotoIndex!!,
+                onBack = viewModel::closeGalleryDetail,
                 onToggleFavorite = { viewModel.toggleFavorite(it) },
                 onDelete = {
                     viewModel.deletePhoto(it)
-                    pagerInitialPhotoIndex = null
-                }
+                    viewModel.closeGalleryDetail()
+                },
+                onRetryAnalysis = { viewModel.retryPhotoAnalysis(it) },
             )
         } else {
             Column(
@@ -308,79 +294,76 @@ fun GalleryScreen(
                         .padding(horizontal = XAestheticSpacing.spaceMd, vertical = XAestheticSpacing.spaceSm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (isSelectMode) {
-                        IconButton(onClick = {
-                            isSelectMode = false
-                            selectedPhotoIds.clear()
-                        }) {
-                            Icon(imageVector = Icons.Default.Close, contentDescription = "Close", tint = colors.textPrimary)
-                        }
-                        Text(
-                            text = "Đã chọn ${selectedPhotoIds.size} ảnh",
-                            color = colors.textPrimary,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(start = XAestheticSpacing.spaceSm)
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.Menu,
-                            contentDescription = "Menu",
-                            tint = colors.primary,
+                    if (gallerySelectMode) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .clickable {}
-                                .padding(XAestheticSpacing.spaceSm)
+                                .clickable {
+                                    val allIds = filteredPhotos.map { it.id }
+                                    val allSelected = allIds.isNotEmpty() && allIds.all { selectedPhotoIds.contains(it) }
+                                    if (allSelected) {
+                                        viewModel.clearGallerySelection()
+                                    } else {
+                                        viewModel.selectAllGalleryPhotos(allIds)
+                                    }
+                                }
+                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                        ) {
+                            val allIds = filteredPhotos.map { it.id }
+                            val allSelected = allIds.isNotEmpty() && allIds.all { selectedPhotoIds.contains(it) }
+                            Icon(
+                                imageVector = if (allSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                contentDescription = "Chọn tất cả",
+                                tint = if (allSelected) colors.primary else colors.textSecondary,
+                                modifier = Modifier.size(28.dp),
+                            )
+                            Text(
+                                text = "Tất cả",
+                                color = colors.textSecondary,
+                                fontSize = 10.sp,
+                            )
+                        }
+                        Text(
+                            text = "Đã chọn ${selectedPhotoIds.size}",
+                            color = colors.textPrimary,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = XAestheticSpacing.spaceSm),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         )
+                        Text(
+                            text = "Thoát",
+                            color = colors.primary,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 14.sp,
+                            modifier = Modifier
+                                .clip(XAestheticShapes.smallButton)
+                                .clickable {
+                                    viewModel.exitGallerySelectMode()
+                                }
+                                .padding(horizontal = XAestheticSpacing.spaceSm, vertical = XAestheticSpacing.spaceXs),
+                        )
+                    } else {
                         Text(
                             text = "Thư viện",
                             color = colors.textPrimary,
-                            fontSize = 28.sp,
+                            fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(start = XAestheticSpacing.spaceSm)
                         )
-                    }
-
-                    Spacer(modifier = Modifier.weight(1f))
-
-                    if (!isSelectMode) {
+                        Spacer(modifier = Modifier.weight(1f))
+                        IconButton(
+                            onClick = {
+                                Toast.makeText(context, "Thêm ảnh từ thiết bị (Chức năng đang phát triển)", Toast.LENGTH_SHORT).show()
+                            },
+                        ) {
+                            Icon(imageVector = Icons.Default.Add, contentDescription = "Thêm ảnh", tint = colors.textSecondary)
+                        }
                         IconButton(onClick = {}) {
                             Icon(imageVector = Icons.Default.Search, contentDescription = "Search", tint = colors.textSecondary)
                         }
-                    }
-
-                    // Select Button
-                    Box(
-                        modifier = Modifier
-                            .clip(XAestheticShapes.smallButton)
-                            .clickable {
-                                if (isSelectMode) {
-                                    isSelectMode = false
-                                    selectedPhotoIds.clear()
-                                } else {
-                                    isSelectMode = true
-                                }
-                            }
-                            .padding(horizontal = XAestheticSpacing.spaceSm, vertical = XAestheticSpacing.spaceXs)
-                    ) {
-                        Text(
-                            text = if (isSelectMode) "Hủy" else "Chọn",
-                            color = colors.primary,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.sp
-                        )
-                    }
-
-                    if (!isSelectMode) {
-                        Spacer(modifier = Modifier.width(XAestheticSpacing.spaceXs))
-                        AsyncImage(
-                            url = "https://lh3.googleusercontent.com/aida-public/AB6AXuAgGT1OTgUYsNXqDTIz7gPUZ3i7zqM9TadL51C09CCkGgM1rBnxsvahrmDbjvY_gNbhukwEDn-8kDr2r_hztIapD3RegcscNLwaJquWD2tcXqPGyOcHULHLDuAJBUeiRCaTvRbiPR6JfgJaWDG215MNb-qz-J_FkWtzfpxkHFL8MTj5gWzIkmVHhhUdAcwkYSje4mtpfyDIuVr1BDwdAdCM7fdlky9ClZ9-crQB4Y6XJJMdlDHwwrJE3A",
-                            contentDescription = "Profile",
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(colors.surfaceSoft)
-                        )
                     }
                 }
 
@@ -412,7 +395,7 @@ fun GalleryScreen(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
                         start = XAestheticSpacing.spaceMd,
                         end = XAestheticSpacing.spaceMd,
-                        bottom = if (isSelectMode) 100.dp else XAestheticSpacing.spaceXl
+                        bottom = XAestheticSpacing.spaceXl
                     ),
                     horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm),
                     verticalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm)
@@ -420,28 +403,41 @@ fun GalleryScreen(
                     // Dynamic grouped photos sections
                     groupedPhotos.forEach { (sectionTitle, sectionPhotos) ->
                         item(span = { GridItemSpan(gridColumns) }) {
-                            SectionHeader(title = sectionTitle, count = sectionPhotos.size)
+                            val sectionIds = sectionPhotos.map { it.id }
+                            val sectionAllSelected = sectionIds.isNotEmpty() && sectionIds.all { selectedPhotoIds.contains(it) }
+                            val sectionPartiallySelected = sectionIds.any { selectedPhotoIds.contains(it) } && !sectionAllSelected
+                            SectionHeader(
+                                title = sectionTitle,
+                                count = sectionPhotos.size,
+                                isSelectMode = gallerySelectMode,
+                                isSectionSelected = sectionAllSelected,
+                                isSectionPartiallySelected = sectionPartiallySelected,
+                                onToggleSection = {
+                                    viewModel.toggleGallerySectionSelection(sectionPhotos.map { it.id })
+                                },
+                            )
                         }
                         items(sectionPhotos) { photo ->
                             val isSelected = selectedPhotoIds.contains(photo.id)
                             PhotoGridItem(
                                 photo = photo,
-                                isSelectMode = isSelectMode,
+                                isSelectMode = gallerySelectMode,
                                 isSelected = isSelected,
                                 onClick = {
-                                    if (isSelectMode) {
-                                        if (isSelected) selectedPhotoIds.remove(photo.id)
-                                        else selectedPhotoIds.add(photo.id)
+                                    if (gallerySelectMode) {
+                                        viewModel.toggleGalleryPhotoSelection(photo.id)
                                     } else {
-                                        pagerInitialPhotoIndex = filteredPhotos.indexOf(photo)
+                                        viewModel.openGalleryDetail(filteredPhotos.indexOf(photo))
                                     }
                                 },
                                 onLongClick = {
-                                    if (!isSelectMode) {
-                                        isSelectMode = true
-                                        selectedPhotoIds.add(photo.id)
+                                    if (!gallerySelectMode) {
+                                        viewModel.enterGallerySelectMode()
+                                        viewModel.addGalleryPhotoSelection(photo.id)
                                     }
-                                }
+                                },
+                                onToggleFavorite = { viewModel.toggleFavorite(it) },
+                                onRetryAnalysis = { viewModel.retryPhotoAnalysis(it) },
                             )
                         }
                     }
@@ -456,7 +452,11 @@ fun GalleryScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "Không có bức ảnh nào trong mục này.",
+                                    text = if (photos.isEmpty()) {
+                                        "Chưa có ảnh nào. Hãy chụp và lưu từ Camera."
+                                    } else {
+                                        "Không có bức ảnh nào trong mục này."
+                                    },
                                     color = colors.textMuted,
                                     fontSize = 16.sp
                                 )
@@ -465,95 +465,62 @@ fun GalleryScreen(
                     }
                 }
             }
-
-            // Floating Action Button
-            if (!isSelectMode) {
-                FloatingActionButton(
-                    onClick = {
-                        Toast.makeText(context, "Thêm ảnh từ thiết bị (Chức năng đang phát triển)", Toast.LENGTH_SHORT).show()
-                    },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = XAestheticSpacing.spaceMd, bottom = 100.dp),
-                    containerColor = colors.primary,
-                    contentColor = colors.surface,
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = "Thêm ảnh")
-                }
-            }
-        }
-
-        // Animated batch action bar at the bottom when in select mode
-        AnimatedVisibility(
-            visible = isSelectMode && selectedPhotoIds.isNotEmpty(),
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = XAestheticSpacing.spaceMd, vertical = XAestheticSpacing.spaceMd)
-                    .background(colors.surfaceSoft.copy(alpha = 0.96f), shape = RoundedCornerShape(24.dp))
-                    .border(1.dp, colors.border, shape = RoundedCornerShape(24.dp))
-                    .padding(vertical = 12.dp, horizontal = 24.dp),
-                horizontalArrangement = Arrangement.SpaceAround,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Batch Favorite Button
-                IconButton(onClick = {
-                    viewModel.toggleFavoritePhotos(selectedPhotoIds.toList())
-                    Toast.makeText(context, "Đã cập nhật yêu thích cho các ảnh đã chọn", Toast.LENGTH_SHORT).show()
-                    isSelectMode = false
-                    selectedPhotoIds.clear()
-                }) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(imageVector = Icons.Default.Favorite, contentDescription = "Yêu thích", tint = colors.danger)
-                        Text("Yêu thích", color = colors.textSecondary, fontSize = 10.sp)
-                    }
-                }
-
-                // Batch Delete Button
-                IconButton(onClick = {
-                    viewModel.deletePhotos(selectedPhotoIds.toList())
-                    Toast.makeText(context, "Đã xóa ${selectedPhotoIds.size} ảnh", Toast.LENGTH_SHORT).show()
-                    isSelectMode = false
-                    selectedPhotoIds.clear()
-                }) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(imageVector = Icons.Default.Delete, contentDescription = "Xóa", tint = colors.danger)
-                        Text("Xóa", color = colors.textSecondary, fontSize = 10.sp)
-                    }
-                }
-            }
         }
     }
 }
 
 @Composable
-private fun SectionHeader(title: String, count: Int) {
+private fun SectionHeader(
+    title: String,
+    count: Int,
+    isSelectMode: Boolean = false,
+    isSectionSelected: Boolean = false,
+    isSectionPartiallySelected: Boolean = false,
+    onToggleSection: () -> Unit = {},
+) {
     val colors = xSurfaceColors
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = XAestheticSpacing.spaceMd, bottom = XAestheticSpacing.spaceSm),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Bottom
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = title,
-            color = colors.textPrimary,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm),
+        ) {
+            if (isSelectMode) {
+                Icon(
+                    imageVector = when {
+                        isSectionSelected -> Icons.Default.CheckCircle
+                        isSectionPartiallySelected -> Icons.Default.CheckCircle
+                        else -> Icons.Default.RadioButtonUnchecked
+                    },
+                    contentDescription = "Chọn nhóm $title",
+                    tint = when {
+                        isSectionSelected -> colors.primary
+                        isSectionPartiallySelected -> colors.primary.copy(alpha = 0.6f)
+                        else -> colors.textSecondary
+                    },
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onToggleSection),
+                )
+            }
+            Text(
+                text = title,
+                color = colors.textPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
         Text(
             text = "$count ảnh",
             color = colors.textMuted,
             fontSize = 12.sp,
-            fontWeight = FontWeight.Normal
+            fontWeight = FontWeight.Normal,
         )
     }
 }
@@ -565,7 +532,9 @@ private fun PhotoGridItem(
     isSelectMode: Boolean,
     isSelected: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit
+    onLongClick: () -> Unit,
+    onToggleFavorite: (String) -> Unit,
+    onRetryAnalysis: (String) -> Unit,
 ) {
     val colors = xSurfaceColors
     Card(
@@ -575,55 +544,63 @@ private fun PhotoGridItem(
             .clip(XAestheticShapes.thumbnail)
             .combinedClickable(
                 onClick = onClick,
-                onLongClick = onLongClick
+                onLongClick = onLongClick,
             ),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceSoft)
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceSoft),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             AsyncImage(
-                url = photo.filePath,
+                url = photo.thumbnailPath ?: photo.filePath,
                 contentDescription = photo.evaluation?.summary ?: "Photo",
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
             )
 
-            // Select overlay and checkbox icon
             if (isSelectMode) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(if (isSelected) colors.primary.copy(alpha = 0.25f) else colors.surface.copy(alpha = 0.15f))
+                        .background(
+                            if (isSelected) colors.primary.copy(alpha = 0.25f)
+                            else colors.surface.copy(alpha = 0.1f),
+                        ),
                 )
-
                 Icon(
                     imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                     contentDescription = "Selection State",
-                    tint = if (isSelected) colors.primary else colors.surface.copy(alpha = 0.72f),
+                    tint = if (isSelected) colors.primary else colors.surface.copy(alpha = 0.85f),
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(XAestheticSpacing.spaceXs)
+                        .size(24.dp),
+                )
+            } else {
+                PhotoAnalysisBadge(
+                    evaluation = photo.evaluation,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(XAestheticSpacing.spaceXs),
+                    onRetryClick = if (photo.evaluation.isAnalysisFailed()) {
+                        { onRetryAnalysis(photo.id) }
+                    } else {
+                        null
+                    },
+                )
+
+                Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(XAestheticSpacing.spaceXs)
-                        .size(24.dp)
-                )
-            }
-
-            // Score badge overlay on the top-right
-            val score = photo.evaluation?.overallScore
-            if (score != null && !isSelectMode) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(XAestheticSpacing.spaceXs)
-                        .size(24.dp)
-                        .background(
-                            color = colors.surface.copy(alpha = 0.82f),
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.35f))
+                        .clickable { onToggleFavorite(photo.id) },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = String.format(Locale.US, "%.1f", score.toFloat() / 10f),
-                        color = colors.primary,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
+                    Icon(
+                        imageVector = if (photo.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                        contentDescription = if (photo.isFavorite) "Bỏ yêu thích" else "Yêu thích",
+                        tint = if (photo.isFavorite) colors.danger else Color.White.copy(alpha = 0.95f),
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }

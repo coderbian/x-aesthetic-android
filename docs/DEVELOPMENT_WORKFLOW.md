@@ -33,6 +33,17 @@ bash scripts/format.sh
 - Do not introduce a full plugin manager yet
 - Do not change Gradle or dependency versions without a clear need
 - Do not add VIDEO mode, Motion Photo, or camera color/filter mixing unless explicitly approved
+- Do not use mock seed data in production save/load paths
+- If mock or sample data is needed, restrict it to debug builds, Compose previews, or fake repository implementations (`FakePhotoRepository`, `FakeRemotePostCaptureAnalysisDataSource`, `FakeRemotePreviewHintDataSource`)
+
+## Storage Guardrails
+
+- Capture writes to `cacheDir` only until the user taps Save
+- Save copies to `filesDir/photos/{photoId}.jpg` and generates `filesDir/photos/thumbnails/{photoId}.jpg`
+- Structured photo/metadata/evaluation data lives in Room (`photos`, `capture_metadata`, `photo_evaluations`)
+- Small user preferences use DataStore — not Room, not JSON files
+- Dashboard progress is computed from `photo_evaluations` history — no hardcoded scores or separate progress table
+- MediaStore export is future work, not MVP
 
 ## Camera UI workflow
 

@@ -33,7 +33,9 @@ import java.util.Locale
 
 @Composable
 fun QuestChallengeCard(
-    currentBackgroundScore: Float,
+    skillLabel: String,
+    currentSkillScore: Float,
+    shortComment: String? = null,
     onPracticeClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -90,20 +92,28 @@ fun QuestChallengeCard(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
-                            text = "Chinh phục Hậu cảnh",
+                            text = "Chinh phục $skillLabel",
                             color = Color.White,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = String.format(Locale.US, "Điểm hiện tại: %.1f / 10", currentBackgroundScore * 10f),
+                            text = String.format(Locale.US, "Điểm hiện tại: %.1f / 10", currentSkillScore * 10f),
                             color = Color.White.copy(alpha = 0.8f),
                             fontSize = 14.sp
                         )
+                        if (!shortComment.isNullOrBlank()) {
+                            Text(
+                                text = shortComment,
+                                color = Color.White.copy(alpha = 0.75f),
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
                         // Progress bar
                         LinearProgressIndicator(
-                            progress = currentBackgroundScore,
+                            progress = currentSkillScore,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(6.dp)

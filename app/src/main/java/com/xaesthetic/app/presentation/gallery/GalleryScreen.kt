@@ -1,0 +1,635 @@
+package com.xaesthetic.app.presentation.gallery
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.xaesthetic.app.domain.CapturedPhoto
+import com.xaesthetic.app.presentation.design.XAestheticShapes
+import com.xaesthetic.app.presentation.design.XAestheticSpacing
+import com.xaesthetic.app.presentation.design.XAestheticTextStyle
+import com.xaesthetic.app.presentation.design.components.XCard
+import com.xaesthetic.app.presentation.design.components.XChip
+import com.xaesthetic.app.presentation.design.components.XChipVariant
+import com.xaesthetic.app.presentation.design.components.XMetricBar
+import com.xaesthetic.app.presentation.design.components.XScoreBadge
+import com.xaesthetic.app.presentation.design.components.XScoreBadgeSize
+import com.xaesthetic.app.presentation.design.xSurfaceColors
+import com.xaesthetic.app.presentation.navigation.AppViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+
+private val bitmapCache = mutableMapOf<String, Bitmap>()
+
+@Composable
+fun AsyncImage(
+    url: String,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop
+) {
+    val colors = xSurfaceColors
+    var bitmap by remember(url) { mutableStateOf<Bitmap?>(bitmapCache[url]) }
+    var isLoading by remember(url) { mutableStateOf(bitmap == null) }
+    var isError by remember(url) { mutableStateOf(false) }
+
+    LaunchedEffect(url) {
+        if (bitmap != null) return@LaunchedEffect
+        withContext(Dispatchers.IO) {
+            try {
+                if (url.startsWith("http")) {
+                    val connection = URL(url).openConnection() as HttpURLConnection
+                    connection.connectTimeout = 8000
+                    connection.readTimeout = 8000
+                    connection.doInput = true
+                    val inputStream = connection.inputStream
+                    val decoded = BitmapFactory.decodeStream(inputStream)
+                    if (decoded != null) {
+                        bitmapCache[url] = decoded
+                        bitmap = decoded
+                    } else {
+                        isError = true
+                    }
+                } else {
+                    val file = File(url)
+                    if (file.exists()) {
+                        val decoded = com.xaesthetic.app.core.BitmapUtils.loadRotatedBitmap(url)
+                        if (decoded != null) {
+                            bitmapCache[url] = decoded
+                            bitmap = decoded
+                        } else {
+                            isError = true
+                        }
+                    } else {
+                        isError = true
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                isError = true
+            } finally {
+                isLoading = false
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier.background(colors.surfaceSoft),
+        contentAlignment = Alignment.Center
+    ) {
+        val currentBitmap = bitmap
+        if (currentBitmap != null) {
+            Image(
+                bitmap = currentBitmap.asImageBitmap(),
+                contentDescription = contentDescription,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = contentScale
+            )
+        } else if (isLoading) {
+            CircularProgressIndicator(color = colors.primary, modifier = Modifier.size(24.dp))
+        } else if (isError) {
+            Icon(
+                imageVector = Icons.Default.Image,
+                contentDescription = "Lỗi tải ảnh",
+                tint = colors.textMuted
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun GalleryScreen(
+    viewModel: AppViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val colors = xSurfaceColors
+    val photos by viewModel.photos.collectAsStateWithLifecycle()
+    var selectedCategory by remember { mutableStateOf("Tất cả") }
+    
+    // Grid columns configuration (toggles between 2, 3, 4)
+    var gridColumns by remember { mutableIntStateOf(3) }
+    
+    // Multi-select state
+    var isSelectMode by remember { mutableStateOf(false) }
+    val selectedPhotoIds = remember { mutableStateListOf<String>() }
+    
+    // Photo detail pager state
+    var pagerInitialPhotoIndex by remember { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(Unit) {
+        viewModel.loadPhotos()
+    }
+
+    LaunchedEffect(pagerInitialPhotoIndex) {
+        viewModel.setDetailActive(pagerInitialPhotoIndex != null)
+    }
+
+    val filteredPhotos = remember(photos, selectedCategory) {
+        when (selectedCategory) {
+            "Tất cả" -> photos
+            "Yêu thích" -> photos.filter { it.isFavorite }
+            "Chân dung" -> photos.filter { it.metadata.contextLabel == "Portrait" }
+            "Phong cảnh" -> photos.filter { it.metadata.contextLabel == "Landscape" }
+            "Tài liệu" -> photos.filter { it.metadata.contextLabel == "Document" }
+            else -> photos
+        }
+    }
+
+    // Dynamic grouping by calendar date
+    val groupedPhotos = remember(filteredPhotos) {
+        val sorted = filteredPhotos.sortedByDescending { it.createdAt }
+        val groups = mutableMapOf<String, MutableList<CapturedPhoto>>()
+        
+        val zone = ZoneId.systemDefault()
+        val nowLocal = Instant.now().atZone(zone).toLocalDate()
+        
+        sorted.forEach { photo ->
+            val photoDate = photo.createdAt.atZone(zone).toLocalDate()
+            val daysDiff = ChronoUnit.DAYS.between(photoDate, nowLocal)
+            
+            val key = when {
+                daysDiff == 0L -> "Hôm nay"
+                daysDiff == 1L -> "Hôm qua"
+                else -> {
+                    val formatter = if (photoDate.year == nowLocal.year) {
+                        DateTimeFormatter.ofPattern("'Tháng' M", Locale.forLanguageTag("vi"))
+                    } else {
+                        DateTimeFormatter.ofPattern("'Tháng' M, yyyy", Locale.forLanguageTag("vi"))
+                    }
+                    photoDate.format(formatter)
+                }
+            }
+            groups.getOrPut(key) { mutableListOf() }.add(photo)
+        }
+        groups.toList()
+    }
+
+    var accumulativeZoom by remember { mutableStateOf(1f) }
+
+    Box(modifier = modifier.fillMaxSize().background(colors.background)) {
+        if (pagerInitialPhotoIndex != null) {
+            PhotoDetailsPagerScreen(
+                photos = filteredPhotos,
+                initialIndex = pagerInitialPhotoIndex!!,
+                onBack = { pagerInitialPhotoIndex = null },
+                onToggleFavorite = { viewModel.toggleFavorite(it) },
+                onDelete = {
+                    viewModel.deletePhoto(it)
+                    pagerInitialPhotoIndex = null
+                }
+            )
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val changes = event.changes
+                                if (changes.size >= 2) {
+                                    val prevDistance = (changes[0].previousPosition - changes[1].previousPosition).getDistance()
+                                    val currentDistance = (changes[0].position - changes[1].position).getDistance()
+                                    if (prevDistance > 0f && currentDistance > 0f) {
+                                        val zoom = currentDistance / prevDistance
+                                        accumulativeZoom *= zoom
+                                        
+                                        if (accumulativeZoom > 1.25f) {
+                                            if (gridColumns > 2) {
+                                                gridColumns--
+                                            }
+                                            accumulativeZoom = 1f
+                                        } else if (accumulativeZoom < 0.75f) {
+                                            if (gridColumns < 5) {
+                                                gridColumns++
+                                            }
+                                            accumulativeZoom = 1f
+                                        }
+                                    }
+                                    changes.forEach { it.consume() }
+                                }
+                            }
+                        }
+                    }
+            ) {
+                // Header Bar (Adapts when multi-selecting)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = XAestheticSpacing.spaceMd, vertical = XAestheticSpacing.spaceSm),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (isSelectMode) {
+                        IconButton(onClick = {
+                            isSelectMode = false
+                            selectedPhotoIds.clear()
+                        }) {
+                            Icon(imageVector = Icons.Default.Close, contentDescription = "Close", tint = colors.textPrimary)
+                        }
+                        Text(
+                            text = "Đã chọn ${selectedPhotoIds.size} ảnh",
+                            color = colors.textPrimary,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(start = XAestheticSpacing.spaceSm)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Menu,
+                            contentDescription = "Menu",
+                            tint = colors.primary,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable {}
+                                .padding(XAestheticSpacing.spaceSm)
+                        )
+                        Text(
+                            text = "Thư viện",
+                            color = colors.textPrimary,
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(start = XAestheticSpacing.spaceSm)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    if (!isSelectMode) {
+                        IconButton(onClick = {}) {
+                            Icon(imageVector = Icons.Default.Search, contentDescription = "Search", tint = colors.textSecondary)
+                        }
+                    }
+
+                    // Select Button
+                    Box(
+                        modifier = Modifier
+                            .clip(XAestheticShapes.smallButton)
+                            .clickable {
+                                if (isSelectMode) {
+                                    isSelectMode = false
+                                    selectedPhotoIds.clear()
+                                } else {
+                                    isSelectMode = true
+                                }
+                            }
+                            .padding(horizontal = XAestheticSpacing.spaceSm, vertical = XAestheticSpacing.spaceXs)
+                    ) {
+                        Text(
+                            text = if (isSelectMode) "Hủy" else "Chọn",
+                            color = colors.primary,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 14.sp
+                        )
+                    }
+
+                    if (!isSelectMode) {
+                        Spacer(modifier = Modifier.width(XAestheticSpacing.spaceXs))
+                        AsyncImage(
+                            url = "https://lh3.googleusercontent.com/aida-public/AB6AXuAgGT1OTgUYsNXqDTIz7gPUZ3i7zqM9TadL51C09CCkGgM1rBnxsvahrmDbjvY_gNbhukwEDn-8kDr2r_hztIapD3RegcscNLwaJquWD2tcXqPGyOcHULHLDuAJBUeiRCaTvRbiPR6JfgJaWDG215MNb-qz-J_FkWtzfpxkHFL8MTj5gWzIkmVHhhUdAcwkYSje4mtpfyDIuVr1BDwdAdCM7fdlky9ClZ9-crQB4Y6XJJMdlDHwwrJE3A",
+                            contentDescription = "Profile",
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(colors.surfaceSoft)
+                        )
+                    }
+                }
+
+                // Scrollable category filters
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = XAestheticSpacing.spaceMd),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = XAestheticSpacing.spaceMd),
+                    horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm)
+                ) {
+                    val categories = listOf("Tất cả", "Yêu thích", "Chân dung", "Phong cảnh", "Tài liệu")
+                    items(categories) { cat ->
+                        val isSelected = cat == selectedCategory
+                        XChip(
+                            text = cat,
+                            onClick = { selectedCategory = cat },
+                            variant = if (isSelected) XChipVariant.Selected else XChipVariant.Default
+                        )
+                    }
+                }
+
+                // Grid list
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(gridColumns),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                        start = XAestheticSpacing.spaceMd,
+                        end = XAestheticSpacing.spaceMd,
+                        bottom = if (isSelectMode) 100.dp else XAestheticSpacing.spaceXl
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm),
+                    verticalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm)
+                ) {
+                    // Dynamic grouped photos sections
+                    groupedPhotos.forEach { (sectionTitle, sectionPhotos) ->
+                        item(span = { GridItemSpan(gridColumns) }) {
+                            SectionHeader(title = sectionTitle, count = sectionPhotos.size)
+                        }
+                        items(sectionPhotos) { photo ->
+                            val isSelected = selectedPhotoIds.contains(photo.id)
+                            PhotoGridItem(
+                                photo = photo,
+                                isSelectMode = isSelectMode,
+                                isSelected = isSelected,
+                                onClick = {
+                                    if (isSelectMode) {
+                                        if (isSelected) selectedPhotoIds.remove(photo.id)
+                                        else selectedPhotoIds.add(photo.id)
+                                    } else {
+                                        pagerInitialPhotoIndex = filteredPhotos.indexOf(photo)
+                                    }
+                                },
+                                onLongClick = {
+                                    if (!isSelectMode) {
+                                        isSelectMode = true
+                                        selectedPhotoIds.add(photo.id)
+                                    }
+                                }
+                            )
+                        }
+                    }
+
+                    // Empty state helper
+                    if (filteredPhotos.isEmpty()) {
+                        item(span = { GridItemSpan(gridColumns) }) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 64.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Không có bức ảnh nào trong mục này.",
+                                    color = colors.textMuted,
+                                    fontSize = 16.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Floating Action Button
+            if (!isSelectMode) {
+                FloatingActionButton(
+                    onClick = {
+                        Toast.makeText(context, "Thêm ảnh từ thiết bị (Chức năng đang phát triển)", Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = XAestheticSpacing.spaceMd, bottom = 100.dp),
+                    containerColor = colors.primary,
+                    contentColor = colors.surface,
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(imageVector = Icons.Default.Add, contentDescription = "Thêm ảnh")
+                }
+            }
+        }
+
+        // Animated batch action bar at the bottom when in select mode
+        AnimatedVisibility(
+            visible = isSelectMode && selectedPhotoIds.isNotEmpty(),
+            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = XAestheticSpacing.spaceMd, vertical = XAestheticSpacing.spaceMd)
+                    .background(colors.surfaceSoft.copy(alpha = 0.96f), shape = RoundedCornerShape(24.dp))
+                    .border(1.dp, colors.border, shape = RoundedCornerShape(24.dp))
+                    .padding(vertical = 12.dp, horizontal = 24.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Batch Favorite Button
+                IconButton(onClick = {
+                    viewModel.toggleFavoritePhotos(selectedPhotoIds.toList())
+                    Toast.makeText(context, "Đã cập nhật yêu thích cho các ảnh đã chọn", Toast.LENGTH_SHORT).show()
+                    isSelectMode = false
+                    selectedPhotoIds.clear()
+                }) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(imageVector = Icons.Default.Favorite, contentDescription = "Yêu thích", tint = colors.danger)
+                        Text("Yêu thích", color = colors.textSecondary, fontSize = 10.sp)
+                    }
+                }
+
+                // Batch Delete Button
+                IconButton(onClick = {
+                    viewModel.deletePhotos(selectedPhotoIds.toList())
+                    Toast.makeText(context, "Đã xóa ${selectedPhotoIds.size} ảnh", Toast.LENGTH_SHORT).show()
+                    isSelectMode = false
+                    selectedPhotoIds.clear()
+                }) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(imageVector = Icons.Default.Delete, contentDescription = "Xóa", tint = colors.danger)
+                        Text("Xóa", color = colors.textSecondary, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String, count: Int) {
+    val colors = xSurfaceColors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = XAestheticSpacing.spaceMd, bottom = XAestheticSpacing.spaceSm),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Bottom
+    ) {
+        Text(
+            text = title,
+            color = colors.textPrimary,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = "$count ảnh",
+            color = colors.textMuted,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Normal
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PhotoGridItem(
+    photo: CapturedPhoto,
+    isSelectMode: Boolean,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
+    val colors = xSurfaceColors
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .clip(XAestheticShapes.thumbnail)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            ),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceSoft)
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            AsyncImage(
+                url = photo.filePath,
+                contentDescription = photo.evaluation?.summary ?: "Photo",
+                modifier = Modifier.fillMaxSize()
+            )
+
+            // Select overlay and checkbox icon
+            if (isSelectMode) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(if (isSelected) colors.primary.copy(alpha = 0.25f) else colors.surface.copy(alpha = 0.15f))
+                )
+
+                Icon(
+                    imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                    contentDescription = "Selection State",
+                    tint = if (isSelected) colors.primary else colors.surface.copy(alpha = 0.72f),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(XAestheticSpacing.spaceXs)
+                        .size(24.dp)
+                )
+            }
+
+            // Score badge overlay on the top-right
+            val score = photo.evaluation?.overallScore
+            if (score != null && !isSelectMode) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(XAestheticSpacing.spaceXs)
+                        .size(24.dp)
+                        .background(
+                            color = colors.surface.copy(alpha = 0.82f),
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = String.format(Locale.US, "%.1f", score.toFloat() / 10f),
+                        color = colors.primary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+// Smartphone-like swipeable horizontal pager screen
+

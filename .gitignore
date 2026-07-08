@@ -2,7 +2,7 @@
 AGENTS.md
 .kotlin
 
-/.idea/
+.idea/
 *.iml
 .gradle
 /local.properties

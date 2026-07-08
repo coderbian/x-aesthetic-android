@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -30,6 +31,7 @@ import com.xaesthetic.app.presentation.design.cameraColors
 @Composable
 fun CameraQuickBar(
     state: CameraUiState,
+    onClose: () -> Unit,
     onEvent: (CameraUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -43,6 +45,20 @@ fun CameraQuickBar(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        QuickBarIconButton(
+            onClick = onClose,
+            contentDescription = "Thoát",
+            active = false,
+            activeColor = colors.active,
+        ) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = null,
+                tint = colors.textPrimary,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+
         QuickBarIconButton(
             onClick = { onEvent(CameraUiEvent.FlashClicked) },
             contentDescription = "Flash",

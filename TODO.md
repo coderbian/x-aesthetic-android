@@ -478,7 +478,7 @@ Goal: implement the main MVP **post-capture** analysis path using an external AP
 
 | Field | Purpose |
 |-------|---------|
-| `overallScore`, `lightingScore`, `compositionScore`, `subjectScore`, `backgroundScore` | Metric scores |
+| `overallScore` (computed), `lightingScore`, `compositionScore`, `subjectScore`, `backgroundScore` | Metric scores |
 | `shortComment` | One-sentence AI summary |
 | `detailedComment` | 3–4 sentence detailed feedback |
 | `mainSuggestion` | Primary actionable suggestion (optional) |

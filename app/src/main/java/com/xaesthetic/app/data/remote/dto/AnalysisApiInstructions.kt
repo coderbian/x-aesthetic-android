@@ -5,5 +5,6 @@ object AnalysisApiInstructions {
         "Return only 2-3 short actionable sentences. Do not include scores, ratings, or factor breakdowns."
 
     const val POST_CAPTURE_ANALYSIS =
-        "Return overallScore and factor scores, shortComment, detailedComment, and mainSuggestion."
+        "Return lightingScore, compositionScore, subjectScore, and backgroundScore (0–1 each), " +
+            "plus shortComment, detailedComment, and mainSuggestion. Do not return overallScore."
 }

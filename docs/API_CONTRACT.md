@@ -66,7 +66,6 @@ Mapper: `PostCaptureAnalysisRequestMapper.toDto()`
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `overallScore` | Float | 0–10 scale from API |
 | `lightingScore` | Float | 0–1 factor |
 | `compositionScore` | Float | 0–1 factor |
 | `subjectScore` | Float | 0–1 factor |
@@ -75,6 +74,8 @@ Mapper: `PostCaptureAnalysisRequestMapper.toDto()`
 | `detailedComment` | String | 3–4 sentence feedback |
 | `mainSuggestion` | String? | Primary actionable tip |
 | `provider` | String? | e.g. `fake`, `backend` |
+
+`overallScore` is **not** returned by the API. The app computes it as the arithmetic mean of the four factor scores, stored as 0–100 in `PhotoEvaluation.overallScore` (display ÷ 10 ≈ score out of 10).
 
 Domain mapping: `PostCaptureAnalysisMapper.toDomain()` → `PhotoEvaluation`  
 Persisted to Room `photo_evaluations`.

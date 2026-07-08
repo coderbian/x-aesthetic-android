@@ -23,14 +23,12 @@ class FakeRemotePostCaptureAnalysisDataSource(
             val seed = request.photoId.hashCode().absoluteValue
             val random = Random(seed)
 
-            val overall = 6.5f + random.nextFloat() * 2.5f
             val lighting = 0.6f + random.nextFloat() * 0.35f
             val composition = 0.55f + random.nextFloat() * 0.4f
             val subject = 0.58f + random.nextFloat() * 0.37f
             val background = 0.5f + random.nextFloat() * 0.42f
 
             PostCaptureAnalysisResponseDto(
-                overallScore = overall,
                 lightingScore = lighting,
                 compositionScore = composition,
                 subjectScore = subject,

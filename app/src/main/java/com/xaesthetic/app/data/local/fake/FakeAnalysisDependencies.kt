@@ -3,6 +3,7 @@ package com.xaesthetic.app.data.local.fake
 import com.xaesthetic.app.data.local.LocalPhotoStore
 import com.xaesthetic.app.domain.CapturedPhoto
 import com.xaesthetic.app.domain.PhotoEvaluation
+import com.xaesthetic.app.domain.PhotoScoreCalculator
 import com.xaesthetic.app.domain.PostCaptureAnalysisRequest
 import com.xaesthetic.app.service.analysis.PostCaptureAnalysisCoordinator
 import com.xaesthetic.app.service.image.ImagePreprocessor
@@ -20,18 +21,7 @@ class FakeImagePreprocessor : ImagePreprocessor {
 }
 
 class FakePhotoAnalysisRepository(
-    private val evaluation: PhotoEvaluation = PhotoEvaluation(
-        overallScore = 82,
-        lightingScore = 0.8f,
-        compositionScore = 0.78f,
-        subjectScore = 0.76f,
-        backgroundScore = 0.74f,
-        shortComment = "Fake analysis short.",
-        detailedComment = "Fake analysis detailed comment.",
-        mainSuggestion = "Try a lower angle.",
-        analysisStatus = "success",
-        provider = "fake",
-    ),
+    private val evaluation: PhotoEvaluation = defaultFakeEvaluation(),
     private val shouldFail: Boolean = false,
 ) : PhotoAnalysisRepository {
     override suspend fun analyze(request: PostCaptureAnalysisRequest): PhotoEvaluation {
@@ -50,5 +40,29 @@ fun createFakeAnalysisCoordinator(
         imagePreprocessor = FakeImagePreprocessor(),
         photoAnalysisRepository = FakePhotoAnalysisRepository(shouldFail = shouldFail),
         localPhotoStore = photoStore,
+    )
+}
+
+private fun defaultFakeEvaluation(): PhotoEvaluation {
+    val lightingScore = 0.82f
+    val compositionScore = 0.82f
+    val subjectScore = 0.82f
+    val backgroundScore = 0.82f
+    return PhotoEvaluation(
+        overallScore = PhotoScoreCalculator.overallScoreFromFactors(
+            lightingScore = lightingScore,
+            compositionScore = compositionScore,
+            subjectScore = subjectScore,
+            backgroundScore = backgroundScore,
+        ),
+        lightingScore = lightingScore,
+        compositionScore = compositionScore,
+        subjectScore = subjectScore,
+        backgroundScore = backgroundScore,
+        shortComment = "Fake analysis short.",
+        detailedComment = "Fake analysis detailed comment.",
+        mainSuggestion = "Try a lower angle.",
+        analysisStatus = "success",
+        provider = "fake",
     )
 }

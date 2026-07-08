@@ -103,16 +103,13 @@ fun AppNavigation(
                                 gallerySelectMode -> {
                                     GallerySelectionActionBar(
                                         hasSelection = gallerySelectedPhotoIds.isNotEmpty(),
+                                        selectedCount = gallerySelectedPhotoIds.size,
                                         onShare = {},
                                         onDelete = {
-                                            if (gallerySelectedPhotoIds.isEmpty()) {
-                                                Toast.makeText(context, "Chưa chọn ảnh nào", Toast.LENGTH_SHORT).show()
-                                            } else {
-                                                val count = gallerySelectedPhotoIds.size
-                                                viewModel.deletePhotos(gallerySelectedPhotoIds.toList())
-                                                Toast.makeText(context, "Đã xóa $count ảnh", Toast.LENGTH_SHORT).show()
-                                                viewModel.exitGallerySelectMode()
-                                            }
+                                            val count = gallerySelectedPhotoIds.size
+                                            viewModel.deletePhotos(gallerySelectedPhotoIds.toList())
+                                            Toast.makeText(context, "Đã xóa $count ảnh", Toast.LENGTH_SHORT).show()
+                                            viewModel.exitGallerySelectMode()
                                         },
                                         onFavorite = {
                                             if (gallerySelectedPhotoIds.isEmpty()) {

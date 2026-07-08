@@ -58,6 +58,18 @@ class CameraViewModelTest {
     }
 
     @Test
+    fun onCameraStopped_resetsReadyState() {
+        val viewModel = createViewModel()
+
+        viewModel.onCameraReady()
+        assertTrue(viewModel.uiState.value.isCameraReady)
+
+        viewModel.onCameraStopped()
+
+        assertFalse(viewModel.uiState.value.isCameraReady)
+    }
+
+    @Test
     fun onCameraUnavailable_setsErrorAndDisablesReadyState() {
         val viewModel = createViewModel()
 

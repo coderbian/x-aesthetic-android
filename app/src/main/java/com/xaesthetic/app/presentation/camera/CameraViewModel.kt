@@ -346,6 +346,15 @@ class CameraViewModel(
         }
     }
 
+    fun onCameraStopped() {
+        _uiState.update {
+            it.copy(
+                isCameraReady = false,
+                liveCameraReadout = LiveCameraReadout.Empty,
+            )
+        }
+    }
+
     fun onCameraUnavailable(message: String) {
         _uiState.update {
             it.copy(

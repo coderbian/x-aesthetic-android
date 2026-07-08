@@ -18,11 +18,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xaesthetic.app.presentation.camera.PreviewHintUiState
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
+import com.xaesthetic.app.presentation.design.XAestheticTextStyle
 import com.xaesthetic.app.presentation.design.cameraColors
 
 @Composable
@@ -99,9 +99,7 @@ private fun PreviewHintMessageCard(
             Text(
                 text = "Gợi ý AI",
                 color = colors.primary,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp,
+                style = XAestheticTextStyle.bodyStrong.copy(fontSize = 13.sp),
                 modifier = Modifier.padding(top = 2.dp),
             )
             IconButton(
@@ -149,8 +147,7 @@ private fun PreviewHintErrorCard(
             Text(
                 text = "Không lấy được gợi ý",
                 color = colors.danger,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                style = XAestheticTextStyle.bodyStrong.copy(fontSize = 13.sp),
                 modifier = Modifier.padding(top = 2.dp),
             )
             IconButton(

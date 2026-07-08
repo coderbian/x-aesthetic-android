@@ -31,6 +31,7 @@ import com.xaesthetic.app.presentation.design.xSurfaceColors
 @Composable
 fun GallerySelectionActionBar(
     hasSelection: Boolean,
+    selectedCount: Int,
     onShare: () -> Unit,
     onDelete: () -> Unit,
     onFavorite: () -> Unit,
@@ -38,6 +39,7 @@ fun GallerySelectionActionBar(
 ) {
     val colors = xSurfaceColors
     var showShareDialog by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     if (showShareDialog) {
         AlertDialog(
@@ -47,6 +49,37 @@ fun GallerySelectionActionBar(
             confirmButton = {
                 TextButton(onClick = { showShareDialog = false }) {
                     Text("Đóng", color = colors.primary)
+                }
+            },
+        )
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Xóa ảnh") },
+            text = {
+                Text(
+                    if (selectedCount == 1) {
+                        "Ảnh sẽ bị xóa vĩnh viễn. Bạn có chắc không?"
+                    } else {
+                        "Xóa $selectedCount ảnh đã chọn? Hành động này không thể hoàn tác."
+                    },
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text("Hủy", color = colors.textSecondary)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDelete()
+                    },
+                ) {
+                    Text("Xóa", color = colors.danger)
                 }
             },
         )
@@ -66,7 +99,7 @@ fun GallerySelectionActionBar(
             icon = Icons.Default.Delete,
             label = "Xóa",
             tint = if (hasSelection) colors.danger else colors.textMuted,
-            onClick = onDelete,
+            onClick = { showDeleteConfirm = true },
             enabled = hasSelection,
         )
         GallerySelectionActionItem(

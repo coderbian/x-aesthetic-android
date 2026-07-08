@@ -52,6 +52,7 @@ import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -242,9 +243,34 @@ fun PhotoDetailsContent(
 
     var isMenuExpanded by remember { mutableStateOf(false) }
     var isDetailsExpanded by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     BackHandler(enabled = isDetailsExpanded) {
         isDetailsExpanded = false
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Xóa ảnh") },
+            text = { Text("Ảnh sẽ bị xóa vĩnh viễn. Bạn có chắc không?") },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text("Hủy", color = colors.textSecondary)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirm = false
+                        isMenuExpanded = false
+                        onDelete(photo.id)
+                    },
+                ) {
+                    Text("Xóa", color = colors.danger)
+                }
+            },
+        )
     }
 
     Box(
@@ -326,8 +352,8 @@ fun PhotoDetailsContent(
                             }
                         },
                         onClick = {
-                            onDelete(photo.id)
                             isMenuExpanded = false
+                            showDeleteConfirm = true
                         }
                     )
                 }

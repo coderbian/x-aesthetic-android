@@ -113,7 +113,6 @@ fun CameraQuickBar(
             contentDescription = "AI Coach",
             active = state.aiCoachActive,
             activeColor = colors.primary,
-            enabled = state.previewHintState !is PreviewHintUiState.Requesting,
         ) {
             Icon(
                 imageVector = Icons.Default.AutoAwesome,

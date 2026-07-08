@@ -2,13 +2,13 @@ package com.xaesthetic.app.presentation.gallery
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.material.icons.filled.Image as ImageIcon
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,17 +32,26 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.ArrowDropUp
+import androidx.compose.material.icons.filled.Brightness6
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Iso
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.ShutterSpeed
+import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -66,11 +75,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xaesthetic.app.domain.CapturedPhoto
+import com.xaesthetic.app.domain.CaptureMetadata
 import com.xaesthetic.app.domain.isAnalysisFailed
 import com.xaesthetic.app.domain.isAnalysisInProgress
 import com.xaesthetic.app.domain.isSuccessfulAnalysis
@@ -219,7 +228,6 @@ fun PhotoDetailsContent(
     onDelete: (String) -> Unit,
     onRetryAnalysis: (String) -> Unit = {},
 ) {
-    val context = LocalContext.current
     val colors = xSurfaceColors
     val formattedDate = remember(photo.createdAt) {
         DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
@@ -228,8 +236,16 @@ fun PhotoDetailsContent(
             .format(photo.createdAt)
     }
 
+    val metadataRows = remember(photo.metadata, formattedDate) {
+        buildCaptureMetadataRows(photo.metadata, formattedDate)
+    }
+
     var isMenuExpanded by remember { mutableStateOf(false) }
     var isDetailsExpanded by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = isDetailsExpanded) {
+        isDetailsExpanded = false
+    }
 
     Box(
         modifier = Modifier.fillMaxSize()
@@ -249,30 +265,39 @@ fun PhotoDetailsContent(
                 .fillMaxWidth()
                 .background(colors.surface.copy(alpha = 0.7f))
                 .statusBarsPadding()
-                .padding(horizontal = XAestheticSpacing.spaceMd, vertical = XAestheticSpacing.spaceSm),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = XAestheticSpacing.spaceSm, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
-                Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.size(44.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ArrowBack,
+                    contentDescription = "Back",
+                    tint = colors.textPrimary,
+                    modifier = Modifier.size(24.dp),
+                )
             }
             Text(
                 text = "Chi tiết ảnh",
                 color = colors.textPrimary,
-                fontSize = 20.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = XAestheticSpacing.spaceSm)
+                modifier = Modifier.padding(start = 3.dp),
             )
             Spacer(modifier = Modifier.weight(1f))
-            // Share Button
-            IconButton(onClick = {
-                Toast.makeText(context, "Đã sao chép liên kết chia sẻ!", Toast.LENGTH_SHORT).show()
-            }) {
-                Icon(imageVector = Icons.Default.Share, contentDescription = "Share", tint = colors.textPrimary)
-            }
-            // More menu Button
             Box {
-                IconButton(onClick = { isMenuExpanded = !isMenuExpanded }) {
-                    Icon(imageVector = Icons.Default.MoreVert, contentDescription = "More", tint = colors.textPrimary)
+                IconButton(
+                    onClick = { isMenuExpanded = !isMenuExpanded },
+                    modifier = Modifier.size(44.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = "More",
+                        tint = colors.textPrimary,
+                        modifier = Modifier.size(24.dp),
+                    )
                 }
                 DropdownMenu(
                     expanded = isMenuExpanded,
@@ -335,23 +360,38 @@ fun PhotoDetailsContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(bottom = XAestheticSpacing.spaceXs),
-                            horizontalArrangement = Arrangement.Start,
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                text = String.format(Locale.US, "%.1f", (eval.overallScore ?: 0).toFloat() / 10f),
-                                color = colors.primary,
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "OVERALL SCORE",
-                                color = colors.textMuted,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.5.sp
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = String.format(Locale.US, "%.1f", (eval.overallScore ?: 0).toFloat() / 10f),
+                                    color = colors.primary,
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "OVERALL SCORE",
+                                    color = colors.textMuted,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.5.sp,
+                                )
+                            }
+                            IconButton(
+                                onClick = { onToggleFavorite(photo.id) },
+                                modifier = Modifier.size(36.dp),
+                            ) {
+                                Icon(
+                                    imageVector = if (photo.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                    contentDescription = if (photo.isFavorite) "Bỏ yêu thích" else "Yêu thích",
+                                    tint = if (photo.isFavorite) colors.danger else colors.textSecondary,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
                         }
 
                         Row(
@@ -474,47 +514,30 @@ fun PhotoDetailsContent(
                     verticalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceMd)
                 ) {
                     Text(
-                        text = "Thông tin chi tiết",
+                        text = "Thông số chụp",
                         color = colors.textPrimary,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
                     )
 
-                    // 2-column Metadata grid (Technical information only)
                     Column(verticalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm)
-                        ) {
-                            MetadataCard(
-                                icon = Icons.Default.DateRange,
-                                label = "Ngày chụp",
-                                value = formattedDate,
-                                modifier = Modifier.weight(1f)
-                            )
-                            MetadataCard(
-                                icon = Icons.Default.Crop,
-                                label = "Độ phân giải",
-                                value = "${photo.metadata.aspectRatio ?: "3:4"} • 12.2 MP",
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm)
-                        ) {
-                            MetadataCard(
-                                icon = Icons.Default.Tune,
-                                label = "Chế độ chụp",
-                                value = photo.metadata.captureMode ?: "Tự động",
-                                modifier = Modifier.weight(1f)
-                            )
-                            MetadataCard(
-                                icon = Icons.Default.Place,
-                                label = "Vị trí",
-                                value = photo.metadata.contextLabel ?: "Chưa xác định",
-                                modifier = Modifier.weight(1f)
-                            )
+                        metadataRows.chunked(2).forEach { rowPair ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm),
+                            ) {
+                                rowPair.forEach { (label, value) ->
+                                    MetadataCard(
+                                        icon = metadataIconFor(label),
+                                        label = label,
+                                        value = value,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                if (rowPair.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
                         }
                     }
                     Spacer(modifier = Modifier.height(24.dp))
@@ -560,27 +583,128 @@ private fun MetadataCard(
     icon: ImageVector,
     label: String,
     value: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val colors = xSurfaceColors
     Row(
         modifier = modifier
+            .fillMaxWidth()
             .background(colors.surfaceSoft, shape = RoundedCornerShape(12.dp))
             .border(1.dp, colors.border.copy(alpha = 0.3f), shape = RoundedCornerShape(12.dp))
             .padding(XAestheticSpacing.spaceSm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm)
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = colors.primary,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(20.dp),
         )
-        Column {
-            Text(text = label, color = colors.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = label, color = colors.textMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(2.dp))
-            Text(text = value, color = colors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(text = value, color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
+
+private fun buildCaptureMetadataRows(metadata: CaptureMetadata, formattedDate: String): List<Pair<String, String>> {
+    val rows = mutableListOf<Pair<String, String>>()
+    rows += "Ngày chụp" to formattedDate
+    metadata.captureMode?.let { rows += "Chế độ" to formatCaptureMode(it) }
+    metadata.aspectRatio?.let { rows += "Tỷ lệ khung hình" to it }
+    metadata.compositionGuide?.takeIf { it.isNotBlank() }?.let { rows += "Lưới" to it }
+    metadata.lensZoom?.let { rows += "Zoom ống kính" to it }
+    metadata.flashMode?.let { rows += "Đèn flash" to formatFlashMode(it) }
+    metadata.iso?.let { rows += "ISO" to it.toString() }
+    metadata.exposureTimeNs?.let { rows += "Tốc độ màn trập" to formatShutterSpeed(it) }
+    formatWhiteBalance(metadata)?.let { rows += "Cân bằng trắng" to it }
+    metadata.exposureCompensation?.let { rows += "Bù EV" to formatEv(it) }
+    formatFocus(metadata)?.let { rows += "Lấy nét" to it }
+    metadata.timerSeconds?.takeIf { it > 0 }?.let { rows += "Hẹn giờ" to "${it}s" }
+    metadata.horizonAngleDegrees?.let { rows += "Chân trời" to String.format(Locale.US, "%.1f°", it) }
+    metadata.deviceModel?.let { rows += "Thiết bị" to it }
+    return rows
+}
+
+private fun metadataIconFor(label: String): ImageVector = when (label) {
+    "Ngày chụp" -> Icons.Default.DateRange
+    "Chế độ" -> Icons.Default.CameraAlt
+    "Tỷ lệ khung hình" -> Icons.Default.Crop
+    "Lưới" -> Icons.Default.GridView
+    "Zoom ống kính" -> Icons.Default.ZoomIn
+    "Đèn flash" -> Icons.Default.FlashOn
+    "ISO" -> Icons.Default.Iso
+    "Tốc độ màn trập" -> Icons.Default.ShutterSpeed
+    "Cân bằng trắng" -> Icons.Default.LightMode
+    "Bù EV" -> Icons.Default.Brightness6
+    "Lấy nét" -> Icons.Default.CenterFocusStrong
+    "Hẹn giờ" -> Icons.Default.Timer
+    "Chân trời" -> Icons.Default.Straighten
+    "Thiết bị" -> Icons.Default.Smartphone
+    else -> Icons.Default.Info
+}
+
+private fun formatCaptureMode(mode: String): String = when (mode.uppercase(Locale.US)) {
+    "AUTO" -> "Tự động"
+    "PROFESSIONAL" -> "Chuyên nghiệp"
+    else -> mode
+}
+
+private fun formatFlashMode(mode: String): String = when (mode.uppercase(Locale.US)) {
+    "OFF" -> "Tắt"
+    "ON" -> "Bật"
+    "AUTO" -> "Tự động"
+    else -> mode
+}
+
+private fun formatShutterSpeed(exposureTimeNs: Long): String {
+    if (exposureTimeNs <= 0L) return "—"
+    val seconds = exposureTimeNs / 1_000_000_000.0
+    return if (seconds >= 1.0) {
+        String.format(Locale.US, "%.1f s", seconds)
+    } else {
+        val denominator = (1.0 / seconds).toInt().coerceAtLeast(1)
+        "1/$denominator s"
+    }
+}
+
+private fun formatEv(ev: Float): String {
+    val sign = if (ev > 0f) "+" else ""
+    return "EV $sign${String.format(Locale.US, "%.1f", ev)}"
+}
+
+private fun formatWhiteBalance(metadata: CaptureMetadata): String? {
+    val mode = metadata.whiteBalanceMode ?: return metadata.whiteBalanceTemperatureKelvin?.let { "$it K" }
+    val label = when (mode.uppercase(Locale.US)) {
+        "AUTO" -> "Tự động"
+        "DAYLIGHT" -> "Ban ngày"
+        "CLOUDY" -> "Nhiều mây"
+        "TUNGSTEN" -> "Đèn vàng"
+        "FLUORESCENT" -> "Đèn huỳnh quang"
+        else -> mode
+    }
+    return metadata.whiteBalanceTemperatureKelvin?.let { "$label • ${it}K" } ?: label
+}
+
+private fun formatFocus(metadata: CaptureMetadata): String? {
+    val mode = metadata.focusMode
+    val distance = metadata.focusDistance
+    return when {
+        mode != null && distance != null -> "${formatFocusMode(mode)} • ${formatFocusDistance(distance)}"
+        mode != null -> formatFocusMode(mode)
+        distance != null -> formatFocusDistance(distance)
+        else -> null
+    }
+}
+
+private fun formatFocusMode(mode: String): String = when (mode.uppercase(Locale.US)) {
+    "AUTO" -> "Auto"
+    "MANUAL" -> "Manual"
+    "CONTINUOUS" -> "Continuous"
+    else -> mode
+}
+
+private fun formatFocusDistance(distance: Float): String =
+    if (distance <= 0f) "∞" else String.format(Locale.US, "%.2f m", distance)

@@ -38,29 +38,39 @@ fun StreakHeader(
             .height(56.dp)
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Streak counter badge on the left
         Row(
-            modifier = Modifier
-                .background(Color(0xFFFFF4E5), shape = RoundedCornerShape(12.dp))
-                .border(1.dp, Color(0xFFFFDCC6), shape = RoundedCornerShape(12.dp))
-                .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
-                imageVector = Icons.Default.LocalFireDepartment,
-                contentDescription = "Streak",
-                tint = Color(0xFFE9822B),
-                modifier = Modifier.size(20.dp)
-            )
             Text(
-                text = streakCount.toString(),
-                color = Color(0xFF713700),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
+                text = "Tiến bộ",
+                color = colors.textPrimary,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
             )
+            Row(
+                modifier = Modifier
+                    .background(Color(0xFFFFF4E5), shape = RoundedCornerShape(12.dp))
+                    .border(1.dp, Color(0xFFFFDCC6), shape = RoundedCornerShape(12.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.LocalFireDepartment,
+                    contentDescription = "Streak",
+                    tint = Color(0xFFE9822B),
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    text = streakCount.toString(),
+                    color = Color(0xFF713700),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         }
 
         // Notification button on the right

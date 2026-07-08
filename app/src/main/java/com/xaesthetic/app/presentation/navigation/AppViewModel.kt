@@ -31,8 +31,11 @@ import com.xaesthetic.app.service.analysis.PostCaptureAnalysisCoordinator
 import com.xaesthetic.app.service.image.ImagePreprocessorImpl
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
 
@@ -61,11 +64,59 @@ class AppViewModel(
     val activeDestination: StateFlow<AppDestination> =
         savedStateHandle.getStateFlow(KEY_ACTIVE_DESTINATION, AppDestination.Progress)
 
-    private val _isDetailActive = MutableStateFlow(false)
-    val isDetailActive: StateFlow<Boolean> = _isDetailActive.asStateFlow()
+    private val _galleryDetailPhotoIndex = MutableStateFlow<Int?>(null)
+    val galleryDetailPhotoIndex: StateFlow<Int?> = _galleryDetailPhotoIndex.asStateFlow()
 
-    fun setDetailActive(active: Boolean) {
-        _isDetailActive.value = active
+    private val _gallerySelectMode = MutableStateFlow(false)
+    val gallerySelectMode: StateFlow<Boolean> = _gallerySelectMode.asStateFlow()
+
+    private val _gallerySelectedPhotoIds = MutableStateFlow<Set<String>>(emptySet())
+    val gallerySelectedPhotoIds: StateFlow<Set<String>> = _gallerySelectedPhotoIds.asStateFlow()
+
+    val isDetailActive: StateFlow<Boolean> =
+        galleryDetailPhotoIndex.map { it != null }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun openGalleryDetail(photoIndex: Int) {
+        _galleryDetailPhotoIndex.value = photoIndex
+    }
+
+    fun closeGalleryDetail() {
+        _galleryDetailPhotoIndex.value = null
+    }
+
+    fun enterGallerySelectMode() {
+        _gallerySelectMode.value = true
+    }
+
+    fun exitGallerySelectMode() {
+        _gallerySelectMode.value = false
+        clearGallerySelection()
+    }
+
+    fun toggleGalleryPhotoSelection(photoId: String) {
+        val current = _gallerySelectedPhotoIds.value
+        _gallerySelectedPhotoIds.value = if (photoId in current) current - photoId else current + photoId
+    }
+
+    fun addGalleryPhotoSelection(photoId: String) {
+        _gallerySelectedPhotoIds.value = _gallerySelectedPhotoIds.value + photoId
+    }
+
+    fun selectAllGalleryPhotos(photoIds: Collection<String>) {
+        _gallerySelectedPhotoIds.value = photoIds.toSet()
+    }
+
+    fun clearGallerySelection() {
+        _gallerySelectedPhotoIds.value = emptySet()
+    }
+
+    fun toggleGallerySectionSelection(photoIds: Collection<String>) {
+        val ids = photoIds.toSet()
+        if (ids.isEmpty()) return
+        val current = _gallerySelectedPhotoIds.value
+        val allSelected = ids.all { it in current }
+        _gallerySelectedPhotoIds.value = if (allSelected) current - ids else current + ids
     }
 
     private val _photos = MutableStateFlow<List<CapturedPhoto>>(emptyList())
@@ -100,6 +151,47 @@ class AppViewModel(
     fun exitCamera() {
         val lastDest = savedStateHandle.get<AppDestination>(KEY_LAST_NON_CAMERA_DESTINATION) ?: AppDestination.Progress
         savedStateHandle[KEY_ACTIVE_DESTINATION] = lastDest
+    }
+
+    fun onCameraBack() {
+        savedStateHandle[KEY_ACTIVE_DESTINATION] = AppDestination.Gallery
+    }
+
+    /**
+     * @return true if the back event was consumed in-app; false if the activity should finish.
+     */
+    fun handleSystemBack(): Boolean {
+        if (capturedPhotoPath.value != null) {
+            onReviewBack()
+            return true
+        }
+        if (_galleryDetailPhotoIndex.value != null) {
+            closeGalleryDetail()
+            return true
+        }
+        if (_gallerySelectMode.value) {
+            exitGallerySelectMode()
+            return true
+        }
+        return when (activeDestination.value) {
+            AppDestination.Camera -> {
+                onCameraBack()
+                true
+            }
+            AppDestination.Gallery,
+            AppDestination.Progress -> false
+        }
+    }
+
+    fun onReviewBack() {
+        analysisJob?.cancel()
+        viewModelScope.launch {
+            if (!_reviewAnalysisState.value.photoPersisted) {
+                capturedPhotoPath.value?.let { photoFileStorage.deleteTempFile(it) }
+            }
+            clearPendingCapture()
+            _reviewAnalysisState.value = ReviewAnalysisUiState()
+        }
     }
 
     fun onPhotoCaptured(path: String, metadata: CaptureMetadata) {

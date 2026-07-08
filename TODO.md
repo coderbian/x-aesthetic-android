@@ -607,31 +607,38 @@ Primary references:
 
 Tasks:
 
-- [ ] Build review UI with large photo preview.
-- [ ] Add score card with overall score.
-- [ ] Add details expand/collapse control.
-- [ ] Add AI advice block (`shortComment`, `detailedComment`, `mainSuggestion` from `photo_evaluations`).
-- [ ] Add metric bars:
-  - [ ] lighting
-  - [ ] composition
-  - [ ] subject
-  - [ ] background
-- [ ] Add retake action.
-- [ ] Add save-to-library action.
-- [ ] Add details screen layout for saved photo.
-- [ ] Add photo options menu placeholder:
-  - [ ] share
-  - [ ] delete
-  - [ ] favorite or select
-- [ ] Show loading/skeleton state while deep analysis is running.
-- [ ] Prefer progressive UX: show available info first, then update when analysis completes.
+- [x] Build review UI with large photo preview.
+- [x] Add score card with overall score.
+- [~] Add details expand/collapse control.
+- [x] Add AI advice block (`shortComment`, `detailedComment`, `mainSuggestion` from `photo_evaluations`).
+- [x] Add metric bars:
+  - [x] lighting
+  - [x] composition
+  - [x] subject
+  - [x] background
+- [x] Add retake action.
+- [x] Add save-to-library action.
+- [x] Add details screen layout for saved photo.
+- [x] Add photo options menu placeholder:
+  - [x] share
+  - [x] delete
+  - [~] favorite or select
+- [~] Show loading/skeleton state while deep analysis is running.
+- [x] Prefer progressive UX: show available info first, then update when analysis completes.
 
 Acceptance checks:
 
-- [ ] Result UI works with fake/debug repository data.
-- [ ] Result UI works with real API response persisted in `photo_evaluations`.
-- [ ] User can retake or save photo.
-- [ ] UI resembles review/detail screenshots at layout level.
+- [x] Result UI works with fake/debug repository data.
+- [x] Result UI works with real API response persisted in `photo_evaluations`.
+- [x] User can retake or save photo.
+- [~] UI resembles review/detail screenshots at layout level.
+
+Notes:
+
+- `ReviewScreen` + `PhotoDetailsContent` implement large preview, glass overlay card, overall score, AI advice, and four metric bars.
+- `AppViewModel` wires retake, Analyze Now, Save & Analyze Later, and finish → Gallery; covered by `AppViewModelTest`.
+- Fake + Room path: `FakeRemotePostCaptureAnalysisDataSource` → `PostCaptureAnalysisMapper` → `PhotoMappers` (`PostCaptureAnalysisMapperTest`, `PhotoMappersTest`).
+- Gaps: no inline **Details ^** toggle on review/details overlay (design ref); metadata expand is overflow menu → bottom sheet on details only. `PhotoDetailsScreen` omits `mainSuggestion`; `onToggleFavorite` is passed but unused in details menu (favorite/select live in Gallery batch mode). Loading uses spinners/progress bars, not skeleton placeholders for score/metrics.
 
 ---
 

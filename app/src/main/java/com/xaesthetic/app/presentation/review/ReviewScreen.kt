@@ -42,7 +42,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xaesthetic.app.domain.CaptureMetadata
@@ -57,6 +56,7 @@ fun ReviewScreen(
     captureMetadata: CaptureMetadata,
     analysisState: ReviewAnalysisUiState,
     onRetake: () -> Unit,
+    onBack: () -> Unit,
     onAnalyzeNow: (path: String, metadata: CaptureMetadata) -> Unit,
     onSaveAndAnalyzeLater: (path: String, metadata: CaptureMetadata) -> Unit,
     onFinishReview: () -> Unit,
@@ -72,23 +72,39 @@ fun ReviewScreen(
     val isError = analysisState.phase is AnalysisPhase.Error
     val showResults = evaluation != null && analysisState.phase is AnalysisPhase.Success
 
-    Column(
+    val actionButtonFontSize = 13.sp
+
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black)
     ) {
+        if (bitmap == null) {
+            Text(
+                text = "Không thể tải ảnh đã chụp.",
+                color = colors.danger,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.align(Alignment.Center),
+            )
+        } else {
+            Image(
+                bitmap = bitmap,
+                contentDescription = "Captured photo",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit,
+            )
+        }
+
         Row(
             modifier = Modifier
+                .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .background(colors.surface.copy(alpha = 0.7f))
                 .statusBarsPadding()
                 .padding(horizontal = XAestheticSpacing.spaceSm, vertical = 0.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(
-                onClick = onRetake,
-                enabled = !analysisState.photoPersisted && !isLoading,
-            ) {
+            IconButton(onClick = onBack) {
                 Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
             }
             Text(
@@ -96,47 +112,26 @@ fun ReviewScreen(
                 color = colors.textPrimary,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = XAestheticSpacing.spaceSm)
+                modifier = Modifier.padding(start = XAestheticSpacing.spaceSm),
             )
         }
 
         Box(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            if (bitmap == null) {
-                Text(
-                    text = "Không thể tải ảnh đã chụp.",
-                    color = colors.danger,
-                    fontWeight = FontWeight.Medium
-                )
-            } else {
-                Image(
-                    bitmap = bitmap,
-                    contentDescription = "Captured photo",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
-                )
-            }
-        }
-
-        Box(
-            modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = XAestheticSpacing.spaceMd, vertical = XAestheticSpacing.spaceSm)
                 .background(
-                    colors.surface.copy(alpha = 0.85f),
-                    shape = RoundedCornerShape(16.dp)
+                    colors.surface.copy(alpha = 0.8f),
+                    shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 16.dp, bottomEnd = 16.dp),
                 )
                 .border(
                     width = 1.dp,
-                    color = colors.border.copy(alpha = 0.3f),
-                    shape = RoundedCornerShape(16.dp)
+                    color = colors.border.copy(alpha = 0.25f),
+                    shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 16.dp, bottomEnd = 16.dp),
                 )
-                .padding(horizontal = XAestheticSpacing.spaceMd, vertical = 12.dp)
+                .padding(horizontal = XAestheticSpacing.spaceMd, vertical = 12.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
@@ -163,7 +158,7 @@ fun ReviewScreen(
                                 .height(3.dp)
                                 .clip(CircleShape),
                             color = colors.primary,
-                            trackColor = colors.surfaceSoft,
+                            trackColor = colors.surfaceSoft.copy(alpha = 0.5f),
                         )
                     }
 
@@ -180,25 +175,18 @@ fun ReviewScreen(
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Thử lại")
+                            Text("Thử lại", fontSize = actionButtonFontSize)
                         }
                     }
 
                     showResults -> {
                         EvaluationResultsCard(evaluation = evaluation!!)
                     }
-
-                    else -> {
-                        Text(
-                            text = "Chọn cách xử lý ảnh trước khi tiếp tục.",
-                            color = colors.textSecondary,
-                            fontSize = 12.sp,
-                            textAlign = TextAlign.Start,
-                        )
-                    }
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                if (showResults || isLoading || isError) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
 
                 when {
                     analysisState.canFinishReview -> {
@@ -212,7 +200,7 @@ fun ReviewScreen(
                             shape = RoundedCornerShape(12.dp),
                         ) {
                             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                            Text("Xem thư viện")
+                            Text("Xem thư viện", fontSize = actionButtonFontSize)
                         }
                     }
 
@@ -221,16 +209,16 @@ fun ReviewScreen(
                     else -> {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm)
+                            horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm),
                         ) {
                             OutlinedButton(
                                 onClick = onRetake,
                                 modifier = Modifier.weight(1f),
                                 enabled = analysisState.canSaveAndAnalyzeLater,
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textSecondary),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(12.dp),
                             ) {
-                                Text("Chụp lại")
+                                Text("Chụp lại", fontSize = actionButtonFontSize)
                             }
 
                             Button(
@@ -241,7 +229,7 @@ fun ReviewScreen(
                                     containerColor = colors.primary,
                                     contentColor = colors.surface,
                                 ),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(12.dp),
                             ) {
                                 Icon(
                                     Icons.Default.AutoAwesome,
@@ -249,7 +237,7 @@ fun ReviewScreen(
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Phân tích ngay", fontSize = 12.sp)
+                                Text("Phân tích", fontSize = actionButtonFontSize)
                             }
                         }
 
@@ -261,7 +249,7 @@ fun ReviewScreen(
                         ) {
                             Icon(Icons.Default.SaveAlt, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Lưu & phân tích sau")
+                            Text("Lưu & phân tích sau", fontSize = actionButtonFontSize)
                         }
                     }
                 }

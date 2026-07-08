@@ -260,4 +260,88 @@ class AppViewModelTest {
         viewModel.exitCamera()
         assertEquals(AppDestination.Gallery, viewModel.activeDestination.value)
     }
+
+    @Test
+    fun handleSystemBack_fromCamera_navigatesToGallery() {
+        val viewModel = createViewModel()
+
+        viewModel.setDestination(AppDestination.Progress)
+        viewModel.setDestination(AppDestination.Camera)
+
+        assertTrue(viewModel.handleSystemBack())
+        assertEquals(AppDestination.Gallery, viewModel.activeDestination.value)
+    }
+
+    @Test
+    fun handleSystemBack_onGalleryMainTab_returnsFalseToExitApp() {
+        val viewModel = createViewModel()
+
+        viewModel.setDestination(AppDestination.Gallery)
+
+        assertFalse(viewModel.handleSystemBack())
+        assertEquals(AppDestination.Gallery, viewModel.activeDestination.value)
+    }
+
+    @Test
+    fun handleSystemBack_onProgressMainTab_returnsFalseToExitApp() {
+        val viewModel = createViewModel()
+
+        assertFalse(viewModel.handleSystemBack())
+        assertEquals(AppDestination.Progress, viewModel.activeDestination.value)
+    }
+
+    @Test
+    fun handleSystemBack_fromGalleryDetail_closesDetail() {
+        val viewModel = createViewModel()
+
+        viewModel.setDestination(AppDestination.Gallery)
+        viewModel.openGalleryDetail(2)
+
+        assertTrue(viewModel.handleSystemBack())
+        assertNull(viewModel.galleryDetailPhotoIndex.value)
+    }
+
+    @Test
+    fun handleSystemBack_fromGallerySelectMode_exitsSelectMode() {
+        val viewModel = createViewModel()
+
+        viewModel.setDestination(AppDestination.Gallery)
+        viewModel.enterGallerySelectMode()
+        viewModel.addGalleryPhotoSelection("photo-1")
+
+        assertTrue(viewModel.handleSystemBack())
+        assertFalse(viewModel.gallerySelectMode.value)
+        assertTrue(viewModel.gallerySelectedPhotoIds.value.isEmpty())
+    }
+
+    @Test
+    fun handleSystemBack_fromReview_clearsCapture() = runTest {
+        val fileStorage = FakePhotoFileStorage()
+        val viewModel = createViewModel(fileStorage = fileStorage)
+        viewModel.onPhotoCaptured("/cache/capture_test.jpg", CaptureMetadata())
+
+        assertTrue(viewModel.handleSystemBack())
+        advanceUntilIdle()
+
+        assertNull(viewModel.capturedPhotoPath.value)
+        assertTrue(fileStorage.deletedTempPaths.contains("/cache/capture_test.jpg"))
+    }
+
+    @Test
+    fun onReviewBack_whenPhotoPersisted_doesNotDeleteTempFile() = runTest {
+        val fileStorage = FakePhotoFileStorage()
+        val viewModel = createViewModel(fileStorage = fileStorage)
+        val metadata = CaptureMetadata(captureMode = "AUTO")
+
+        viewModel.onPhotoCaptured("/cache/capture_test.jpg", metadata)
+        viewModel.analyzeNow("/cache/capture_test.jpg", metadata)
+        advanceUntilIdle()
+        fileStorage.deletedTempPaths.clear()
+
+        viewModel.onReviewBack()
+        advanceUntilIdle()
+
+        assertNull(viewModel.capturedPhotoPath.value)
+        assertTrue(fileStorage.deletedTempPaths.isEmpty())
+    }
 }

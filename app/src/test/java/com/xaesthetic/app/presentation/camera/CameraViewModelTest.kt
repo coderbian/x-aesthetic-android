@@ -174,6 +174,36 @@ class CameraViewModelTest {
     }
 
     @Test
+    fun aiCoachToggled_whenActive_clearsPreviewHint() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onEvent(CameraUiEvent.AiCoachToggled)
+        viewModel.deliverPreviewSnapshot("/cache/preview_snapshot.jpg", requestId = 1)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.aiCoachActive)
+
+        viewModel.onEvent(CameraUiEvent.AiCoachToggled)
+
+        assertTrue(viewModel.uiState.value.previewHintState is PreviewHintUiState.Idle)
+        assertFalse(viewModel.uiState.value.aiCoachActive)
+    }
+
+    @Test
+    fun previewHintDismissed_clearsAiCoachActive() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onEvent(CameraUiEvent.AiCoachToggled)
+        viewModel.deliverPreviewSnapshot("/cache/preview_snapshot.jpg", requestId = 1)
+        advanceUntilIdle()
+
+        viewModel.onEvent(CameraUiEvent.PreviewHintDismissed)
+
+        assertTrue(viewModel.uiState.value.previewHintState is PreviewHintUiState.Idle)
+        assertFalse(viewModel.uiState.value.aiCoachActive)
+    }
+
+    @Test
     fun clearPreviewHint_resetsState() {
         val viewModel = createViewModel()
         viewModel.onEvent(CameraUiEvent.AiCoachToggled)

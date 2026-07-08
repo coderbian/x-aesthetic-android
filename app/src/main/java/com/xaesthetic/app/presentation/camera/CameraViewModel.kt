@@ -46,7 +46,7 @@ class CameraViewModel(
             CameraUiEvent.TrayRatioClicked -> openInlineOverlay(CameraOverlay.RatioPicker)
             CameraUiEvent.GridToggled -> toggleGridQuick()
             CameraUiEvent.GridLongPressed, CameraUiEvent.TrayGridClicked -> openOverlay(CameraOverlay.GridSelector)
-            CameraUiEvent.AiCoachToggled, CameraUiEvent.TrayAiGuideClicked -> requestPreviewHintFromCamera()
+            CameraUiEvent.AiCoachToggled, CameraUiEvent.TrayAiGuideClicked -> toggleAiCoach()
             CameraUiEvent.PreviewHintDismissed -> clearPreviewHint()
             CameraUiEvent.TraySettingsClicked -> {
                 collapseTray()
@@ -173,6 +173,17 @@ class CameraViewModel(
         }
     }
 
+    private fun toggleAiCoach() {
+        val hintState = _uiState.value.previewHintState
+        val isHintVisible = _uiState.value.aiCoachActive ||
+            hintState is PreviewHintUiState.Error
+        if (isHintVisible) {
+            clearPreviewHint()
+        } else {
+            requestPreviewHintFromCamera()
+        }
+    }
+
     fun deliverPreviewSnapshot(imageFilePath: String, requestId: Int) {
         if (requestId != activeSnapshotRequestId) {
             deleteSnapshotFile(imageFilePath)
@@ -234,6 +245,8 @@ class CameraViewModel(
     fun clearPreviewHint() {
         previewHintJob?.cancel()
         previewHintJob = null
+        previewHintCooldownUntilMs = 0L
+        activeSnapshotRequestId = 0
         _uiState.update {
             it.copy(
                 previewHintState = PreviewHintUiState.Idle,

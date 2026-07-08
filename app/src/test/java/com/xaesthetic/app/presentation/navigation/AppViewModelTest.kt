@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -47,12 +48,13 @@ class AppViewModelTest {
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
         photoStore: FakeLocalPhotoStore = FakeLocalPhotoStore(),
         fileStorage: FakePhotoFileStorage = FakePhotoFileStorage(),
+        analysisCoordinator: PostCaptureAnalysisCoordinator = createFakeAnalysisCoordinator(photoStore),
         analysisQueueManager: AnalysisQueueManager = createFakeAnalysisQueueManager(photoStore),
     ) = AppViewModel(
         savedStateHandle = savedStateHandle,
         localPhotoStore = photoStore,
         photoFileStorage = fileStorage,
-        analysisCoordinator = createFakeAnalysisCoordinator(photoStore),
+        analysisCoordinator = analysisCoordinator,
         dashboardProgressRepository = FakeDashboardProgressRepository(photoStore),
         analysisQueueManager = analysisQueueManager,
     )
@@ -100,6 +102,63 @@ class AppViewModelTest {
         assertTrue(viewModel.reviewAnalysisState.value.photoPersisted)
         assertEquals(1, photoStore.getAll().size)
         assertEquals(AnalysisStatus.SUCCESS, photoStore.getAll().first().evaluation?.analysisStatus)
+    }
+
+    @Test
+    fun analyzeNow_persistFailure_setsReviewErrorState() = runTest {
+        val viewModel = createViewModel(fileStorage = FakePhotoFileStorage(failOnPersist = true))
+        val metadata = CaptureMetadata(captureMode = "AUTO")
+
+        viewModel.onPhotoCaptured("/cache/capture_test.jpg", metadata)
+        viewModel.analyzeNow("/cache/capture_test.jpg", metadata)
+        advanceUntilIdle()
+
+        val state = viewModel.reviewAnalysisState.value
+        assertTrue(state.phase is AnalysisPhase.Error)
+        assertFalse(state.isLoading)
+        assertFalse(state.photoPersisted)
+    }
+
+    @Test
+    fun analyzeNow_analysisFailure_setsReviewErrorState() = runTest {
+        val photoStore = FakeLocalPhotoStore()
+        val viewModel = createViewModel(
+            photoStore = photoStore,
+            analysisCoordinator = createFakeAnalysisCoordinator(photoStore, shouldFail = true),
+        )
+        val metadata = CaptureMetadata(captureMode = "AUTO")
+
+        viewModel.onPhotoCaptured("/cache/capture_test.jpg", metadata)
+        viewModel.analyzeNow("/cache/capture_test.jpg", metadata)
+        advanceUntilIdle()
+
+        val state = viewModel.reviewAnalysisState.value
+        assertTrue(state.phase is AnalysisPhase.Error)
+        assertFalse(state.isLoading)
+        assertTrue(state.photoPersisted)
+    }
+
+    @Test
+    fun retryReviewAnalysis_failure_setsReviewErrorState() = runTest {
+        val photoStore = FakeLocalPhotoStore()
+        val viewModel = createViewModel(
+            photoStore = photoStore,
+            analysisCoordinator = createFakeAnalysisCoordinator(photoStore, shouldFail = true),
+        )
+        val metadata = CaptureMetadata(captureMode = "AUTO")
+
+        viewModel.onPhotoCaptured("/cache/capture_test.jpg", metadata)
+        viewModel.analyzeNow("/cache/capture_test.jpg", metadata)
+        advanceUntilIdle()
+        assertTrue(viewModel.reviewAnalysisState.value.phase is AnalysisPhase.Error)
+
+        viewModel.retryReviewAnalysis()
+        advanceUntilIdle()
+
+        val state = viewModel.reviewAnalysisState.value
+        assertTrue(state.phase is AnalysisPhase.Error)
+        assertFalse(state.isLoading)
+        assertTrue(state.photoPersisted)
     }
 
     @Test

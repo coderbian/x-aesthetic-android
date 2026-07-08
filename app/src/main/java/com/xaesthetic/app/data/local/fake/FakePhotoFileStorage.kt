@@ -6,7 +6,9 @@ import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-class FakePhotoFileStorage : PhotoFileStorage {
+class FakePhotoFileStorage(
+    private val failOnPersist: Boolean = false,
+) : PhotoFileStorage {
     val deletedPhotoIds = mutableListOf<String>()
     val deletedTempPaths = mutableListOf<String>()
   val persisted = ConcurrentHashMap<String, PersistedPhotoFiles>()
@@ -17,6 +19,9 @@ class FakePhotoFileStorage : PhotoFileStorage {
         tempFilePath: String,
         photoId: String?,
     ): PersistedPhotoFiles {
+        if (failOnPersist) {
+            throw IllegalStateException("Không thể lưu ảnh.")
+        }
         val id = photoId ?: generatePhotoId()
         val result = PersistedPhotoFiles(
             photoId = id,

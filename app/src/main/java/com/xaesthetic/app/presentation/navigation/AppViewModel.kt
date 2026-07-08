@@ -176,8 +176,12 @@ class AppViewModel(
                     pendingPhotoId = photoId,
                     photoPersisted = true,
                 )
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 loadPhotos()
+                setReviewAnalysisError(
+                    photoId = photoId,
+                    message = reviewErrorMessage(e, "Không thể phân tích ảnh. Vui lòng thử lại."),
+                )
             }
         }
     }
@@ -225,8 +229,13 @@ class AppViewModel(
                     pendingPhotoId = photoId,
                     photoPersisted = true,
                 )
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 loadPhotos()
+                setReviewAnalysisError(
+                    photoId = photoId,
+                    message = reviewErrorMessage(e, "Phân tích thất bại. Vui lòng thử lại."),
+                    photoPersisted = true,
+                )
             }
         }
     }
@@ -259,7 +268,11 @@ class AppViewModel(
                 savedStateHandle[KEY_ACTIVE_DESTINATION] = AppDestination.Gallery
                 loadPhotos()
             } catch (e: Exception) {
-                e.printStackTrace()
+                setReviewAnalysisError(
+                    photoId = photoId,
+                    message = reviewErrorMessage(e, "Không thể lưu ảnh. Vui lòng thử lại."),
+                    photoPersisted = false,
+                )
             }
         }
     }
@@ -325,6 +338,22 @@ class AppViewModel(
             capturedAt = Instant.now(),
             deviceModel = Build.MODEL,
         )
+
+    private fun setReviewAnalysisError(
+        photoId: String?,
+        message: String,
+        photoPersisted: Boolean = _reviewAnalysisState.value.photoPersisted,
+    ) {
+        _reviewAnalysisState.value = ReviewAnalysisUiState(
+            phase = AnalysisPhase.Error(message),
+            evaluation = null,
+            pendingPhotoId = photoId,
+            photoPersisted = photoPersisted,
+        )
+    }
+
+    private fun reviewErrorMessage(e: Exception, fallback: String): String =
+        e.message?.takeIf { it.isNotBlank() } ?: fallback
 
     private fun clearPendingCapture() {
         savedStateHandle[KEY_CAPTURED_PHOTO_PATH] = null

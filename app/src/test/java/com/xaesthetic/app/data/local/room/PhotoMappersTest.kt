@@ -83,14 +83,14 @@ class PhotoMappersTest {
     fun toEvaluationEntity_convertsOverallScoreFromIntToFloat() {
         val evaluation = PhotoEvaluation(
             overallScore = 75,
-            summary = "Tóm tắt ngắn",
-            metrics = mapOf(
-                "lighting" to 0.7f,
-                "composition" to 0.6f,
-                "subject" to 0.65f,
-                "background" to 0.55f,
-            ),
-            analyzer = "backend",
+            lightingScore = 0.7f,
+            compositionScore = 0.6f,
+            subjectScore = 0.65f,
+            backgroundScore = 0.55f,
+            shortComment = "Tóm tắt ngắn",
+            detailedComment = "Chi tiết dài hơn.",
+            analysisStatus = "success",
+            provider = "backend",
         )
 
         val entity = PhotoMappers.toEvaluationEntity("photo-1", evaluation)
@@ -115,14 +115,14 @@ class PhotoMappersTest {
             ),
             evaluation = PhotoEvaluation(
                 overallScore = 90,
-                summary = "Rất tốt",
-                metrics = mapOf(
-                    "lighting" to 0.9f,
-                    "composition" to 0.88f,
-                    "subject" to 0.86f,
-                    "background" to 0.84f,
-                ),
-                analyzer = "fake",
+                lightingScore = 0.9f,
+                compositionScore = 0.88f,
+                subjectScore = 0.86f,
+                backgroundScore = 0.84f,
+                shortComment = "Rất tốt",
+                detailedComment = "Rất tốt chi tiết.",
+                analysisStatus = "success",
+                provider = "fake",
             ),
             isFavorite = false,
             source = "camera",

@@ -49,7 +49,14 @@ class FakeLocalPhotoStore(
                 ),
                 evaluation = PhotoEvaluation(
                     overallScore = score,
-                    summary = "Ảnh mẫu cho preview hoặc test.",
+                    lightingScore = 0.75f,
+                    compositionScore = 0.78f,
+                    subjectScore = 0.80f,
+                    backgroundScore = 0.82f,
+                    shortComment = "Ảnh mẫu cho preview hoặc test.",
+                    detailedComment = "Ảnh mẫu chi tiết cho preview hoặc test.",
+                    analysisStatus = "success",
+                    provider = "fake",
                     feedback = listOf(
                         RuleFeedback(
                             source = "CompositionRule",
@@ -59,13 +66,6 @@ class FakeLocalPhotoStore(
                             tags = listOf("Composition"),
                         ),
                     ),
-                    metrics = mapOf(
-                        "composition" to 0.78f,
-                        "lighting" to 0.75f,
-                        "subject" to 0.80f,
-                        "background" to 0.82f,
-                    ),
-                    analyzer = "fake",
                 ),
             )
         }

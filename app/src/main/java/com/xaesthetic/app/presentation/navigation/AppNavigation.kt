@@ -16,6 +16,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,16 +43,22 @@ fun AppNavigation(
 ) {
     val capturedPhotoPath by viewModel.capturedPhotoPath.collectAsStateWithLifecycle()
     val pendingCaptureMetadata by viewModel.pendingCaptureMetadata.collectAsStateWithLifecycle()
+    val reviewAnalysisState by viewModel.reviewAnalysisState.collectAsStateWithLifecycle()
     val activeDestination by viewModel.activeDestination.collectAsStateWithLifecycle()
     val isDetailActive by viewModel.isDetailActive.collectAsStateWithLifecycle()
 
     if (capturedPhotoPath != null) {
+        LaunchedEffect(capturedPhotoPath) {
+            viewModel.startReviewAnalysis()
+        }
         XAestheticTheme {
             ReviewScreen(
                 modifier = Modifier.fillMaxSize(),
                 photoPath = capturedPhotoPath!!,
                 captureMetadata = pendingCaptureMetadata,
+                analysisState = reviewAnalysisState,
                 onRetake = viewModel::onRetake,
+                onRetry = viewModel::retryReviewAnalysis,
                 onSave = { path, metadata ->
                     viewModel.savePhoto(path, metadata)
                 }

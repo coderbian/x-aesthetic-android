@@ -61,26 +61,20 @@ object PhotoMappers {
         existingId: String? = null,
         existingCreatedAt: Long? = null,
     ): PhotoEvaluationEntity {
-        val lighting = evaluation.metrics["lighting"] ?: 0f
-        val composition = evaluation.metrics["composition"] ?: 0f
-        val subject = evaluation.metrics["subject"] ?: 0f
-        val background = evaluation.metrics["background"] ?: 0f
-        val overall = (evaluation.overallScore?.toFloat() ?: 0f) / 10f
-
         return PhotoEvaluationEntity(
             id = existingId ?: UUID.randomUUID().toString(),
             photoId = photoId,
-            overallScore = overall,
-            lightingScore = lighting,
-            compositionScore = composition,
-            subjectScore = subject,
-            backgroundScore = background,
-            shortComment = evaluation.summary,
-            detailedComment = evaluation.summary,
-            mainSuggestion = null,
-            analysisStatus = "success",
-            createdAt = existingCreatedAt ?: System.currentTimeMillis(),
-            provider = evaluation.analyzer.takeIf { it != "pending" },
+            overallScore = (evaluation.overallScore?.toFloat() ?: 0f) / 10f,
+            lightingScore = evaluation.lightingScore,
+            compositionScore = evaluation.compositionScore,
+            subjectScore = evaluation.subjectScore,
+            backgroundScore = evaluation.backgroundScore,
+            shortComment = evaluation.shortComment,
+            detailedComment = evaluation.detailedComment.ifBlank { evaluation.shortComment },
+            mainSuggestion = evaluation.mainSuggestion,
+            analysisStatus = evaluation.analysisStatus,
+            createdAt = evaluation.createdAt?.toEpochMilli() ?: existingCreatedAt ?: System.currentTimeMillis(),
+            provider = evaluation.provider,
         )
     }
 
@@ -106,15 +100,16 @@ object PhotoMappers {
     private fun PhotoEvaluationEntity.toDomain(): PhotoEvaluation {
         return PhotoEvaluation(
             overallScore = (overallScore * 10f).toInt(),
-            summary = shortComment,
-            feedback = emptyList(),
-            metrics = mapOf(
-                "lighting" to lightingScore,
-                "composition" to compositionScore,
-                "subject" to subjectScore,
-                "background" to backgroundScore,
-            ),
-            analyzer = provider ?: "pending",
+            lightingScore = lightingScore,
+            compositionScore = compositionScore,
+            subjectScore = subjectScore,
+            backgroundScore = backgroundScore,
+            shortComment = shortComment,
+            detailedComment = detailedComment,
+            mainSuggestion = mainSuggestion,
+            analysisStatus = analysisStatus,
+            createdAt = Instant.ofEpochMilli(createdAt),
+            provider = provider,
         )
     }
 }

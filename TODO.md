@@ -480,37 +480,37 @@ Goal: implement the main MVP analysis path using an external API (or fake/debug 
 
 No separate feedback table in MVP. Do **not** use: `colorScore`, `contrastScore`, `apiVersion`, `rawSummary`.
 
-- [ ] Define API-oriented analysis contract:
-  - [ ] request input model (image + `capture_metadata` + optional `targetStyle`)
-  - [ ] response DTO
-  - [ ] domain mapping → `photo_evaluations` entity
-  - [ ] error model
-- [ ] Implement image preprocessing before upload:
-  - [ ] resize/downscale
-  - [ ] compress
-  - [ ] preserve enough quality for analysis
-  - [ ] avoid sending full-resolution image unless required
-- [ ] Implement `RemotePhotoAnalysisDataSource` (real backend + `FakeRemotePhotoAnalysisDataSource` for debug).
-- [ ] Implement `PhotoAnalysisRepository`.
-- [~] `PostCaptureAnalysisCoordinator` scaffold exists — wire to Room save of `photo_evaluations`.
-- [ ] Persist analysis result via Room DAO (`photo_evaluations` linked by `photoId`).
-- [ ] Support analysis states in ViewModel/UI:
-  - [ ] idle
-  - [ ] preprocessing
-  - [ ] uploading/analyzing
-  - [ ] success
-  - [ ] error
-  - [ ] retrying
-- [ ] Replace hardcoded mock evaluation in `AppViewModel.savePhoto()` with coordinator + Room write.
+- [x] Define API-oriented analysis contract:
+  - [x] request input model (image + `capture_metadata` + optional `targetStyle`)
+  - [x] response DTO
+  - [x] domain mapping → `photo_evaluations` entity
+  - [x] error model
+- [x] Implement image preprocessing before upload:
+  - [x] resize/downscale
+  - [x] compress
+  - [x] preserve enough quality for analysis
+  - [x] avoid sending full-resolution image unless required
+- [x] Implement `RemotePhotoAnalysisDataSource` (real backend + `FakeRemotePhotoAnalysisDataSource` for debug).
+- [x] Implement `PhotoAnalysisRepository`.
+- [x] `PostCaptureAnalysisCoordinator` wired to Room save of `photo_evaluations`.
+- [x] Persist analysis result via Room DAO (`photo_evaluations` linked by `photoId`).
+- [x] Support analysis states in ViewModel/UI:
+  - [x] idle
+  - [x] preprocessing
+  - [x] uploading/analyzing
+  - [x] success
+  - [x] error
+  - [x] retrying
+- [x] Replace hardcoded mock evaluation in `AppViewModel.savePhoto()` with coordinator + Room write.
 - [ ] Keep local AI, ONNX, Gemma, and full rule engine out of this phase.
 - [ ] Decide later whether a small offline fallback is needed.
 
 Acceptance checks:
 
-- [ ] Review screen triggers analysis for a captured/saved photo.
-- [ ] UI does not freeze while preprocessing/uploading.
-- [ ] Network/API errors show recoverable UI.
-- [ ] Analysis result persists in `photo_evaluations` and maps cleanly to review/gallery UI.
+- [x] Review screen triggers analysis for a captured/saved photo.
+- [x] UI does not freeze while preprocessing/uploading.
+- [x] Network/API errors show recoverable UI.
+- [x] Analysis result persists in `photo_evaluations` and maps cleanly to review/gallery UI.
 
 ---
 

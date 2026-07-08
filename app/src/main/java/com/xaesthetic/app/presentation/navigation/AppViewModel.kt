@@ -8,16 +8,21 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.xaesthetic.app.core.analysis.RuleFeedback
 import com.xaesthetic.app.data.local.CaptureMetadataCodec
 import com.xaesthetic.app.data.local.LocalPhotoStore
 import com.xaesthetic.app.data.local.PhotoFileStorage
 import com.xaesthetic.app.data.local.PhotoFileStorageImpl
 import com.xaesthetic.app.data.local.RoomLocalPhotoStore
 import com.xaesthetic.app.data.local.room.AppDatabase
+import com.xaesthetic.app.data.remote.FakeRemotePhotoAnalysisDataSource
+import com.xaesthetic.app.data.remote.PhotoAnalysisRepositoryImpl
 import com.xaesthetic.app.domain.CaptureMetadata
 import com.xaesthetic.app.domain.CapturedPhoto
-import com.xaesthetic.app.domain.PhotoEvaluation
+import com.xaesthetic.app.presentation.review.ReviewAnalysisUiState
+import com.xaesthetic.app.service.analysis.AnalysisPhase
+import com.xaesthetic.app.service.analysis.PostCaptureAnalysisCoordinator
+import com.xaesthetic.app.service.image.ImagePreprocessorImpl
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +33,7 @@ class AppViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val localPhotoStore: LocalPhotoStore,
     private val photoFileStorage: PhotoFileStorage,
+    private val analysisCoordinator: PostCaptureAnalysisCoordinator,
 ) : ViewModel() {
 
     val capturedPhotoPath: StateFlow<String?> =
@@ -37,6 +43,11 @@ class AppViewModel(
         CaptureMetadataCodec.decode(savedStateHandle.get<String>(KEY_CAPTURE_METADATA)),
     )
     val pendingCaptureMetadata: StateFlow<CaptureMetadata> = _pendingCaptureMetadata.asStateFlow()
+
+    private val _reviewAnalysisState = MutableStateFlow(ReviewAnalysisUiState())
+    val reviewAnalysisState: StateFlow<ReviewAnalysisUiState> = _reviewAnalysisState.asStateFlow()
+
+    private var analysisJob: Job? = null
 
     val activeDestination: StateFlow<AppDestination> =
         savedStateHandle.getStateFlow(KEY_ACTIVE_DESTINATION, AppDestination.Progress)
@@ -201,48 +212,93 @@ class AppViewModel(
     }
 
     fun onPhotoCaptured(path: String, metadata: CaptureMetadata) {
+        val photoId = photoFileStorage.generatePhotoId()
         savedStateHandle[KEY_CAPTURED_PHOTO_PATH] = path
         savedStateHandle[KEY_CAPTURE_METADATA] = CaptureMetadataCodec.encode(metadata)
+        savedStateHandle[KEY_PENDING_PHOTO_ID] = photoId
         _pendingCaptureMetadata.value = metadata
+        _reviewAnalysisState.value = ReviewAnalysisUiState(
+            phase = AnalysisPhase.Idle,
+            evaluation = null,
+            pendingPhotoId = photoId,
+        )
+    }
+
+    fun startReviewAnalysis() {
+        val path = capturedPhotoPath.value ?: return
+        val photoId = _reviewAnalysisState.value.pendingPhotoId
+            ?: savedStateHandle.get<String>(KEY_PENDING_PHOTO_ID)
+            ?: return
+        val metadata = _pendingCaptureMetadata.value
+
+        analysisJob?.cancel()
+        analysisJob = viewModelScope.launch {
+            val photo = CapturedPhoto(
+                id = photoId,
+                filePath = path,
+                metadata = metadata,
+                source = "camera",
+            )
+            try {
+                val evaluation = analysisCoordinator.analyzeWithPhases(photo) { phase ->
+                    _reviewAnalysisState.value = when (phase) {
+                        is AnalysisPhase.Success -> ReviewAnalysisUiState(
+                            phase = phase,
+                            evaluation = phase.evaluation,
+                            pendingPhotoId = photoId,
+                        )
+                        is AnalysisPhase.Error -> ReviewAnalysisUiState(
+                            phase = phase,
+                            evaluation = null,
+                            pendingPhotoId = photoId,
+                        )
+                        else -> ReviewAnalysisUiState(
+                            phase = phase,
+                            evaluation = null,
+                            pendingPhotoId = photoId,
+                        )
+                    }
+                }
+                _reviewAnalysisState.value = ReviewAnalysisUiState(
+                    phase = AnalysisPhase.Success(evaluation),
+                    evaluation = evaluation,
+                    pendingPhotoId = photoId,
+                )
+            } catch (_: Exception) {
+                // Error state already set via onPhase callback
+            }
+        }
+    }
+
+    fun retryReviewAnalysis() {
+        _reviewAnalysisState.value = _reviewAnalysisState.value.copy(
+            phase = AnalysisPhase.Retrying,
+            evaluation = null,
+        )
+        startReviewAnalysis()
     }
 
     fun onRetake() {
+        analysisJob?.cancel()
         viewModelScope.launch {
             capturedPhotoPath.value?.let { photoFileStorage.deleteTempFile(it) }
             clearPendingCapture()
+            _reviewAnalysisState.value = ReviewAnalysisUiState()
         }
     }
 
     fun savePhoto(path: String, metadata: CaptureMetadata) {
+        val analysisState = _reviewAnalysisState.value
+        val evaluation = analysisState.evaluation ?: return
+        val photoId = analysisState.pendingPhotoId ?: return
+
         viewModelScope.launch {
             try {
-                val photoId = photoFileStorage.generatePhotoId()
                 val persisted = photoFileStorage.persistCapturedPhoto(path, photoId)
 
                 val enrichedMetadata = metadata.copy(
                     capturedAt = Instant.now(),
                     deviceModel = Build.MODEL,
-                )
-
-                val mockEvaluation = PhotoEvaluation(
-                    overallScore = (70..95).random(),
-                    summary = "Ảnh mới chụp từ X-Aesthetic. Bố cục tốt và ánh sáng hài hòa.",
-                    feedback = listOf(
-                        RuleFeedback(
-                            source = "CompositionRule",
-                            title = "Quy tắc bố cục",
-                            message = "Chủ thể được sắp xếp hợp lý tạo điểm nhấn thu hút.",
-                            scoreImpact = 0.4f,
-                            tags = listOf("Composition"),
-                        ),
-                    ),
-                    metrics = mapOf(
-                        "composition" to 0.78f,
-                        "lighting" to 0.75f,
-                        "subject" to 0.80f,
-                        "background" to 0.82f,
-                    ),
-                    analyzer = "auto_diagnostic",
                 )
 
                 val newPhoto = CapturedPhoto(
@@ -251,7 +307,7 @@ class AppViewModel(
                     thumbnailPath = persisted.thumbnailPath,
                     createdAt = Instant.now(),
                     metadata = enrichedMetadata,
-                    evaluation = mockEvaluation,
+                    evaluation = evaluation,
                     isFavorite = false,
                     source = "camera",
                 )
@@ -260,6 +316,7 @@ class AppViewModel(
                 photoFileStorage.deleteTempFile(path)
                 loadPhotos()
                 clearPendingCapture()
+                _reviewAnalysisState.value = ReviewAnalysisUiState()
                 savedStateHandle[KEY_ACTIVE_DESTINATION] = AppDestination.Gallery
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -299,12 +356,14 @@ class AppViewModel(
     private fun clearPendingCapture() {
         savedStateHandle[KEY_CAPTURED_PHOTO_PATH] = null
         savedStateHandle[KEY_CAPTURE_METADATA] = null
+        savedStateHandle[KEY_PENDING_PHOTO_ID] = null
         _pendingCaptureMetadata.value = CaptureMetadata()
     }
 
     companion object {
         private const val KEY_CAPTURED_PHOTO_PATH = "captured_photo_path"
         private const val KEY_CAPTURE_METADATA = "captured_metadata"
+        private const val KEY_PENDING_PHOTO_ID = "pending_photo_id"
         private const val KEY_ACTIVE_DESTINATION = "active_destination"
         private const val KEY_LAST_NON_CAMERA_DESTINATION = "last_non_camera_destination"
         private const val KEY_STREAK_COUNT = "streak_count"
@@ -317,7 +376,21 @@ class AppViewModel(
                     AppDatabase.getInstance(application),
                 )
                 val photoFileStorage: PhotoFileStorage = PhotoFileStorageImpl(application)
-                AppViewModel(savedStateHandle, localPhotoStore, photoFileStorage)
+                val imagePreprocessor = ImagePreprocessorImpl(application)
+                val photoAnalysisRepository = PhotoAnalysisRepositoryImpl(
+                    FakeRemotePhotoAnalysisDataSource(),
+                )
+                val analysisCoordinator = PostCaptureAnalysisCoordinator(
+                    imagePreprocessor = imagePreprocessor,
+                    photoAnalysisRepository = photoAnalysisRepository,
+                    localPhotoStore = localPhotoStore,
+                )
+                AppViewModel(
+                    savedStateHandle = savedStateHandle,
+                    localPhotoStore = localPhotoStore,
+                    photoFileStorage = photoFileStorage,
+                    analysisCoordinator = analysisCoordinator,
+                )
             }
         }
     }

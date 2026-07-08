@@ -217,7 +217,7 @@ fun ReviewScreen(
                                 ) {
                                     Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Lưu vào thư viện", fontSize = actionButtonFontSize)
+                                    Text("Lưu ảnh", fontSize = actionButtonFontSize)
                                 }
                             }
                         } else {

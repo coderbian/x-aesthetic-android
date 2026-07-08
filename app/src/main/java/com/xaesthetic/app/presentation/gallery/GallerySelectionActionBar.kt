@@ -61,9 +61,9 @@ fun GallerySelectionActionBar(
             text = {
                 Text(
                     if (selectedCount == 1) {
-                        "Ảnh sẽ bị xóa vĩnh viễn. Bạn có chắc không?"
+                        "Ảnh sẽ được chuyển vào thùng rác. Bạn có chắc không?"
                     } else {
-                        "Xóa $selectedCount ảnh đã chọn? Hành động này không thể hoàn tác."
+                        "$selectedCount ảnh sẽ được chuyển vào thùng rác."
                     },
                 )
             },

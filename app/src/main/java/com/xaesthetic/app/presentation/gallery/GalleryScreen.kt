@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -52,6 +53,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -291,7 +294,8 @@ fun GalleryScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = XAestheticSpacing.spaceMd, vertical = XAestheticSpacing.spaceSm),
+                        .height(56.dp)
+                        .padding(horizontal = XAestheticSpacing.spaceMd),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (gallerySelectMode) {
@@ -363,6 +367,17 @@ fun GalleryScreen(
                         }
                         IconButton(onClick = {}) {
                             Icon(imageVector = Icons.Default.Search, contentDescription = "Search", tint = colors.textSecondary)
+                        }
+                        IconButton(
+                            onClick = {
+                                viewModel.setDestination(com.xaesthetic.app.presentation.navigation.AppDestination.Trash)
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = "Thùng rác",
+                                tint = colors.textSecondary
+                            )
                         }
                     }
                 }

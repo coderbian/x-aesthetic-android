@@ -49,7 +49,27 @@ class RoomLocalPhotoStore(
             .map { PhotoMappers.toDomain(it) }
     }
 
+    override suspend fun getDeleted(): List<CapturedPhoto> = withContext(Dispatchers.IO) {
+        database.photoDao()
+            .getDeletedWithDetailsOnce()
+            .map { PhotoMappers.toDomain(it) }
+    }
+
     override suspend fun delete(id: String): Unit = withContext(Dispatchers.IO) {
+        val existing = database.photoDao().getById(id)
+        if (existing != null) {
+            database.photoDao().update(existing.copy(isDeleted = true))
+        }
+    }
+
+    override suspend fun restore(id: String): Unit = withContext(Dispatchers.IO) {
+        val existing = database.photoDao().getById(id)
+        if (existing != null) {
+            database.photoDao().update(existing.copy(isDeleted = false))
+        }
+    }
+
+    override suspend fun deletePermanently(id: String): Unit = withContext(Dispatchers.IO) {
         database.photoDao().deleteById(id)
     }
 }

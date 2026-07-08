@@ -40,6 +40,8 @@ import com.xaesthetic.app.presentation.design.components.XBottomBar
 import com.xaesthetic.app.presentation.design.xSurfaceColors
 import com.xaesthetic.app.presentation.gallery.GalleryScreen
 import com.xaesthetic.app.presentation.gallery.GallerySelectionActionBar
+import com.xaesthetic.app.presentation.gallery.PhotoDetailsPagerScreen
+import com.xaesthetic.app.presentation.gallery.TrashScreen
 import com.xaesthetic.app.presentation.dashboard.DashboardScreen
 import com.xaesthetic.app.presentation.review.ReviewScreen
 
@@ -157,6 +159,15 @@ fun AppNavigation(
                                 .padding(paddingValues)
                         )
                     }
+                }
+            }
+            AppDestination.Trash -> {
+                XAestheticTheme {
+                    TrashScreen(
+                        viewModel = viewModel,
+                        modifier = Modifier.fillMaxSize(),
+                        onBack = { viewModel.setDestination(AppDestination.Gallery) }
+                    )
                 }
             }
         }

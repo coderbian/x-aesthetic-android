@@ -73,9 +73,19 @@ class AppViewModel(
     private val _gallerySelectedPhotoIds = MutableStateFlow<Set<String>>(emptySet())
     val gallerySelectedPhotoIds: StateFlow<Set<String>> = _gallerySelectedPhotoIds.asStateFlow()
 
+    private val _deletedPhotos = MutableStateFlow<List<CapturedPhoto>>(emptyList())
+    val deletedPhotos: StateFlow<List<CapturedPhoto>> = _deletedPhotos.asStateFlow()
+
+    private val _activeTargetStyle = MutableStateFlow<String?>(null)
+    val activeTargetStyle: StateFlow<String?> = _activeTargetStyle.asStateFlow()
+
+    private val _trashDetailPhotoIndex = MutableStateFlow<Int?>(null)
+    val trashDetailPhotoIndex: StateFlow<Int?> = _trashDetailPhotoIndex.asStateFlow()
+
     val isDetailActive: StateFlow<Boolean> =
-        galleryDetailPhotoIndex.map { it != null }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        kotlinx.coroutines.flow.combine(galleryDetailPhotoIndex, trashDetailPhotoIndex) { galleryIndex, trashIndex ->
+            galleryIndex != null || trashIndex != null
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun openGalleryDetail(photoIndex: Int) {
         _galleryDetailPhotoIndex.value = photoIndex
@@ -83,6 +93,27 @@ class AppViewModel(
 
     fun closeGalleryDetail() {
         _galleryDetailPhotoIndex.value = null
+    }
+
+    fun openTrashDetail(photoIndex: Int) {
+        _trashDetailPhotoIndex.value = photoIndex
+    }
+
+    fun closeTrashDetail() {
+        _trashDetailPhotoIndex.value = null
+    }
+
+    fun setActiveTargetStyle(style: String?) {
+        _activeTargetStyle.value = style
+    }
+
+    fun updatePhotoTargetStyle(photoId: String, style: String?) {
+        viewModelScope.launch {
+            val photo = _photos.value.find { it.id == photoId } ?: return@launch
+            val updated = photo.copy(targetStyle = style)
+            localPhotoStore.save(updated)
+            loadPhotos()
+        }
     }
 
     fun enterGallerySelectMode() {
@@ -137,6 +168,8 @@ class AppViewModel(
         viewModelScope.launch {
             val list = localPhotoStore.getAll()
             _photos.value = list
+            val deleted = localPhotoStore.getDeleted()
+            _deletedPhotos.value = deleted
             _dashboardProgress.value = dashboardProgressRepository.getProgress()
         }
     }
@@ -169,6 +202,10 @@ class AppViewModel(
             closeGalleryDetail()
             return true
         }
+        if (_trashDetailPhotoIndex.value != null) {
+            closeTrashDetail()
+            return true
+        }
         if (_gallerySelectMode.value) {
             exitGallerySelectMode()
             return true
@@ -176,6 +213,10 @@ class AppViewModel(
         return when (activeDestination.value) {
             AppDestination.Camera -> {
                 onCameraBack()
+                true
+            }
+            AppDestination.Trash -> {
+                setDestination(AppDestination.Gallery)
                 true
             }
             AppDestination.Gallery,
@@ -227,6 +268,7 @@ class AppViewModel(
                     metadata = enrichedMetadata,
                     evaluation = PhotoEvaluation(analysisStatus = AnalysisStatus.ANALYZING),
                     isFavorite = false,
+                    targetStyle = _activeTargetStyle.value,
                     source = "camera",
                 )
                 localPhotoStore.save(basePhoto)
@@ -350,6 +392,7 @@ class AppViewModel(
                     metadata = enrichedMetadata,
                     evaluation = PhotoEvaluation(analysisStatus = AnalysisStatus.PENDING),
                     isFavorite = false,
+                    targetStyle = _activeTargetStyle.value,
                     source = "camera",
                 )
                 localPhotoStore.save(photo)
@@ -406,8 +449,26 @@ class AppViewModel(
     fun deletePhotos(photoIds: List<String>) {
         viewModelScope.launch {
             photoIds.forEach { id ->
-                photoFileStorage.deletePhotoFiles(id)
                 localPhotoStore.delete(id)
+            }
+            loadPhotos()
+        }
+    }
+
+    fun restorePhotos(photoIds: List<String>) {
+        viewModelScope.launch {
+            photoIds.forEach { id ->
+                localPhotoStore.restore(id)
+            }
+            loadPhotos()
+        }
+    }
+
+    fun deletePhotosPermanently(photoIds: List<String>) {
+        viewModelScope.launch {
+            photoIds.forEach { id ->
+                photoFileStorage.deletePhotoFiles(id)
+                localPhotoStore.deletePermanently(id)
             }
             loadPhotos()
         }

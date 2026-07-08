@@ -9,7 +9,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.xaesthetic.app.core.analysis.RuleFeedback
 import com.xaesthetic.app.data.local.LocalPhotoStore
-import com.xaesthetic.app.data.local.LocalPhotoStoreImpl
+import com.xaesthetic.app.data.local.RoomLocalPhotoStore
+import com.xaesthetic.app.data.local.room.AppDatabase
 import com.xaesthetic.app.domain.CaptureMetadata
 import com.xaesthetic.app.domain.CapturedPhoto
 import com.xaesthetic.app.domain.PhotoEvaluation
@@ -288,7 +289,9 @@ class AppViewModel(
             initializer {
                 val savedStateHandle = createSavedStateHandle()
                 val application = checkNotNull(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY])
-                val localPhotoStore = LocalPhotoStoreImpl(application)
+                val localPhotoStore: LocalPhotoStore = RoomLocalPhotoStore(
+                    AppDatabase.getInstance(application),
+                )
                 AppViewModel(savedStateHandle, localPhotoStore)
             }
         }

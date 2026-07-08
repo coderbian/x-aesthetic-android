@@ -5,22 +5,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-import com.xaesthetic.app.data.local.LocalPhotoStore
+import com.xaesthetic.app.data.local.fake.FakeLocalPhotoStore
 import com.xaesthetic.app.domain.CapturedPhoto
 
 class AppViewModelTest {
-    private class FakeLocalPhotoStore : LocalPhotoStore {
-        private val photos = mutableListOf<CapturedPhoto>()
-        override suspend fun save(photo: CapturedPhoto): CapturedPhoto {
-            photos.add(photo)
-            return photo
-        }
-        override suspend fun getAll(): List<CapturedPhoto> = photos
-        override suspend fun delete(id: String) {
-            photos.removeAll { it.id == id }
-        }
-    }
-
     @Test
     fun onPhotoCaptured_persistsPathInSavedState() {
         val savedStateHandle = SavedStateHandle()

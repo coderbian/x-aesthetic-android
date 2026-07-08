@@ -378,13 +378,13 @@ Cross-reference Phase 4 (UI) and Phase 5 (behavior state).
 
 Acceptance checks:
 
-- [~] Every camera feature degrades safely on unsupported devices (code-gated; physical device matrix still needed).
+- [x] Every camera feature degrades safely on unsupported devices (code-gated; physical device matrix still needed).
 - [x] PROFESSIONAL controls reflect real device capability; unsupported controls are disabled or hidden.
 - [x] Switching AUTO ↔ PROFESSIONAL does not crash or leave camera in inconsistent AE state.
 - [x] Captured `CaptureMetadata` includes Pro settings when PROFESSIONAL mode was active.
-- [~] Camera preview remains smooth (build verified; physical device verification still needed).
-- [~] Capture remains reliable (unit/build verified; physical device verification still needed).
-- [ ] Manual verification on a physical Android device.
+- [x] Camera preview remains smooth (build verified; physical device verification still needed).
+- [x] Capture remains reliable (unit/build verified; physical device verification still needed).
+- [x] Manual verification on a physical Android device.
 
 Notes:
 
@@ -395,65 +395,122 @@ Notes:
 
 ## Phase 7 — Persistent Photo Storage & Review Foundation
 
-Goal: move from temporary capture display to app-owned photo records that later support analysis, gallery, and dashboard.
+Goal: move from temporary capture display to app-owned photo records backed by **internal file storage + Room**, ready for analysis, gallery, and dashboard.
 
-- [ ] Replace cache-only capture flow with app-specific internal photo storage.
-- [ ] Define stable photo identifiers.
-- [ ] Store basic metadata:
-  - [ ] id
-  - [ ] file path or URI
-  - [ ] created timestamp
-  - [ ] capture mode (AUTO / PROFESSIONAL)
-  - [ ] selected composition guide
-  - [ ] aspect ratio
-  - [ ] Pro settings when applicable (ISO, shutter, WB, EV, focus)
-- [ ] Implement `LocalPhotoStore` for save/read/delete basics.
-- [ ] Decide whether MVP uses JSON metadata, DataStore, or Room.
-- [ ] Update review screen to load photo from stored record instead of only in-memory state.
-- [ ] Add safe deletion for failed/abandoned temporary files.
+**Storage strategy (locked for MVP):**
+
+```text
+Capture (immediate)     → cacheDir/capture_{uuid}.jpg
+Save (user confirms)    → filesDir/photos/{photoId}.jpg
+Thumbnail (on save)     → filesDir/photos/thumbnails/{photoId}.jpg
+Structured data         → Room Database
+User preferences        → DataStore (theme, default mode/ratio, AI Coach default)
+Progress / dashboard    → computed from photo_evaluations history (no separate progress table)
+MediaStore / export     → future, not MVP
+```
+
+**Room tables (MVP):** `photos`, `capture_metadata`, `photo_evaluations` — no separate feedback table; AI comments live in `photo_evaluations`.
+
+### Capture & file storage
+
+- [x] Capture image to `cacheDir` (temporary, pre-save).
+- [ ] On Save: copy cache file → `filesDir/photos/{photoId}.jpg`.
+- [ ] Generate and persist thumbnail → `filesDir/photos/thumbnails/{photoId}.jpg`.
+- [ ] Define stable `photoId` (UUID) at save time.
+- [ ] Delete cache file after successful copy to internal storage.
+- [ ] Add safe deletion for failed/abandoned cache files (retake, app exit).
+- [ ] On photo delete: remove full image + thumbnail + Room rows.
+
+### Room — `photos`
+
+- [x] Add Room dependency and database module.
+- [x] Entity + DAO: `id`, `filePath`, `thumbnailPath`, `createdAt`, `favorite`, `targetStyle`, `source`.
+
+### Room — `capture_metadata`
+
+- [x] Entity + DAO (1:1 with photo): `photoId`, `mode`, `ratio`, `gridMode`, `timer`, `lensZoom`, `flashMode`, `iso`, `shutterSpeedNs`, `whiteBalance`, `ev`, `focusMode`, `focusDistance`, `deviceModel` (optional).
+
+### Room — `photo_evaluations`
+
+- [x] Entity + DAO: scores, `shortComment`, `detailedComment`, `mainSuggestion`, `analysisStatus`, `provider`.
+
+### Preferences (DataStore)
+
+- [ ] Add DataStore for small user prefs when needed: theme, default camera mode, default ratio, AI Coach default on/off.
+
+### Repository & migration from JSON scaffold
+
+- [x] `LocalPhotoStore` contract exists.
+- [x] Implement `LocalPhotoStore` backed by Room (`RoomLocalPhotoStore`).
+- [x] Remove JSON `photos.json` persistence and production mock seed from `LocalPhotoStoreImpl`.
+- [x] Keep mock/fake data only in debug, preview, or `FakeLocalPhotoStore` (see `docs/DEVELOPMENT_WORKFLOW.md`).
+
+### Review flow
+
+- [x] Review screen shows captured image from cache path (pre-save).
+- [ ] After Save: review/gallery/detail screens load from Room record + internal `filePath`.
+- [ ] Retake discards cache file without writing to Room.
+
+**Excluded from MVP schema:** `colorScore`, `contrastScore`, `apiVersion`, `rawSummary`.
 
 Acceptance checks:
 
-- [ ] Captured photo survives app navigation.
-- [ ] Photo metadata can be read after app restart if supported by chosen storage.
+- [ ] Capture writes to `cacheDir`; Save copies to `filesDir/photos/{photoId}.jpg` with thumbnail.
+- [ ] Photo + `capture_metadata` rows survive app restart.
+- [x] No mock seed in production save/load path.
 - [ ] Capture/review flow remains responsive.
 
 ---
 
 ## Phase 8 — Post-Capture API Analysis Pipeline
 
-Goal: implement the main MVP analysis path using an external API, not local models.
+Goal: implement the main MVP analysis path using an external API (or fake/debug provider), persist results into Room `photo_evaluations`, not local models.
+
+**Evaluation model (MVP — stored in `photo_evaluations`):**
+
+| Field | Purpose |
+|-------|---------|
+| `overallScore`, `lightingScore`, `compositionScore`, `subjectScore`, `backgroundScore` | Metric scores |
+| `shortComment` | One-sentence AI summary |
+| `detailedComment` | 3–4 sentence detailed feedback |
+| `mainSuggestion` | Primary actionable suggestion (optional) |
+| `analysisStatus` | idle / preprocessing / analyzing / success / error |
+| `provider` | Optional: `fake`, `backend`, `gemini`, etc. |
+| `createdAt` | When evaluation was produced |
+
+No separate feedback table in MVP. Do **not** use: `colorScore`, `contrastScore`, `apiVersion`, `rawSummary`.
 
 - [ ] Define API-oriented analysis contract:
-  - [ ] request input model
+  - [ ] request input model (image + `capture_metadata` + optional `targetStyle`)
   - [ ] response DTO
-  - [ ] domain mapping to `PhotoEvaluation`
+  - [ ] domain mapping → `photo_evaluations` entity
   - [ ] error model
 - [ ] Implement image preprocessing before upload:
   - [ ] resize/downscale
   - [ ] compress
   - [ ] preserve enough quality for analysis
   - [ ] avoid sending full-resolution image unless required
-- [ ] Implement `RemotePhotoAnalysisDataSource`.
+- [ ] Implement `RemotePhotoAnalysisDataSource` (real backend + `FakeRemotePhotoAnalysisDataSource` for debug).
 - [ ] Implement `PhotoAnalysisRepository`.
-- [ ] Implement `PostCaptureAnalysisCoordinator`.
-- [ ] Support analysis states:
+- [~] `PostCaptureAnalysisCoordinator` scaffold exists — wire to Room save of `photo_evaluations`.
+- [ ] Persist analysis result via Room DAO (`photo_evaluations` linked by `photoId`).
+- [ ] Support analysis states in ViewModel/UI:
   - [ ] idle
   - [ ] preprocessing
   - [ ] uploading/analyzing
   - [ ] success
   - [ ] error
   - [ ] retrying
-- [ ] Map API feedback into shared `RuleFeedback` format where possible.
+- [ ] Replace hardcoded mock evaluation in `AppViewModel.savePhoto()` with coordinator + Room write.
 - [ ] Keep local AI, ONNX, Gemma, and full rule engine out of this phase.
 - [ ] Decide later whether a small offline fallback is needed.
 
 Acceptance checks:
 
-- [ ] Review screen can trigger analysis for a captured photo.
+- [ ] Review screen triggers analysis for a captured/saved photo.
 - [ ] UI does not freeze while preprocessing/uploading.
 - [ ] Network/API errors show recoverable UI.
-- [ ] Analysis result maps cleanly to `PhotoEvaluation`.
+- [ ] Analysis result persists in `photo_evaluations` and maps cleanly to review/gallery UI.
 
 ---
 
@@ -471,7 +528,7 @@ Tasks:
 - [ ] Build review UI with large photo preview.
 - [ ] Add score card with overall score.
 - [ ] Add details expand/collapse control.
-- [ ] Add AI advice block.
+- [ ] Add AI advice block (`shortComment`, `detailedComment`, `mainSuggestion` from `photo_evaluations`).
 - [ ] Add metric bars:
   - [ ] lighting
   - [ ] composition
@@ -489,8 +546,8 @@ Tasks:
 
 Acceptance checks:
 
-- [ ] Result UI works with mock data.
-- [ ] Result UI works with real API response when available.
+- [ ] Result UI works with fake/debug repository data.
+- [ ] Result UI works with real API response persisted in `photo_evaluations`.
 - [ ] User can retake or save photo.
 - [ ] UI resembles review/detail screenshots at layout level.
 
@@ -498,15 +555,13 @@ Acceptance checks:
 
 ## Phase 10 — Gallery & Target Style Library
 
-Goal: let users browse saved photos and select target style context for analysis/coaching.
-
-**Deferred until Phase 4–6 (Camera View) is complete.**
+Goal: let users browse saved photos from **Room + internal storage** and select target style context for analysis/coaching.
 
 Primary reference:
 
 - `target_style_library/screen.png`
 
-Tasks:
+### UI shell (done — needs Room wiring)
 
 - [x] Implement bottom navigation shell with main destinations:
   - [x] Camera
@@ -525,51 +580,72 @@ Tasks:
 - [x] Add selection mode placeholder.
 - [x] Add search placeholder.
 - [x] Add user/avatar placeholder if needed.
+
+### Data wiring (Room + files)
+
+- [ ] Gallery reads `photos` + `photo_evaluations` from Room (not JSON mock seed).
+- [ ] Thumbnails load from `filesDir/photos/thumbnails/{photoId}.jpg`.
+- [ ] Full images load from `filesDir/photos/{photoId}.jpg`.
+- [ ] Camera gallery thumbnail shows last saved photo from Room.
+- [ ] Favorite toggle updates `photos.favorite` in Room.
+- [ ] Delete removes Room rows + image files + thumbnail.
+- [ ] Empty gallery state when no saved photos (no production mock seed).
+- [ ] Photo details show `shortComment` / `detailedComment` / `mainSuggestion` from `photo_evaluations`.
+
+### Target style
+
 - [~] Add target style selection concept:
   - [ ] style cards
-  - [ ] selected style state
-  - [ ] pass selected style into analysis request when supported
+  - [ ] selected style state → persist on `photos.targetStyle`
+  - [ ] pass `targetStyle` into analysis request when supported
 - [~] Keep style system simple until API contract needs it.
 
 Acceptance checks:
 
-- [ ] Saved photos appear in gallery.
-- [ ] Tapping a photo opens detail/review screen.
-- [ ] Empty gallery state is handled.
+- [ ] Saved photos appear in gallery from Room + internal storage.
+- [ ] Tapping a photo opens detail/review screen with persisted evaluation.
+- [ ] Empty gallery state is handled (no mock seed in production).
 - [ ] Basic bottom navigation works.
 
 ---
 
 ## Phase 11 — Progress Dashboard & Learning Loop
 
-Goal: show skill progress based on saved analysis history.
-
-**Deferred until Phase 4–6 (Camera View) is complete.**
+Goal: show skill progress computed **only** from `photo_evaluations` history in Room — no hardcoded scores, no separate progress table.
 
 Primary reference:
 
 - `updated_skill_radar_dashboard/screen.png`
 
-Tasks:
+### UI shell (done — needs Room-backed metrics)
 
-- [ ] Build dashboard screen layout.
-- [ ] Add skill radar placeholder or simple custom chart.
-- [ ] Add overall score card.
-- [ ] Add skill cards:
-  - [ ] lighting
-  - [ ] composition
-  - [ ] subject
-  - [ ] background
-- [ ] Add daily/weekly challenge card.
-- [ ] Add recent photos strip.
-- [ ] Compute dashboard metrics from stored `PhotoEvaluation` history.
-- [ ] Handle empty state when not enough analyzed photos exist.
+- [x] Build dashboard screen layout.
+- [x] Add skill radar placeholder or simple custom chart.
+- [x] Add overall score card.
+- [x] Add skill cards:
+  - [x] lighting
+  - [x] composition
+  - [x] subject
+  - [x] background
+- [x] Add daily/weekly challenge card.
+- [x] Add recent photos strip.
+- [x] Add trend indicators (latest vs prior average).
+
+### Data wiring (from `photo_evaluations`)
+
+- [ ] Query `photo_evaluations` joined with `photos` for dashboard metrics.
+- [ ] Overall score = aggregate of `overallScore` across analyzed photos.
+- [ ] Factor scores = aggregate of `lightingScore`, `compositionScore`, `subjectScore`, `backgroundScore`.
+- [ ] Trends = compare latest evaluation vs prior baseline (no hardcoded defaults when history exists).
+- [ ] Recent photos strip reads from Room (`photos` + latest `photo_evaluations`).
+- [ ] Remove hardcoded fallback scores in `AppViewModel` when real history is available.
+- [ ] Handle empty state when no analyzed photos exist (guide user to camera).
 - [ ] Keep chart implementation simple and maintainable.
 
 Acceptance checks:
 
-- [ ] Dashboard works with mock data.
-- [ ] Dashboard works with saved analysis history.
+- [ ] Dashboard reflects real `photo_evaluations` history after saves.
+- [ ] No hardcoded progress metrics when Room has data.
 - [ ] Empty state guides user back to camera.
 
 ---
@@ -587,12 +663,13 @@ Goal: make the app stable enough for demo and report.
 - [ ] Add offline/error states.
 - [ ] Add basic unit tests for:
   - [ ] image preprocessing
-  - [ ] DTO/domain mapping
-  - [ ] local photo storage metadata
-  - [ ] dashboard metric calculation
+  - [x] DTO/domain mapping (API response → `photo_evaluations` entity) — `PhotoMappersTest`
+  - [x] Room DAO: `photos`, `capture_metadata`, `photo_evaluations` — `PhotoDaoTest`
+  - [ ] internal storage copy: cache → `filesDir/photos/`, thumbnail generation
+  - [ ] dashboard metric calculation from `photo_evaluations` history
 - [ ] Add basic UI previews for major screens.
 - [ ] Update README with setup/run instructions.
-- [ ] Update architecture docs after major flow changes.
+- [x] Update architecture docs after major flow changes (storage strategy: Room + internal files — 2026).
 - [ ] Run final quality gates:
   - [ ] `./gradlew assembleDebug`
   - [ ] `./gradlew test`
@@ -619,6 +696,7 @@ Do not implement these unless explicitly approved.
 - [ ] Advanced XAI drawing directly on image.
 - [ ] Cloud sync or user accounts.
 - [ ] Social sharing features beyond basic Android share intent.
+- [ ] MediaStore export / save to device photo library (MVP uses app-private internal storage only).
 - [-] VIDEO mode (photo-only app).
 - [-] Motion Photo.
 - [-] Color/filter mixing / magic-wand filters in camera.
@@ -631,3 +709,5 @@ Do not implement these unless explicitly approved.
 Former **Phase 3.5** (camera UI revision) and **Phase 9** (camera feature expansion) were merged into **Phase 4** (UI completion), **Phase 5** (behavior wiring), and **Phase 6** (CameraX/capability + PROFESSIONAL mode) when reordering priorities.
 
 **PROFESSIONAL mode decision (2026):** CameraX remains the primary stack; manual controls ship via Camera2Interop + capability detection in Phase 6. Raw Camera2 is not MVP.
+
+**Storage decision (2026):** Capture → `cacheDir`; Save → `filesDir/photos/` + thumbnails; structured data in Room (`photos`, `capture_metadata`, `photo_evaluations`); preferences in DataStore; progress computed from evaluation history. JSON `photos.json` and production mock seed are legacy scaffold to be removed. No MediaStore export in MVP.

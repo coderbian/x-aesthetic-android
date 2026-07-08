@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.xaesthetic.app.domain.CaptureMetadata
 import com.xaesthetic.app.presentation.camera.CameraScreen
 import com.xaesthetic.app.presentation.design.CameraDarkTheme
 import com.xaesthetic.app.presentation.design.XAestheticTheme
@@ -40,6 +41,7 @@ fun AppNavigation(
     viewModel: AppViewModel = viewModel(factory = AppViewModel.Factory),
 ) {
     val capturedPhotoPath by viewModel.capturedPhotoPath.collectAsStateWithLifecycle()
+    val pendingCaptureMetadata by viewModel.pendingCaptureMetadata.collectAsStateWithLifecycle()
     val activeDestination by viewModel.activeDestination.collectAsStateWithLifecycle()
     val isDetailActive by viewModel.isDetailActive.collectAsStateWithLifecycle()
 
@@ -48,6 +50,7 @@ fun AppNavigation(
             ReviewScreen(
                 modifier = Modifier.fillMaxSize(),
                 photoPath = capturedPhotoPath!!,
+                captureMetadata = pendingCaptureMetadata,
                 onRetake = viewModel::onRetake,
                 onSave = { path, metadata ->
                     viewModel.savePhoto(path, metadata)

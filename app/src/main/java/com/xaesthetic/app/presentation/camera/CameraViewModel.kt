@@ -203,6 +203,8 @@ class CameraViewModel : ViewModel() {
             focusMode = proSettings?.focusMode?.name,
             focusDistance = proSettings?.focusDistance,
             horizonAngleDegrees = state.horizonAngleDegrees.takeIf { state.horizonEnabled },
+            lensZoom = state.selectedZoom.label,
+            flashMode = state.flashMode.label,
         )
     }
 

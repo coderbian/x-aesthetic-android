@@ -147,6 +147,23 @@ class PhotoMappersTest {
     }
 
     @Test
+    fun toMetadataEntity_mapsLensFlashAndDevice() {
+        val metadata = CaptureMetadata(
+            captureMode = "AUTO",
+            aspectRatio = "1:1",
+            lensZoom = "2",
+            flashMode = "Auto",
+            deviceModel = "Pixel 8",
+        )
+
+        val entity = PhotoMappers.toMetadataEntity("photo-1", metadata)
+
+        assertEquals("2", entity.lensZoom)
+        assertEquals("Auto", entity.flashMode)
+        assertEquals("Pixel 8", entity.deviceModel)
+    }
+
+    @Test
     fun toDomain_withoutMetadataOrEvaluation_usesDefaults() {
         val details = PhotoWithDetails(
             photo = PhotoEntity(

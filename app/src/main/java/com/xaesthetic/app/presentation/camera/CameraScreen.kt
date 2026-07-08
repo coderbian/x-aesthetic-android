@@ -35,6 +35,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.xaesthetic.app.domain.CaptureMetadata
 import com.xaesthetic.app.presentation.camera.components.CameraBottomControls
 import com.xaesthetic.app.presentation.camera.components.CameraCountdownOverlay
 import com.xaesthetic.app.presentation.camera.components.CameraHorizonSensorEffect
@@ -51,7 +52,7 @@ import com.xaesthetic.app.service.camera.CameraCaptureController
 
 @Composable
 fun CameraScreen(
-    onPhotoCaptured: (String) -> Unit,
+    onPhotoCaptured: (String, CaptureMetadata) -> Unit,
     onGalleryClicked: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -268,7 +269,7 @@ fun CameraScreen(
                             onPhotoCaptured = { path, captureMetadata ->
                                 viewModel.onPhotoCaptured(path, captureMetadata)
                                 viewModel.onCaptureSucceeded()
-                                onPhotoCaptured(path)
+                                onPhotoCaptured(path, captureMetadata)
                             },
                             onError = { message ->
                                 viewModel.onCaptureFailed(message)

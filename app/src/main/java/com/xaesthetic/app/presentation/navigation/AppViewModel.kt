@@ -1,5 +1,6 @@
 package com.xaesthetic.app.presentation.navigation
 
+import android.os.Build
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -8,7 +9,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.xaesthetic.app.core.analysis.RuleFeedback
+import com.xaesthetic.app.data.local.CaptureMetadataCodec
 import com.xaesthetic.app.data.local.LocalPhotoStore
+import com.xaesthetic.app.data.local.PhotoFileStorage
+import com.xaesthetic.app.data.local.PhotoFileStorageImpl
 import com.xaesthetic.app.data.local.RoomLocalPhotoStore
 import com.xaesthetic.app.data.local.room.AppDatabase
 import com.xaesthetic.app.domain.CaptureMetadata
@@ -17,19 +21,22 @@ import com.xaesthetic.app.domain.PhotoEvaluation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.File
 import java.time.Instant
-import java.util.UUID
 
 class AppViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val localPhotoStore: LocalPhotoStore,
+    private val photoFileStorage: PhotoFileStorage,
 ) : ViewModel() {
 
     val capturedPhotoPath: StateFlow<String?> =
         savedStateHandle.getStateFlow(KEY_CAPTURED_PHOTO_PATH, null)
+
+    private val _pendingCaptureMetadata = MutableStateFlow(
+        CaptureMetadataCodec.decode(savedStateHandle.get<String>(KEY_CAPTURE_METADATA)),
+    )
+    val pendingCaptureMetadata: StateFlow<CaptureMetadata> = _pendingCaptureMetadata.asStateFlow()
 
     val activeDestination: StateFlow<AppDestination> =
         savedStateHandle.getStateFlow(KEY_ACTIVE_DESTINATION, AppDestination.Progress)
@@ -77,6 +84,9 @@ class AppViewModel(
     val backgroundTrend = _backgroundTrend.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            photoFileStorage.cleanupAbandonedTempFiles()
+        }
         loadPhotos()
     }
 
@@ -130,7 +140,6 @@ class AppViewModel(
             _backgroundScore.value = 0.58f
         }
 
-        // Calculate trends
         if (list.size < 2) {
             _overallTrend.value = 0f
             _compositionTrend.value = 0f
@@ -191,52 +200,70 @@ class AppViewModel(
         savedStateHandle[KEY_ACTIVE_DESTINATION] = lastDest
     }
 
-    fun onPhotoCaptured(path: String) {
+    fun onPhotoCaptured(path: String, metadata: CaptureMetadata) {
         savedStateHandle[KEY_CAPTURED_PHOTO_PATH] = path
+        savedStateHandle[KEY_CAPTURE_METADATA] = CaptureMetadataCodec.encode(metadata)
+        _pendingCaptureMetadata.value = metadata
     }
 
     fun onRetake() {
-        savedStateHandle[KEY_CAPTURED_PHOTO_PATH] = null
+        viewModelScope.launch {
+            capturedPhotoPath.value?.let { photoFileStorage.deleteTempFile(it) }
+            clearPendingCapture()
+        }
     }
 
     fun savePhoto(path: String, metadata: CaptureMetadata) {
         viewModelScope.launch {
-            val id = UUID.randomUUID().toString()
+            try {
+                val photoId = photoFileStorage.generatePhotoId()
+                val persisted = photoFileStorage.persistCapturedPhoto(path, photoId)
 
-            val mockEvaluation = PhotoEvaluation(
-                overallScore = (70..95).random(),
-                summary = "Ảnh mới chụp từ X-Aesthetic. Bố cục tốt và ánh sáng hài hòa.",
-                feedback = listOf(
-                    RuleFeedback(
-                        source = "CompositionRule",
-                        title = "Quy tắc bố cục",
-                        message = "Chủ thể được sắp xếp hợp lý tạo điểm nhấn thu hút.",
-                        scoreImpact = 0.4f,
-                        tags = listOf("Composition")
-                    )
-                ),
-                metrics = mapOf(
-                    "composition" to 0.78f,
-                    "lighting" to 0.75f,
-                    "subject" to 0.80f,
-                    "background" to 0.82f
-                ),
-                analyzer = "auto_diagnostic"
-            )
+                val enrichedMetadata = metadata.copy(
+                    capturedAt = Instant.now(),
+                    deviceModel = Build.MODEL,
+                )
 
-            val newPhoto = CapturedPhoto(
-                id = id,
-                filePath = path,
-                createdAt = Instant.now(),
-                metadata = metadata.copy(capturedAt = Instant.now()),
-                evaluation = mockEvaluation,
-                isFavorite = false
-            )
+                val mockEvaluation = PhotoEvaluation(
+                    overallScore = (70..95).random(),
+                    summary = "Ảnh mới chụp từ X-Aesthetic. Bố cục tốt và ánh sáng hài hòa.",
+                    feedback = listOf(
+                        RuleFeedback(
+                            source = "CompositionRule",
+                            title = "Quy tắc bố cục",
+                            message = "Chủ thể được sắp xếp hợp lý tạo điểm nhấn thu hút.",
+                            scoreImpact = 0.4f,
+                            tags = listOf("Composition"),
+                        ),
+                    ),
+                    metrics = mapOf(
+                        "composition" to 0.78f,
+                        "lighting" to 0.75f,
+                        "subject" to 0.80f,
+                        "background" to 0.82f,
+                    ),
+                    analyzer = "auto_diagnostic",
+                )
 
-            localPhotoStore.save(newPhoto)
-            loadPhotos()
-            savedStateHandle[KEY_CAPTURED_PHOTO_PATH] = null
-            savedStateHandle[KEY_ACTIVE_DESTINATION] = AppDestination.Gallery
+                val newPhoto = CapturedPhoto(
+                    id = persisted.photoId,
+                    filePath = persisted.filePath,
+                    thumbnailPath = persisted.thumbnailPath,
+                    createdAt = Instant.now(),
+                    metadata = enrichedMetadata,
+                    evaluation = mockEvaluation,
+                    isFavorite = false,
+                    source = "camera",
+                )
+
+                localPhotoStore.save(newPhoto)
+                photoFileStorage.deleteTempFile(path)
+                loadPhotos()
+                clearPendingCapture()
+                savedStateHandle[KEY_ACTIVE_DESTINATION] = AppDestination.Gallery
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 
@@ -262,25 +289,22 @@ class AppViewModel(
     fun deletePhotos(photoIds: List<String>) {
         viewModelScope.launch {
             photoIds.forEach { id ->
-                val photo = _photos.value.find { it.id == id } ?: return@forEach
-                if (!photo.filePath.startsWith("http")) {
-                    try {
-                        val file = File(photo.filePath)
-                        if (file.exists()) {
-                            file.delete()
-                        }
-                    } catch (e: Exception) {
-                        e.printStackTrace()
-                    }
-                }
+                photoFileStorage.deletePhotoFiles(id)
                 localPhotoStore.delete(id)
             }
             loadPhotos()
         }
     }
 
+    private fun clearPendingCapture() {
+        savedStateHandle[KEY_CAPTURED_PHOTO_PATH] = null
+        savedStateHandle[KEY_CAPTURE_METADATA] = null
+        _pendingCaptureMetadata.value = CaptureMetadata()
+    }
+
     companion object {
         private const val KEY_CAPTURED_PHOTO_PATH = "captured_photo_path"
+        private const val KEY_CAPTURE_METADATA = "captured_metadata"
         private const val KEY_ACTIVE_DESTINATION = "active_destination"
         private const val KEY_LAST_NON_CAMERA_DESTINATION = "last_non_camera_destination"
         private const val KEY_STREAK_COUNT = "streak_count"
@@ -292,7 +316,8 @@ class AppViewModel(
                 val localPhotoStore: LocalPhotoStore = RoomLocalPhotoStore(
                     AppDatabase.getInstance(application),
                 )
-                AppViewModel(savedStateHandle, localPhotoStore)
+                val photoFileStorage: PhotoFileStorage = PhotoFileStorageImpl(application)
+                AppViewModel(savedStateHandle, localPhotoStore, photoFileStorage)
             }
         }
     }

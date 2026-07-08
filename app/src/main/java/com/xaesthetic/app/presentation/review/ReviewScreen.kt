@@ -52,6 +52,7 @@ import java.util.Locale
 @Composable
 fun ReviewScreen(
     photoPath: String,
+    captureMetadata: CaptureMetadata,
     onRetake: () -> Unit,
     onSave: (path: String, metadata: CaptureMetadata) -> Unit,
     modifier: Modifier = Modifier,
@@ -232,7 +233,7 @@ fun ReviewScreen(
                     }
 
                     Button(
-                        onClick = { onSave(photoPath, CaptureMetadata()) },
+                        onClick = { onSave(photoPath, captureMetadata) },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.surface),
                         shape = RoundedCornerShape(12.dp)

@@ -456,7 +456,11 @@ fun GalleryScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "Không có bức ảnh nào trong mục này.",
+                                    text = if (photos.isEmpty()) {
+                                        "Chưa có ảnh nào. Hãy chụp và lưu từ Camera."
+                                    } else {
+                                        "Không có bức ảnh nào trong mục này."
+                                    },
                                     color = colors.textMuted,
                                     fontSize = 16.sp
                                 )
@@ -581,7 +585,7 @@ private fun PhotoGridItem(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             AsyncImage(
-                url = photo.filePath,
+                url = photo.thumbnailPath ?: photo.filePath,
                 contentDescription = photo.evaluation?.summary ?: "Photo",
                 modifier = Modifier.fillMaxSize()
             )

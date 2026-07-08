@@ -43,15 +43,15 @@ object PhotoMappers {
             ratio = metadata.aspectRatio ?: "3:4",
             gridMode = metadata.compositionGuide,
             timer = metadata.timerSeconds?.toString(),
-            lensZoom = null,
-            flashMode = null,
+            lensZoom = metadata.lensZoom,
+            flashMode = metadata.flashMode,
             iso = metadata.iso,
             shutterSpeedNs = metadata.exposureTimeNs,
             whiteBalance = metadata.whiteBalanceTemperatureKelvin,
             ev = metadata.exposureCompensation,
             focusMode = metadata.focusMode,
             focusDistance = metadata.focusDistance,
-            deviceModel = null,
+            deviceModel = metadata.deviceModel,
         )
     }
 
@@ -97,6 +97,9 @@ object PhotoMappers {
             exposureCompensation = ev,
             focusMode = focusMode,
             focusDistance = focusDistance,
+            lensZoom = lensZoom,
+            flashMode = flashMode,
+            deviceModel = deviceModel,
         )
     }
 

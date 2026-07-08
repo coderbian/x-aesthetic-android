@@ -414,12 +414,12 @@ MediaStore / export     → future, not MVP
 ### Capture & file storage
 
 - [x] Capture image to `cacheDir` (temporary, pre-save).
-- [ ] On Save: copy cache file → `filesDir/photos/{photoId}.jpg`.
-- [ ] Generate and persist thumbnail → `filesDir/photos/thumbnails/{photoId}.jpg`.
-- [ ] Define stable `photoId` (UUID) at save time.
-- [ ] Delete cache file after successful copy to internal storage.
-- [ ] Add safe deletion for failed/abandoned cache files (retake, app exit).
-- [ ] On photo delete: remove full image + thumbnail + Room rows.
+- [x] On Save: copy cache file → `filesDir/photos/{photoId}.jpg`.
+- [x] Generate and persist thumbnail → `filesDir/photos/thumbnails/{photoId}.jpg`.
+- [x] Define stable `photoId` (UUID) at save time.
+- [x] Delete cache file after successful copy to internal storage.
+- [x] Add safe deletion for failed/abandoned cache files (retake, app exit).
+- [x] On photo delete: remove full image + thumbnail + Room rows.
 
 ### Room — `photos`
 
@@ -448,17 +448,17 @@ MediaStore / export     → future, not MVP
 ### Review flow
 
 - [x] Review screen shows captured image from cache path (pre-save).
-- [ ] After Save: review/gallery/detail screens load from Room record + internal `filePath`.
-- [ ] Retake discards cache file without writing to Room.
+- [x] After Save: review/gallery/detail screens load from Room record + internal `filePath`.
+- [x] Retake discards cache file without writing to Room.
 
 **Excluded from MVP schema:** `colorScore`, `contrastScore`, `apiVersion`, `rawSummary`.
 
 Acceptance checks:
 
-- [ ] Capture writes to `cacheDir`; Save copies to `filesDir/photos/{photoId}.jpg` with thumbnail.
-- [ ] Photo + `capture_metadata` rows survive app restart.
+- [x] Capture writes to `cacheDir`; Save copies to `filesDir/photos/{photoId}.jpg` with thumbnail.
+- [x] Photo + `capture_metadata` rows survive app restart.
 - [x] No mock seed in production save/load path.
-- [ ] Capture/review flow remains responsive.
+- [x] Capture/review flow remains responsive.
 
 ---
 

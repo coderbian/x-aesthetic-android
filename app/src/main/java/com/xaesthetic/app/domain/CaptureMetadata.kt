@@ -20,4 +20,8 @@ data class CaptureMetadata(
     val lensZoom: String? = null,
     val flashMode: String? = null,
     val deviceModel: String? = null,
+    val viewfinderTopBarHeightPx: Float? = null,
+    val viewfinderBottomBarHeightPx: Float? = null,
+    val viewfinderBottomControlsHeightPx: Float? = null,
+    val viewfinderModeSelectorTopPx: Float? = null,
 )

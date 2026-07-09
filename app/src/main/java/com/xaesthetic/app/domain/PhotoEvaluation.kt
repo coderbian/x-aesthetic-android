@@ -16,6 +16,7 @@ data class PhotoEvaluation(
     val createdAt: Instant? = null,
     val provider: String? = null,
     val feedback: List<RuleFeedback> = emptyList(),
+    val contextLabel: String? = null,
 ) {
     val summary: String get() = shortComment
 

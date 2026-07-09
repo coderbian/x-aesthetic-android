@@ -1,6 +1,7 @@
 package com.xaesthetic.app.presentation.camera.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FlashOff
@@ -52,7 +53,9 @@ fun FlashModeIcon(
                 color = if (enabled) colors.textPrimary else colors.textDisabled,
                 fontSize = (iconSize.value * 0.34f).sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.BottomEnd),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 1.dp, bottom = 1.dp),
             )
         }
     }

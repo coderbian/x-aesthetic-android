@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -28,6 +29,7 @@ import com.xaesthetic.app.presentation.design.xSurfaceColors
 @Composable
 fun StreakHeader(
     streakCount: Int,
+    onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = xSurfaceColors
@@ -73,19 +75,39 @@ fun StreakHeader(
             }
         }
 
-        // Notification button on the right
-        IconButton(
-            onClick = { /* Handle notifications click */ },
-            modifier = Modifier
-                .size(40.dp)
-                .background(colors.surfaceSoft, CircleShape)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.Notifications,
-                contentDescription = "Notifications",
-                tint = colors.primary,
-                modifier = Modifier.size(20.dp)
-            )
+            // Settings button
+            IconButton(
+                onClick = onSettingsClick,
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(colors.surfaceSoft, CircleShape)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = "Cài đặt",
+                    tint = colors.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            // Notification button
+            IconButton(
+                onClick = { /* Handle notifications click */ },
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(colors.surfaceSoft, CircleShape)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Notifications,
+                    contentDescription = "Notifications",
+                    tint = colors.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
     }
 }

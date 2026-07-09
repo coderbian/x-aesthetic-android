@@ -81,7 +81,9 @@ fun CameraGridSelectorDialog(
                 onClick = { onSelected(null) },
             )
 
-            CompositionGuide.entries.forEach { guide ->
+            // GoldenSpiral, Tunnel, GoldenTriangle, GoldenRectangle tạm thời ẩn
+            val visibleGuides = CompositionGuide.entries.filter { it.isVisible }
+            visibleGuides.forEach { guide ->
                 GridOptionRow(
                     title = guide.title,
                     subtitle = guide.subtitle,

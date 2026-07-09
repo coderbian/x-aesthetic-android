@@ -1,0 +1,246 @@
+package com.xaesthetic.app.data.remote
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
+import com.google.gson.Gson
+import com.google.gson.JsonObject
+import com.xaesthetic.app.data.local.ApiKeyProvider
+import com.xaesthetic.app.data.remote.dto.PostCaptureAnalysisResponseDto
+import com.xaesthetic.app.data.remote.dto.PreviewHintResponseDto
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+class GeminiClient(
+    private val apiKeyManager: ApiKeyProvider
+) {
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .writeTimeout(20, TimeUnit.SECONDS)
+        .build()
+
+    private val gson = Gson()
+
+    fun requestPreviewHint(
+        imagePath: String,
+        promptText: String
+    ): PreviewHintResponseDto {
+        val base64Image = encodeImageToBase64(imagePath) ?: throw PreviewHintException("Không thể đọc ảnh preview.")
+        val apiKey = apiKeyManager.getApiKey()
+
+        // We use gemini-3.1-flash-lite which supports responseSchema structured output
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=$apiKey"
+
+        val requestBodyJson = """
+        {
+          "contents": [
+            {
+              "parts": [
+                {
+                  "text": ${gson.toJson(promptText)}
+                },
+                {
+                  "inlineData": {
+                    "mimeType": "image/jpeg",
+                    "data": "$base64Image"
+                  }
+                }
+              ]
+            }
+          ],
+          "generationConfig": {
+            "responseMimeType": "application/json",
+            "responseSchema": {
+              "type": "OBJECT",
+              "properties": {
+                "message": {
+                  "type": "STRING",
+                  "description": "Chỉ dẫn ngắn gọn bằng Tiếng Việt (2-3 câu) giúp căn chỉnh góc máy, thông số (ISO, Shutter speed, EV) để chụp tốt hơn."
+                },
+                "category": {
+                  "type": "STRING",
+                  "enum": ["LIGHTING", "COMPOSITION", "EXPOSURE", "FOCUS", "BACKGROUND"]
+                },
+                "confidence": {
+                  "type": "NUMBER"
+                }
+              },
+              "required": ["message", "category", "confidence"]
+            }
+          }
+        }
+        """.trimIndent()
+
+        val mediaType = "application/json; charset=utf-8".toMediaType()
+        val request = Request.Builder()
+            .url(url)
+            .post(requestBodyJson.toRequestBody(mediaType))
+            .build()
+
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                val errorMsg = response.body?.string() ?: ""
+                throw PreviewHintException("Gemini API Error (code ${response.code}): $errorMsg")
+            }
+
+            val bodyString = response.body?.string() ?: throw PreviewHintException("Không nhận được dữ liệu từ Gemini.")
+            return parsePreviewHintResponse(bodyString)
+        }
+    }
+
+    fun requestPostCaptureAnalysis(
+        imagePath: String,
+        promptText: String
+    ): PostCaptureAnalysisResponseDto {
+        val base64Image = encodeImageToBase64(imagePath) ?: throw PreviewHintException("Không thể đọc ảnh để phân tích.")
+        val apiKey = apiKeyManager.getApiKey()
+
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=$apiKey"
+
+        val requestBodyJson = """
+        {
+          "contents": [
+            {
+              "parts": [
+                {
+                  "text": ${gson.toJson(promptText)}
+                },
+                {
+                  "inlineData": {
+                    "mimeType": "image/jpeg",
+                    "data": "$base64Image"
+                  }
+                }
+              ]
+            }
+          ],
+          "generationConfig": {
+            "responseMimeType": "application/json",
+            "responseSchema": {
+              "type": "OBJECT",
+              "properties": {
+                "lightingScore": {
+                  "type": "NUMBER",
+                  "description": "Điểm ánh sáng từ 0.0 đến 1.0 (nhân 10 lên sẽ ra điểm thang 10)"
+                },
+                "compositionScore": {
+                  "type": "NUMBER",
+                  "description": "Điểm bố cục từ 0.0 đến 1.0"
+                },
+                "subjectScore": {
+                  "type": "NUMBER",
+                  "description": "Điểm chủ thể từ 0.0 đến 1.0"
+                },
+                "backgroundScore": {
+                  "type": "NUMBER",
+                  "description": "Điểm hậu cảnh từ 0.0 đến 1.0"
+                },
+                "shortComment": {
+                  "type": "STRING",
+                  "description": "Nhận xét rất ngắn gọn, súc tích (1 câu Tiếng Việt)"
+                },
+                "detailedComment": {
+                  "type": "STRING",
+                  "description": "Nhận xét chi tiết đầy đủ bằng Tiếng Việt"
+                },
+                "mainSuggestion": {
+                  "type": "STRING",
+                  "description": "Một gợi ý hành động cụ thể để cải thiện lần sau bằng Tiếng Việt"
+                },
+                "contextLabel": {
+                  "type": "STRING",
+                  "description": "Phân loại bối cảnh/loại ảnh (ví dụ: Chân dung, Phong cảnh, Đồ vật, Món ăn, Tài liệu... bằng Tiếng Việt và viết hoa chữ cái đầu)"
+                }
+              },
+              "required": ["lightingScore", "compositionScore", "subjectScore", "backgroundScore", "shortComment", "detailedComment", "mainSuggestion", "contextLabel"]
+            }
+          }
+        }
+        """.trimIndent()
+
+        val mediaType = "application/json; charset=utf-8".toMediaType()
+        val request = Request.Builder()
+            .url(url)
+            .post(requestBodyJson.toRequestBody(mediaType))
+            .build()
+
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                val errorMsg = response.body?.string() ?: ""
+                throw PreviewHintException("Gemini API Error (code ${response.code}): $errorMsg")
+            }
+
+            val bodyString = response.body?.string() ?: throw PreviewHintException("Không nhận được dữ liệu từ Gemini.")
+            return parsePostCaptureResponse(bodyString)
+        }
+    }
+
+    private fun parsePreviewHintResponse(jsonResponse: String): PreviewHintResponseDto {
+        val root = gson.fromJson(jsonResponse, JsonObject::class.java)
+        val candidates = root.getAsJsonArray("candidates")
+        val content = candidates.get(0).asJsonObject.getAsJsonObject("content")
+        val parts = content.getAsJsonArray("parts")
+        val text = parts.get(0).asJsonObject.get("text").asString
+
+        // The text contains structured JSON according to responseSchema
+        val data = gson.fromJson(text, JsonObject::class.java)
+        val message = data.get("message").asString
+        val category = data.get("category").asString.lowercase()
+        val confidence = data.get("confidence").asFloat
+
+        return PreviewHintResponseDto(
+            message = message,
+            category = category,
+            confidence = confidence
+        )
+    }
+
+    private fun parsePostCaptureResponse(jsonResponse: String): PostCaptureAnalysisResponseDto {
+        val root = gson.fromJson(jsonResponse, JsonObject::class.java)
+        val candidates = root.getAsJsonArray("candidates")
+        val content = candidates.get(0).asJsonObject.getAsJsonObject("content")
+        val parts = content.getAsJsonArray("parts")
+        val text = parts.get(0).asJsonObject.get("text").asString
+
+        val data = gson.fromJson(text, JsonObject::class.java)
+        // Standardize any score (0-1, 0-10, or 0-100) to 0.0 - 1.0 range.
+        fun normalizeScore(score: Float): Float {
+            return when {
+                score > 10.0f -> score / 100f
+                score > 1.0f -> score / 10f
+                else -> score
+            }.coerceIn(0.0f, 1.0f)
+        }
+
+        return PostCaptureAnalysisResponseDto(
+            lightingScore = normalizeScore(data.get("lightingScore").asFloat),
+            compositionScore = normalizeScore(data.get("compositionScore").asFloat),
+            subjectScore = normalizeScore(data.get("subjectScore").asFloat),
+            backgroundScore = normalizeScore(data.get("backgroundScore").asFloat),
+            shortComment = data.get("shortComment").asString,
+            detailedComment = data.get("detailedComment").asString,
+            mainSuggestion = data.get("mainSuggestion").asString,
+            provider = "gemini-3.1-flash-lite",
+            contextLabel = data.get("contextLabel")?.asString
+        )
+    }
+
+    private fun encodeImageToBase64(imagePath: String): String? {
+        val file = File(imagePath)
+        if (!file.exists()) return null
+
+        val bitmap = BitmapFactory.decodeFile(imagePath) ?: return null
+        val outputStream = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, outputStream)
+        val bytes = outputStream.toByteArray()
+        bitmap.recycle()
+
+        return Base64.encodeToString(bytes, Base64.NO_WRAP)
+    }
+}

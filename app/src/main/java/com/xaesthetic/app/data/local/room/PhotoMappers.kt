@@ -9,15 +9,19 @@ import java.util.UUID
 object PhotoMappers {
     fun toDomain(details: PhotoWithDetails): CapturedPhoto {
         val photo = details.photo
+        val metadata = details.metadata?.toDomain(photo.createdAt) ?: CaptureMetadata(
+            capturedAt = Instant.ofEpochMilli(photo.createdAt),
+        )
+        val evaluation = details.evaluations.firstOrNull()?.toDomain()?.copy(
+            contextLabel = metadata.contextLabel
+        )
         return CapturedPhoto(
             id = photo.id,
             filePath = photo.filePath,
             thumbnailPath = photo.thumbnailPath,
             createdAt = Instant.ofEpochMilli(photo.createdAt),
-            metadata = details.metadata?.toDomain(photo.createdAt) ?: CaptureMetadata(
-                capturedAt = Instant.ofEpochMilli(photo.createdAt),
-            ),
-            evaluation = details.evaluations.firstOrNull()?.toDomain(),
+            metadata = metadata,
+            evaluation = evaluation,
             isFavorite = photo.favorite,
             targetStyle = photo.targetStyle,
             source = photo.source,
@@ -54,6 +58,7 @@ object PhotoMappers {
             focusMode = metadata.focusMode,
             focusDistance = metadata.focusDistance,
             deviceModel = metadata.deviceModel,
+            contextLabel = metadata.contextLabel,
         )
     }
 
@@ -96,6 +101,7 @@ object PhotoMappers {
             lensZoom = lensZoom,
             flashMode = flashMode,
             deviceModel = deviceModel,
+            contextLabel = contextLabel,
         )
     }
 

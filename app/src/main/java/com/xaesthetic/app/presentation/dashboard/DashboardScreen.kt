@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +38,10 @@ import com.xaesthetic.app.presentation.design.xSurfaceColors
 import com.xaesthetic.app.presentation.navigation.AppDestination
 import com.xaesthetic.app.presentation.navigation.AppViewModel
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import com.xaesthetic.app.presentation.dashboard.components.ApiKeySettingsDialog
+
 @Composable
 fun DashboardScreen(
     viewModel: AppViewModel,
@@ -45,11 +50,20 @@ fun DashboardScreen(
     val colors = xSurfaceColors
     val dashboardProgress by viewModel.dashboardProgress.collectAsStateWithLifecycle()
     val scrollState = rememberScrollState()
+    var showSettingsDialog by remember { mutableStateOf(false) }
 
     val streakCount = when (val state = dashboardProgress) {
         is DashboardProgressState.Empty -> 0
         is DashboardProgressState.InsufficientData -> state.metrics.streakCount
         is DashboardProgressState.Ready -> state.metrics.streakCount
+    }
+
+    if (showSettingsDialog) {
+        ApiKeySettingsDialog(
+            currentApiKey = viewModel.getApiKey(),
+            onSave = { viewModel.saveApiKey(it) },
+            onDismiss = { showSettingsDialog = false }
+        )
     }
 
     Column(
@@ -59,6 +73,7 @@ fun DashboardScreen(
     ) {
         StreakHeader(
             streakCount = streakCount,
+            onSettingsClick = { showSettingsDialog = true },
             modifier = Modifier.fillMaxWidth()
         )
 

@@ -265,13 +265,13 @@ class CameraViewModelTest {
         )
 
         viewModel.onEvent(CameraUiEvent.FlashClicked)
-        viewModel.onEvent(CameraUiEvent.LensZoomSelected(LensZoom.Three))
+        viewModel.onEvent(CameraUiEvent.LensZoomSelected(LensZoom.TwoX))
         viewModel.onEvent(CameraUiEvent.CameraCapabilitiesUpdated(capabilities))
 
         val state = viewModel.uiState.value
         assertEquals(FlashMode.Off, state.flashMode)
-        assertEquals(listOf(LensZoom.OneX, LensZoom.Two), state.availableZoomOptions)
-        assertEquals(LensZoom.OneX, state.selectedZoom)
+        assertEquals(listOf(LensZoom.HalfX, LensZoom.OneX, LensZoom.TwoX), state.availableZoomOptions)
+        assertEquals(LensZoom.TwoX, state.selectedZoom)
     }
 
     @Test
@@ -367,9 +367,9 @@ class CameraViewModelTest {
     fun lensZoomSelected_updatesSelectedZoom() {
         val viewModel = createViewModel()
 
-        viewModel.onEvent(CameraUiEvent.LensZoomSelected(LensZoom.Two))
+        viewModel.onEvent(CameraUiEvent.LensZoomSelected(LensZoom.TwoX))
 
-        assertEquals(LensZoom.Two, viewModel.uiState.value.selectedZoom)
+        assertEquals(LensZoom.TwoX, viewModel.uiState.value.selectedZoom)
     }
 
     @Test

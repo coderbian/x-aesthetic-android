@@ -90,7 +90,7 @@ private fun CompactProBar(
                 state = state,
                 selected = false,
                 compact = true,
-                onClick = { onControlSelected(control) },
+                modifier = Modifier.clickable { onControlSelected(control) },
             )
         }
     }
@@ -131,7 +131,6 @@ private fun ExpandedProBar(
                     state = state,
                     selected = control == activeControl,
                     compact = false,
-                    onClick = { onControlSelected(control) },
                 )
             }
         }
@@ -144,7 +143,7 @@ private fun ProControlText(
     state: CameraUiState,
     selected: Boolean,
     compact: Boolean,
-    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = cameraColors
     val manual = state.isManual(control)
@@ -152,7 +151,7 @@ private fun ProControlText(
     val value = state.valueLabel(control)
 
     Column(
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {

@@ -24,5 +24,6 @@ object PostCaptureAnalysisMapper {
             analysisStatus = "success",
             createdAt = Instant.now(),
             provider = dto.provider,
+            contextLabel = dto.contextLabel,
         )
 }

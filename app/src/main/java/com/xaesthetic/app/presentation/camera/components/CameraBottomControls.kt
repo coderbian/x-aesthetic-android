@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material3.Icon
@@ -39,6 +42,7 @@ fun CameraBottomControls(
     onCapture: () -> Unit,
     modifier: Modifier = Modifier,
     captureEnabled: Boolean,
+    onModeSelectorPositioned: (Float) -> Unit = {},
 ) {
     val colors = cameraColors
     val controlsEnabled = captureEnabled && state.countdownRemaining == null
@@ -63,10 +67,11 @@ fun CameraBottomControls(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier.clickable(
-                    enabled = state.lastCapturedPhotoPath != null,
-                    onClick = { onEvent(CameraUiEvent.GalleryClicked) },
-                ),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(
+                        onClick = { onEvent(CameraUiEvent.GalleryClicked) },
+                    ),
             ) {
                 CameraGalleryThumbnail(photoPath = state.lastCapturedPhotoPath)
             }
@@ -90,6 +95,7 @@ fun CameraBottomControls(
                     imageVector = Icons.Default.Cameraswitch,
                     contentDescription = "Switch camera",
                     tint = if (switchCameraEnabled) colors.textPrimary else colors.textDisabled,
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }
@@ -97,6 +103,7 @@ fun CameraBottomControls(
         ModeSelector(
             selected = state.cameraMode,
             onSelected = { onEvent(CameraUiEvent.ModeSelected(it)) },
+            onPositioned = onModeSelectorPositioned,
         )
     }
 }
@@ -105,13 +112,16 @@ fun CameraBottomControls(
 private fun ModeSelector(
     selected: CameraMode,
     onSelected: (CameraMode) -> Unit,
+    onPositioned: (Float) -> Unit = {},
 ) {
     val colors = cameraColors
 
     Row(
         horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceLg),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
+        modifier = Modifier
+            .padding(top = 2.dp, bottom = 4.dp)
+            .onGloballyPositioned { onPositioned(it.positionInWindow().y) },
     ) {
         CameraMode.entries.forEach { mode ->
             val isSelected = mode == selected

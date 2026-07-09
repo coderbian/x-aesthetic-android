@@ -21,7 +21,10 @@ import com.xaesthetic.app.data.local.room.AppDatabase
 import com.xaesthetic.app.domain.AnalysisStatus
 import com.xaesthetic.app.domain.DashboardProgressRepository
 import com.xaesthetic.app.domain.DashboardProgressState
-import com.xaesthetic.app.data.remote.FakeRemotePostCaptureAnalysisDataSource
+import com.xaesthetic.app.data.local.ApiKeyManager
+import com.xaesthetic.app.data.local.ApiKeyProvider
+import com.xaesthetic.app.data.remote.GeminiClient
+import com.xaesthetic.app.data.remote.RemotePostCaptureAnalysisDataSourceImpl
 import com.xaesthetic.app.data.remote.PhotoAnalysisRepositoryImpl
 import com.xaesthetic.app.domain.CaptureMetadata
 import com.xaesthetic.app.domain.CapturedPhoto
@@ -48,6 +51,7 @@ class AppViewModel(
     private val analysisCoordinator: PostCaptureAnalysisCoordinator,
     private val dashboardProgressRepository: DashboardProgressRepository,
     private val analysisQueueManager: AnalysisQueueManager,
+    private val apiKeyManager: ApiKeyProvider,
 ) : ViewModel() {
 
     val capturedPhotoPath: StateFlow<String?> =
@@ -576,8 +580,10 @@ class AppViewModel(
                     localPhotoStore = localPhotoStore,
                 )
                 val imagePreprocessor = ImagePreprocessorImpl(application)
+                val apiKeyManager = ApiKeyManager(application)
+                val geminiClient = GeminiClient(apiKeyManager)
                 val photoAnalysisRepository = PhotoAnalysisRepositoryImpl(
-                    FakeRemotePostCaptureAnalysisDataSource(),
+                    RemotePostCaptureAnalysisDataSourceImpl(geminiClient, localPhotoStore),
                 )
                 val analysisCoordinator = PostCaptureAnalysisCoordinator(
                     imagePreprocessor = imagePreprocessor,
@@ -596,8 +602,12 @@ class AppViewModel(
                     analysisCoordinator = analysisCoordinator,
                     dashboardProgressRepository = dashboardProgressRepository,
                     analysisQueueManager = analysisQueueManager,
+                    apiKeyManager = apiKeyManager,
                 )
             }
         }
     }
+
+    fun getApiKey(): String = apiKeyManager.getApiKey()
+    fun saveApiKey(key: String) = apiKeyManager.saveApiKey(key)
 }

@@ -75,6 +75,11 @@ fun CameraScreen(
         CameraCaptureController(context)
     }
     var topBarHeightPx by remember { mutableFloatStateOf(0f) }
+    var bottomBarHeightPx by remember { mutableFloatStateOf(0f) }
+    var bottomControlsHeightPx by remember { mutableFloatStateOf(0f) }
+    var modeSelectorTopPx by remember { mutableFloatStateOf(0f) }
+
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -100,7 +105,14 @@ fun CameraScreen(
             val path = withContext(Dispatchers.IO) {
                 PreviewSnapshotCapturer.captureToCacheFile(context, previewView)
             }
-            viewModel.deliverPreviewSnapshot(path, requestId)
+            viewModel.deliverPreviewSnapshot(
+                imageFilePath = path,
+                requestId = requestId,
+                topBar = topBarHeightPx,
+                bottomBar = bottomBarHeightPx,
+                bottomControls = bottomControlsHeightPx,
+                modeSelectorTop = modeSelectorTopPx
+            )
         } catch (e: Exception) {
             viewModel.onPreviewSnapshotFailed(e.message, requestId)
         }
@@ -156,6 +168,7 @@ fun CameraScreen(
         uiState.flashMode,
         uiState.cameraCapabilities,
         uiState.selectedZoom,
+        uiState.zoomRatio,
         uiState.cameraMode,
         uiState.proCameraSettings,
     ) {
@@ -189,6 +202,9 @@ fun CameraScreen(
         CameraViewfinderHost(
             aspectRatio = uiState.aspectRatio,
             topBarHeightPx = topBarHeightPx,
+            bottomBarHeightPx = bottomBarHeightPx,
+            bottomControlsHeightPx = bottomControlsHeightPx,
+            modeSelectorHeightPx = modeSelectorTopPx,
             previewView = previewView,
         ) { _, frameModifier ->
             CameraViewfinderOverlay(
@@ -248,55 +264,72 @@ fun CameraScreen(
                 )
             }
 
-            CameraLensFunctionRow(
-                state = uiState,
-                onEvent = viewModel::onEvent,
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned { coordinates ->
+                        bottomBarHeightPx = coordinates.size.height.toFloat()
+                    }
+            ) {
+                CameraLensFunctionRow(
+                    state = uiState,
+                    onEvent = viewModel::onEvent,
+                )
 
-            uiState.error?.let { error ->
-                Text(
-                    text = error.message(),
-                    color = colors.danger,
-                    style = XAestheticTextStyle.caption,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = XAestheticSpacing.spaceMd),
+                uiState.error?.let { error ->
+                    Text(
+                        text = error.message(),
+                        color = colors.danger,
+                        style = XAestheticTextStyle.caption,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = XAestheticSpacing.spaceMd),
+                    )
+                }
+
+                CameraBottomControls(
+                    state = uiState,
+                    onEvent = { event ->
+                        if (event == CameraUiEvent.GalleryClicked) {
+                            onGalleryClicked()
+                        } else {
+                            viewModel.onEvent(event)
+                        }
+                    },
+                    captureEnabled = uiState.isCameraReady && !uiState.isCapturing,
+                    onCapture = {
+                        if (uiState.countdownRemaining != null) {
+                            viewModel.onCaptureCountdownTap()
+                            return@CameraBottomControls
+                        }
+                        viewModel.clearError()
+                        viewModel.onCaptureClicked {
+                            viewModel.onCaptureStarted()
+                            val metadata = viewModel.currentCaptureMetadata(
+                                topBar = topBarHeightPx,
+                                bottomBar = bottomBarHeightPx,
+                                bottomControls = bottomControlsHeightPx,
+                                modeSelectorTop = modeSelectorTopPx
+                            )
+                            cameraController.capturePhoto(
+                                metadata = metadata,
+                                onPhotoCaptured = { path, captureMetadata ->
+                                    viewModel.onPhotoCaptured(path, captureMetadata)
+                                    viewModel.onCaptureSucceeded()
+                                    onPhotoCaptured(path, captureMetadata)
+                                },
+                                onError = { message ->
+                                    viewModel.onCaptureFailed(message)
+                                },
+                            )
+                        }
+                    },
+                    onModeSelectorPositioned = { modeSelectorTopPx = it },
+                    modifier = Modifier.onGloballyPositioned { coordinates ->
+                        bottomControlsHeightPx = coordinates.size.height.toFloat()
+                    },
                 )
             }
-
-            CameraBottomControls(
-                state = uiState,
-                onEvent = { event ->
-                    if (event == CameraUiEvent.GalleryClicked) {
-                        onGalleryClicked()
-                    } else {
-                        viewModel.onEvent(event)
-                    }
-                },
-                captureEnabled = uiState.isCameraReady && !uiState.isCapturing,
-                onCapture = {
-                    if (uiState.countdownRemaining != null) {
-                        viewModel.onCaptureCountdownTap()
-                        return@CameraBottomControls
-                    }
-                    viewModel.clearError()
-                    viewModel.onCaptureClicked {
-                        viewModel.onCaptureStarted()
-                        val metadata = viewModel.currentCaptureMetadata()
-                        cameraController.capturePhoto(
-                            metadata = metadata,
-                            onPhotoCaptured = { path, captureMetadata ->
-                                viewModel.onPhotoCaptured(path, captureMetadata)
-                                viewModel.onCaptureSucceeded()
-                                onPhotoCaptured(path, captureMetadata)
-                            },
-                            onError = { message ->
-                                viewModel.onCaptureFailed(message)
-                            },
-                        )
-                    }
-                },
-            )
         }
 
         CameraOverlayHost(
@@ -306,11 +339,16 @@ fun CameraScreen(
 
         CameraCountdownOverlay(remainingSeconds = uiState.countdownRemaining)
 
+
+
         if (uiState.isCapturing) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(colors.background.copy(alpha = 0.35f)),
+                    .background(androidx.compose.ui.graphics.Color.Transparent)
+                    .pointerInput(Unit) {
+                        detectTapGestures { /* Block touches while capturing */ }
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator(color = colors.primary)
@@ -345,7 +383,7 @@ private fun applyHardwareCameraSettings(
         cameraController.setFlashMode(state.flashMode.toImageCaptureFlashMode())
     }
     cameraController.setZoomRatio(
-        zoomRatio = state.selectedZoom.value,
+        zoomRatio = state.zoomRatio,
         capabilities = state.cameraCapabilities,
     )
     if (state.cameraMode == CameraMode.Professional) {

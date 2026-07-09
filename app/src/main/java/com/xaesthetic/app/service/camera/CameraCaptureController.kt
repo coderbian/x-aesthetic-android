@@ -2,12 +2,16 @@ package com.xaesthetic.app.service.camera
 
 import android.content.Context
 import android.hardware.camera2.CameraCaptureSession
+import android.util.Size
 import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.core.AspectRatio
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageCapture
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -58,8 +62,29 @@ class CameraCaptureController(
             {
                 try {
                     val provider = cameraProviderFuture.get()
+                    
+                    val aspectStrategy = if (targetAspectRatio != null) {
+                        AspectRatioStrategy(targetAspectRatio, AspectRatioStrategy.FALLBACK_RULE_AUTO)
+                    } else {
+                        AspectRatioStrategy(AspectRatio.RATIO_4_3, AspectRatioStrategy.FALLBACK_RULE_AUTO)
+                    }
+
+                    val previewResolutionSelector = ResolutionSelector.Builder()
+                        .setAspectRatioStrategy(aspectStrategy)
+                        .build()
+
+                    val captureResolutionSelector = ResolutionSelector.Builder()
+                        .setAspectRatioStrategy(aspectStrategy)
+                        .setResolutionStrategy(
+                            ResolutionStrategy(
+                                Size(2560, 1920), // Target ~5MP (detailed but fast)
+                                ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
+                            )
+                        )
+                        .build()
+
                     val previewBuilder = Preview.Builder()
-                        .applyTargetAspectRatio(targetAspectRatio)
+                        .setResolutionSelector(previewResolutionSelector)
                     val monitor = LiveCameraReadoutMonitor { readout ->
                         liveReadoutListener?.let { listener ->
                             mainExecutor.execute { listener(readout) }
@@ -72,9 +97,10 @@ class CameraCaptureController(
                     val preview = previewBuilder
                         .build()
                         .also { it.surfaceProvider = previewView.surfaceProvider }
+                    
                     imageCapture = ImageCapture.Builder()
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
-                        .applyTargetAspectRatio(targetAspectRatio)
+                        .setResolutionSelector(captureResolutionSelector)
                         .build()
 
                     provider.unbindAll()
@@ -163,7 +189,31 @@ class CameraCaptureController(
             ContextCompat.getMainExecutor(context),
             object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
-                    onPhotoCaptured(outputFile.absolutePath, metadata)
+                    Thread {
+                        val targetRatio = when (metadata.aspectRatio) {
+                            "1:1" -> 1.0f
+                            "3:4" -> 3f / 4f
+                            "9:16" -> 9f / 16f
+                            "Full" -> {
+                                val dm = context.resources.displayMetrics
+                                val screenWidth = minOf(dm.widthPixels, dm.heightPixels)
+                                val screenHeight = maxOf(dm.widthPixels, dm.heightPixels)
+                                screenWidth.toFloat() / screenHeight.toFloat()
+                            }
+                            else -> null
+                        }
+
+                        val isFront = lensFacing == CameraLensFacing.Front
+                        com.xaesthetic.app.core.BitmapUtils.processCapturedPhotoFile(
+                            outputFile.absolutePath,
+                            targetRatio,
+                            isFront
+                        )
+
+                        ContextCompat.getMainExecutor(context).execute {
+                            onPhotoCaptured(outputFile.absolutePath, metadata)
+                        }
+                    }.start()
                 }
 
                 override fun onError(exception: ImageCaptureException) {
@@ -190,18 +240,4 @@ private fun CameraLensFacing.toCameraSelectorLensFacing(): Int {
     }
 }
 
-private fun Preview.Builder.applyTargetAspectRatio(targetAspectRatio: Int?): Preview.Builder {
-    return if (targetAspectRatio != null) {
-        setTargetAspectRatio(targetAspectRatio)
-    } else {
-        this
-    }
-}
-
-private fun ImageCapture.Builder.applyTargetAspectRatio(targetAspectRatio: Int?): ImageCapture.Builder {
-    return if (targetAspectRatio != null) {
-        setTargetAspectRatio(targetAspectRatio)
-    } else {
-        this
-    }
-}
+// Deprecated target aspect ratio functions removed as we use ResolutionSelector now.

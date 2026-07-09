@@ -32,4 +32,5 @@ data class CaptureMetadataEntity(
     val focusMode: String? = null,
     val focusDistance: Float? = null,
     val deviceModel: String? = null,
+    val contextLabel: String? = null,
 )

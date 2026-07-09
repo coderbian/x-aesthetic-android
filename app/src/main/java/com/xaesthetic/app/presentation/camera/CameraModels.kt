@@ -8,9 +8,9 @@ enum class AspectRatio(val label: String) {
 }
 
 enum class LensZoom(val label: String, val value: Float) {
+    HalfX("0,5", 0.5f),
     OneX("1x", 1f),
-    Two("2", 2f),
-    Three("3", 3f),
+    TwoX("2", 2f),
 }
 
 enum class CameraMode(val label: String) {
@@ -21,14 +21,20 @@ enum class CameraMode(val label: String) {
 enum class CompositionGuide(
     val title: String,
     val subtitle: String,
+    val isVisible: Boolean = true,
 ) {
-    RuleOfThirds("Rule of Thirds", "Lưới chia 3x3"),
-    GoldenRatio("Golden Ratio", "Tỷ lệ vàng"),
-    GoldenTriangle("Golden Triangle", "Tam giác vàng"),
-    LShape("L Shape", "Bố cục chữ L"),
+    RuleOfThirds("Rule of Thirds", "Quy tắc 1/3"),
+    GoldenSpiral("Golden Spiral", "Đường xoáy tỷ lệ vàng", isVisible = false),
     Diagonal("Diagonal", "Đường chéo"),
-    Centered("Centered", "Bố cục trung tâm"),
-    LeadingLines("Leading Lines", "Đường dẫn hướng"),
+    Triangle("Triangle", "Đường kim tự tháp"),
+    SCurve("S-Curve", "Đường chữ S", isVisible = false),
+    LShape("L-Shape", "Đường chữ L"),
+    Radial("Radial", "Đường tỏa"),
+    Tunnel("Tunnel", "Đường hầm", isVisible = false),
+    GoldenTriangle("Golden Triangle", "Tam giác tỷ lệ vàng", isVisible = false),
+    Circle("Circle", "Đường tròn"),
+    GoldenRectangle("Golden Rectangle", "Chữ nhật tỷ lệ vàng", isVisible = false),
+    Centered("Centered", "Đường chữ thập"),
 }
 
 enum class FlashMode(val label: String) {

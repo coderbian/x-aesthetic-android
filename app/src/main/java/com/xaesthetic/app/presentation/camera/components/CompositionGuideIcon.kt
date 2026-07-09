@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -21,49 +20,70 @@ fun CompositionGuideIcon(
     Canvas(modifier = modifier) {
         val scale = size.minDimension / 24f
         when (guide) {
-            null -> drawGridOff(tint, scale)
-            CompositionGuide.RuleOfThirds -> drawSvgPath(
-                "M8 3V21M16 3V21M3 8H21M3 16H21",
-                tint,
-                scale,
-                strokeWidth = 1.5f,
-            )
-            CompositionGuide.GoldenRatio -> drawSvgPath(
-                "M12 21C16.9706 21 21 16.9706 21 12M12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12M12 21V12M21 12H12M12 12V6M12 12H16.5",
-                tint,
-                scale,
-                strokeWidth = 1.2f,
-            )
-            CompositionGuide.GoldenTriangle -> drawSvgPath(
-                "M12 4L20 18H4L12 4Z",
-                tint,
-                scale,
-                strokeWidth = 1.2f,
-            )
-            CompositionGuide.LShape -> drawSvgPath(
-                "M6 4V18H20",
-                tint,
-                scale,
-                strokeWidth = 1.5f,
-            )
-            CompositionGuide.Diagonal -> drawSvgPath(
-                "M4 20L20 4",
-                tint,
-                scale,
-                strokeWidth = 1.5f,
-            )
-            CompositionGuide.Centered -> drawSvgPath(
-                "M12 8V16M8 12H16M12 3V5M12 19V21M3 12H5M19 12H21",
-                tint,
-                scale,
-                strokeWidth = 1.5f,
-            )
-            CompositionGuide.LeadingLines -> drawSvgPath(
-                "M4 20L11 12M20 20L13 12M12 12V4",
-                tint,
-                scale,
-                strokeWidth = 1.5f,
-            )
+            null ->
+                // Off — grid with slash
+                drawGridOff(tint, scale)
+
+            CompositionGuide.RuleOfThirds ->
+                // 3×3 grid lines
+                drawSvgPath("M8 3V21M16 3V21M3 8H21M3 16H21", tint, scale, 1.5f)
+
+            CompositionGuide.GoldenSpiral ->
+                // Spiral approximation
+                drawSvgPath(
+                    "M21 3C21 12.94 13.38 21 4 21M21 3C21 3 14 3 14 10C14 16 21 16 21 21M14 10C14 6 17 3 21 3",
+                    tint, scale, 1.3f,
+                )
+
+            CompositionGuide.Diagonal ->
+                // Two diagonal lines
+                drawSvgPath("M3 21L21 3M3 3L21 21", tint, scale, 1.5f)
+
+            CompositionGuide.Triangle ->
+                // Pyramid / equilateral triangle
+                drawSvgPath("M12 3L21 21H3L12 3Z", tint, scale, 1.5f)
+
+            CompositionGuide.SCurve ->
+                // S curve
+                drawSvgPath(
+                    "M12 21C7 21 3 17.5 3 13.5C3 10 7 9 12 9C17 9 21 8 21 4.5C21 2 18 0 15 0",
+                    tint, scale, 1.4f,
+                )
+
+            CompositionGuide.LShape ->
+                // L shape
+                drawSvgPath("M6 4V18H20", tint, scale, 1.5f)
+
+            CompositionGuide.Radial ->
+                // Starburst / radial lines from center
+                drawSvgPath(
+                    "M12 12L3 3M12 12L21 3M12 12L3 21M12 12L21 21M12 12L12 2M12 12L12 22M12 12L2 12M12 12L22 12",
+                    tint, scale, 1.2f,
+                )
+
+            CompositionGuide.Tunnel ->
+                // Concentric rectangles (tunnel effect)
+                drawSvgPath(
+                    "M3 3H21V21H3V3ZM6 6H18V18H6V6ZM9 9H15V15H9V9Z" +
+                        "M3 3L6 6M21 3L18 6M21 21L18 18M3 21L6 18",
+                    tint, scale, 1.2f,
+                )
+
+            CompositionGuide.GoldenTriangle ->
+                // X diagonals + two perpendiculars
+                drawSvgPath("M3 21L21 3M3 3L21 21M3 3L11 12M21 21L13 12", tint, scale, 1.2f)
+
+            CompositionGuide.Circle ->
+                // Circle
+                drawSvgPath("M12 2C12 2 20 7 20 12C20 17 12 22 12 22C12 22 4 17 4 12C4 7 12 2 12 2Z", tint, scale, 1.4f)
+
+            CompositionGuide.GoldenRectangle ->
+                // Golden rectangle subdivisions
+                drawSvgPath("M3 3H21V21H3V3ZM15 3V21M15 9H21M15 9L3 21", tint, scale, 1.3f)
+
+            CompositionGuide.Centered ->
+                // Center cross
+                drawSvgPath("M12 3V21M3 12H21", tint, scale, 1.5f)
         }
     }
 }

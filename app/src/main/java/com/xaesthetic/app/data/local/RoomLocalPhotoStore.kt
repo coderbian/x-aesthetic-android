@@ -25,7 +25,13 @@ class RoomLocalPhotoStore(
                 photoDao.update(photoEntity)
             }
 
-            metadataDao.insert(PhotoMappers.toMetadataEntity(photo.id, photo.metadata))
+            // Sync contextLabel from evaluation to metadata if present
+            val finalMetadata = if (photo.evaluation?.contextLabel != null && photo.metadata.contextLabel != photo.evaluation.contextLabel) {
+                photo.metadata.copy(contextLabel = photo.evaluation.contextLabel)
+            } else {
+                photo.metadata
+            }
+            metadataDao.insert(PhotoMappers.toMetadataEntity(photo.id, finalMetadata))
 
             photo.evaluation?.let { evaluation ->
                 val existingEval = evaluationDao.getByPhotoId(photo.id)

@@ -87,11 +87,14 @@ import com.xaesthetic.app.domain.CaptureMetadata
 import com.xaesthetic.app.domain.isAnalysisFailed
 import com.xaesthetic.app.domain.isAnalysisInProgress
 import com.xaesthetic.app.domain.isSuccessfulAnalysis
+import com.xaesthetic.app.presentation.design.components.XChip
+import com.xaesthetic.app.presentation.design.components.XChipVariant
 import com.xaesthetic.app.presentation.design.XAestheticShapes
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.xSurfaceColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.xaesthetic.app.presentation.gallery.CategoryTranslator.translateCategory
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -431,6 +434,14 @@ fun PhotoDetailsContent(
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.5.sp,
                                 )
+                                photo.metadata.contextLabel?.takeIf { it.isNotBlank() }?.let { category ->
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    XChip(
+                                        text = translateCategory(category),
+                                        onClick = {},
+                                        variant = XChipVariant.Default
+                                    )
+                                }
                             }
                             if (!isFromTrash) {
                                 IconButton(
@@ -705,6 +716,7 @@ private fun buildCaptureMetadataRows(metadata: CaptureMetadata, formattedDate: S
     metadata.timerSeconds?.takeIf { it > 0 }?.let { rows += "Hẹn giờ" to "${it}s" }
     metadata.horizonAngleDegrees?.let { rows += "Chân trời" to String.format(Locale.US, "%.1f°", it) }
     metadata.deviceModel?.let { rows += "Thiết bị" to it }
+    metadata.contextLabel?.takeIf { it.isNotBlank() }?.let { rows += "Danh mục" to translateCategory(it) }
     return rows
 }
 
@@ -723,6 +735,7 @@ private fun metadataIconFor(label: String): ImageVector = when (label) {
     "Hẹn giờ" -> Icons.Default.Timer
     "Chân trời" -> Icons.Default.Straighten
     "Thiết bị" -> Icons.Default.Smartphone
+    "Danh mục" -> Icons.Default.Info
     else -> Icons.Default.Info
 }
 

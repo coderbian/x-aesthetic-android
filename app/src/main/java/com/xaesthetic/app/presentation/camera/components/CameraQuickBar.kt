@@ -56,7 +56,7 @@ fun CameraQuickBar(
                 imageVector = Icons.Default.Close,
                 contentDescription = null,
                 tint = colors.textPrimary,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(20.dp),
             )
         }
 
@@ -69,7 +69,7 @@ fun CameraQuickBar(
         ) {
             FlashModeIcon(
                 flashMode = state.flashMode,
-                iconSize = 24.dp,
+                iconSize = 20.dp,
                 enabled = state.cameraCapabilities.flashSupported,
             )
         }
@@ -84,13 +84,13 @@ fun CameraQuickBar(
                 imageVector = Icons.Default.Straighten,
                 contentDescription = null,
                 tint = if (state.horizonEnabled) colors.active else colors.textPrimary,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(20.dp),
             )
         }
 
         Box(
             modifier = Modifier
-                .size(48.dp)
+                .size(38.dp)
                 .clip(CircleShape)
                 .background(
                     if (state.gridActive) colors.active.copy(alpha = 0.18f) else colors.surfaceSoft,
@@ -104,7 +104,7 @@ fun CameraQuickBar(
             CompositionGuideIcon(
                 guide = if (state.gridActive) state.compositionGuide else null,
                 tint = if (state.gridActive) colors.active else colors.textPrimary,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(20.dp),
             )
         }
 
@@ -122,7 +122,7 @@ fun CameraQuickBar(
                     PreviewHintUiState.Requesting, is PreviewHintUiState.Success -> colors.primary
                     PreviewHintUiState.Idle -> colors.textPrimary
                 },
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(20.dp),
             )
         }
     }
@@ -142,7 +142,7 @@ private fun QuickBarIconButton(
 
     Box(
         modifier = modifier
-            .size(48.dp)
+            .size(38.dp)
             .clip(CircleShape)
             .background(
                 when {

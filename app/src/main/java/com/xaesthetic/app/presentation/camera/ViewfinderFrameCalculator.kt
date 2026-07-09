@@ -7,57 +7,58 @@ data class ViewfinderFrame(
     val height: Float,
 )
 
-/** Bias for 1:1 vertical placement: 0 = top, 0.5 = center; lower values shift preview upward. */
-const val ONE_ONE_VERTICAL_BIAS = 0.35f
-
 fun computeViewfinderFrame(
     aspectRatio: AspectRatio,
     screenWidthPx: Float,
     screenHeightPx: Float,
     topBarHeightPx: Float,
+    bottomBarHeightPx: Float = 0f,
+    bottomControlsHeightPx: Float = 0f,
+    // Tọa độ Y tuyệt đối (positionInWindow().y) của hàng AUTO/PROFESSIONAL.
+    // Đây chính là cạnh dưới hàng shutter = mốc đáy cho preview 9:16.
+    modeSelectorHeightPx: Float = 0f,
 ): ViewfinderFrame {
     require(screenWidthPx > 0f && screenHeightPx > 0f) {
         "Screen dimensions must be positive."
     }
 
+    val topBar     = if (topBarHeightPx    > 0f) topBarHeightPx    else 150f
+    // bottomBar = zoom row + shutter area + nav bar → đỉnh hàng zoom
+    val bottomBar  = if (bottomBarHeightPx > 0f) bottomBarHeightPx else 500f
+
+    // Vùng trống giữa đáy top bar và đỉnh hàng zoom (dùng cho 1:1, 3:4)
+    val zoomRowTop       = screenHeightPx - bottomBar
+    val emptySpaceHeight = (zoomRowTop - topBar).coerceAtLeast(0f)
+
+    // Mốc đáy cho 9:16: tọa độ Y tuyệt đối của đỉnh hàng AUTO/PROFESSIONAL
+    // = cạnh dưới hàng shutter button.
+    // Fallback nếu chưa đo được: dùng shutterRowTop cũ (screenHeight - bottomControls).
+    val bottomControls   = if (bottomControlsHeightPx > 0f) bottomControlsHeightPx else 350f
+    val shutterBottom    = if (modeSelectorHeightPx   > 0f) modeSelectorHeightPx
+                          else (screenHeightPx - bottomControls)
+
     return when (aspectRatio) {
         AspectRatio.Full -> ViewfinderFrame(
-            left = 0f,
-            top = 0f,
-            width = screenWidthPx,
-            height = screenHeightPx,
+            left = 0f, top = 0f,
+            width = screenWidthPx, height = screenHeightPx,
         )
-        AspectRatio.ThreeFour -> {
-            val width = screenWidthPx
-            val height = width * (4f / 3f)
-            ViewfinderFrame(
-                left = 0f,
-                top = topBarHeightPx,
-                width = width,
-                height = height,
-            )
+
+        AspectRatio.OneOne, AspectRatio.ThreeFour -> {
+            val ratioMultiplier = if (aspectRatio == AspectRatio.OneOne) 1f else 4f / 3f
+            val width  = screenWidthPx
+            val height = width * ratioMultiplier
+            // Căn giữa trong vùng trống [topBar, zoomRowTop]
+            val top = topBar + (emptySpaceHeight - height) / 2f
+            ViewfinderFrame(left = 0f, top = top.coerceAtLeast(0f), width = width, height = height)
         }
+
         AspectRatio.NineSixteen -> {
-            val width = screenWidthPx
+            val width  = screenWidthPx
             val height = width * (16f / 9f)
-            ViewfinderFrame(
-                left = 0f,
-                top = topBarHeightPx,
-                width = width,
-                height = height,
-            )
-        }
-        AspectRatio.OneOne -> {
-            val availableHeight = (screenHeightPx - topBarHeightPx).coerceAtLeast(0f)
-            val size = minOf(screenWidthPx, availableHeight)
-            val left = (screenWidthPx - size) / 2f
-            val top = topBarHeightPx + (availableHeight - size) * ONE_ONE_VERTICAL_BIAS
-            ViewfinderFrame(
-                left = left,
-                top = top,
-                width = size,
-                height = size,
-            )
+            // Đáy preview = cạnh dưới hàng shutter (= cạnh trên AUTO/PROFESSIONAL)
+            // Preview kéo từ đó lên trên
+            val top = (shutterBottom - height).coerceAtLeast(0f)
+            ViewfinderFrame(left = 0f, top = top, width = width, height = height)
         }
     }
 }

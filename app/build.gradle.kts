@@ -67,6 +67,8 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     implementation("com.google.code.gson:gson:2.11.0")
+    implementation(libs.okhttp)
+    implementation(libs.okhttp.logging)
     androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

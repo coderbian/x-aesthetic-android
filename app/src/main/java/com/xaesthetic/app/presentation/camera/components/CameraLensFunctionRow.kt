@@ -52,7 +52,7 @@ fun CameraLensFunctionRow(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(40.dp)
+            .height(80.dp)
             .padding(horizontal = XAestheticSpacing.spaceMd),
     ) {
         when (state.activeOverlay) {
@@ -87,15 +87,14 @@ fun CameraLensFunctionRow(
                 }
 
                 AnimatedVisibility(
-                    visible = !state.isFunctionTrayExpanded,
+                    visible = !state.isFunctionTrayExpanded && state.isCameraReady,
                     enter = fadeIn(animationSpec = tween(TrayAnimationMs)),
                     exit = fadeOut(animationSpec = tween(TrayAnimationMs)),
                     modifier = Modifier.align(Alignment.Center),
                 ) {
-                    LensZoomPill(
-                        selected = state.selectedZoom,
-                        availableOptions = state.availableZoomOptions,
-                        onZoomSelected = { onEvent(CameraUiEvent.LensZoomSelected(it)) },
+                    CameraZoomControl(
+                        state = state,
+                        onEvent = onEvent,
                     )
                 }
 
@@ -142,22 +141,6 @@ private fun InlineOptionBar(
     TrayPillRow(modifier = modifier.fillMaxWidth(), content = content)
 }
 
-@Composable
-private fun LensZoomPill(
-    selected: LensZoom,
-    availableOptions: List<LensZoom>,
-    onZoomSelected: (LensZoom) -> Unit,
-) {
-    TrayPillRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        availableOptions.forEach { zoom ->
-            TrayTextChip(
-                label = zoom.label,
-                selected = zoom == selected,
-                onClick = { onZoomSelected(zoom) },
-            )
-        }
-    }
-}
 
 @Composable
 private fun CameraExpandedFunctionTray(
@@ -278,9 +261,10 @@ private fun TrayRatioButton(
 
     Box(
         modifier = Modifier
+            .height(32.dp)
             .clip(RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
+            .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(

@@ -96,6 +96,7 @@ import com.xaesthetic.app.presentation.design.xSurfaceColors
 import com.xaesthetic.app.presentation.navigation.AppViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.xaesthetic.app.presentation.gallery.CategoryTranslator.translateCategory
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -211,14 +212,25 @@ fun GalleryScreen(
         viewModel.loadPhotos()
     }
 
+    val dynamicCategories = remember(photos) {
+        val defaults = listOf("Tất cả", "Yêu thích", "Chân dung", "Phong cảnh", "Đồ vật", "Món ăn", "Tài liệu")
+        val uniqueLabels = photos
+            .mapNotNull { it.metadata.contextLabel }
+            .map { translateCategory(it) }
+            .filter { it.isNotBlank() && it !in defaults }
+            .distinct()
+            .sorted()
+        defaults + uniqueLabels
+    }
+
     val filteredPhotos = remember(photos, selectedCategory) {
         when (selectedCategory) {
             "Tất cả" -> photos
             "Yêu thích" -> photos.filter { it.isFavorite }
-            "Chân dung" -> photos.filter { it.metadata.contextLabel == "Portrait" }
-            "Phong cảnh" -> photos.filter { it.metadata.contextLabel == "Landscape" }
-            "Tài liệu" -> photos.filter { it.metadata.contextLabel == "Document" }
-            else -> photos
+            else -> photos.filter { 
+                val label = it.metadata.contextLabel ?: ""
+                translateCategory(label) == selectedCategory 
+            }
         }
     }
 
@@ -402,8 +414,7 @@ fun GalleryScreen(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = XAestheticSpacing.spaceMd),
                     horizontalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm)
                 ) {
-                    val categories = listOf("Tất cả", "Yêu thích", "Chân dung", "Phong cảnh", "Tài liệu")
-                    items(categories) { cat ->
+                    items(dynamicCategories) { cat ->
                         val isSelected = cat == selectedCategory
                         XChip(
                             text = cat,

@@ -14,4 +14,5 @@ data class PostCaptureAnalysisResponseDto(
     val detailedComment: String,
     val mainSuggestion: String? = null,
     val provider: String? = null,
+    val contextLabel: String? = null,
 )

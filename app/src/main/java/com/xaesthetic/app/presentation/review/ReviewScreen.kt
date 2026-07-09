@@ -44,7 +44,18 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import com.xaesthetic.app.presentation.camera.AspectRatio
+import com.xaesthetic.app.presentation.camera.computeViewfinderFrame
 import com.xaesthetic.app.domain.CaptureMetadata
+import com.xaesthetic.app.presentation.design.components.XChip
+import com.xaesthetic.app.presentation.design.components.XChipVariant
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.xSurfaceColors
 import com.xaesthetic.app.service.analysis.AnalysisPhase
@@ -76,11 +87,18 @@ fun ReviewScreen(
 
     val actionButtonFontSize = 13.sp
 
-    Box(
+    var topBarHeightPx by remember { mutableFloatStateOf(0f) }
+    var bottomBarHeightPx by remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black)
     ) {
+        val screenWidthPx = with(density) { maxWidth.toPx() }
+        val screenHeightPx = with(density) { maxHeight.toPx() }
+
         if (bitmap == null) {
             Text(
                 text = "Không thể tải ảnh đã chụp.",
@@ -89,11 +107,34 @@ fun ReviewScreen(
                 modifier = Modifier.align(Alignment.Center),
             )
         } else {
+            val parsedRatio = AspectRatio.entries.firstOrNull { it.label == captureMetadata.aspectRatio }
+                ?: AspectRatio.ThreeFour
+
+            val frame = remember(parsedRatio, screenWidthPx, screenHeightPx, captureMetadata) {
+                computeViewfinderFrame(
+                    aspectRatio = parsedRatio,
+                    screenWidthPx = screenWidthPx,
+                    screenHeightPx = screenHeightPx,
+                    topBarHeightPx = captureMetadata.viewfinderTopBarHeightPx ?: 0f,
+                    bottomBarHeightPx = captureMetadata.viewfinderBottomBarHeightPx ?: 0f,
+                    bottomControlsHeightPx = captureMetadata.viewfinderBottomControlsHeightPx ?: 0f,
+                    modeSelectorHeightPx = captureMetadata.viewfinderModeSelectorTopPx ?: 0f,
+                )
+            }
+
+            val frameLeftDp = with(density) { frame.left.toDp() }
+            val frameTopDp = with(density) { frame.top.toDp() }
+            val frameWidthDp = with(density) { frame.width.toDp() }
+            val frameHeightDp = with(density) { frame.height.toDp() }
+
             Image(
                 bitmap = bitmap,
                 contentDescription = "Captured photo",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .offset(x = frameLeftDp, y = frameTopDp)
+                    .width(frameWidthDp)
+                    .height(frameHeightDp),
+                contentScale = ContentScale.Crop,
             )
         }
 
@@ -103,6 +144,9 @@ fun ReviewScreen(
                 .fillMaxWidth()
                 .background(colors.surface.copy(alpha = 0.7f))
                 .statusBarsPadding()
+                .onGloballyPositioned { coordinates ->
+                    topBarHeightPx = coordinates.size.height.toFloat()
+                }
                 .padding(horizontal = XAestheticSpacing.spaceSm, vertical = 0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -123,6 +167,9 @@ fun ReviewScreen(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
+                .onGloballyPositioned { coordinates ->
+                    bottomBarHeightPx = coordinates.size.height.toFloat()
+                }
                 .padding(horizontal = XAestheticSpacing.spaceMd, vertical = XAestheticSpacing.spaceSm)
                 .background(
                     colors.surface.copy(alpha = 0.8f),
@@ -356,6 +403,14 @@ private fun EvaluationResultsCard(
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.2.sp
         )
+        evaluation.contextLabel?.takeIf { it.isNotBlank() }?.let { category ->
+            Spacer(modifier = Modifier.width(10.dp))
+            XChip(
+                text = category,
+                onClick = {},
+                variant = XChipVariant.Default
+            )
+        }
     }
 
     Row(

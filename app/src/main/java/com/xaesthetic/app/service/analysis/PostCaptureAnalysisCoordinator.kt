@@ -54,6 +54,10 @@ class PostCaptureAnalysisCoordinator(
 
     suspend fun analyzeAndSave(photo: CapturedPhoto): CapturedPhoto {
         val evaluation = analyzeWithPhases(photo)
-        return localPhotoStore.save(photo.copy(evaluation = evaluation))
+        val updatedPhoto = photo.copy(
+            evaluation = evaluation,
+            metadata = photo.metadata.copy(contextLabel = evaluation.contextLabel)
+        )
+        return localPhotoStore.save(updatedPhoto)
     }
 }

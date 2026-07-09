@@ -6,8 +6,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.xaesthetic.app.data.local.fake.createFakePreviewHintCoordinator
-import com.xaesthetic.app.data.remote.FakeRemotePreviewHintDataSource
+import com.xaesthetic.app.data.local.ApiKeyManager
+import com.xaesthetic.app.data.remote.GeminiClient
+import com.xaesthetic.app.data.remote.RemotePreviewHintDataSourceImpl
 import com.xaesthetic.app.data.remote.PreviewHintRepositoryImpl
 import com.xaesthetic.app.domain.CameraCapabilities
 import com.xaesthetic.app.domain.CameraLensFacing
@@ -104,10 +105,29 @@ class CameraViewModel(
             is CameraUiEvent.LensZoomSelected -> {
                 _uiState.update { current ->
                     if (event.zoom in current.availableZoomOptions) {
-                        current.copy(selectedZoom = event.zoom, cameraHint = null)
+                        current.copy(
+                            selectedZoom = event.zoom,
+                            zoomRatio = event.zoom.value,
+                            cameraHint = null
+                        )
                     } else {
                         current.copy(cameraHint = "This zoom level is not supported on this device.")
                     }
+                }
+            }
+            is CameraUiEvent.ZoomRatioChanged -> {
+                _uiState.update { current ->
+                    val minZoom = current.cameraCapabilities.zoomRatioRange.min
+                    val maxZoom = current.cameraCapabilities.zoomRatioRange.max
+                    val clampedRatio = event.ratio.coerceIn(minZoom, maxZoom)
+                    val matchingZoom = current.availableZoomOptions.firstOrNull {
+                        kotlin.math.abs(it.value - clampedRatio) < 0.05f
+                    } ?: current.selectedZoom
+                    current.copy(
+                        zoomRatio = clampedRatio,
+                        selectedZoom = matchingZoom,
+                        cameraHint = null
+                    )
                 }
             }
             is CameraUiEvent.TimerModeSelected -> {
@@ -184,7 +204,14 @@ class CameraViewModel(
         }
     }
 
-    fun deliverPreviewSnapshot(imageFilePath: String, requestId: Int) {
+    fun deliverPreviewSnapshot(
+        imageFilePath: String,
+        requestId: Int,
+        topBar: Float = 0f,
+        bottomBar: Float = 0f,
+        bottomControls: Float = 0f,
+        modeSelectorTop: Float = 0f
+    ) {
         if (requestId != activeSnapshotRequestId) {
             deleteSnapshotFile(imageFilePath)
             return
@@ -195,7 +222,7 @@ class CameraViewModel(
             try {
                 val result = previewHintCoordinator.requestHintWithPhases(
                     imageFilePath = imageFilePath,
-                    metadata = currentPreviewHintMetadata(),
+                    metadata = currentPreviewHintMetadata(topBar, bottomBar, bottomControls, modeSelectorTop),
                 ) { phase ->
                     when (phase) {
                         is com.xaesthetic.app.service.analysis.PreviewHintPhase.Success -> {
@@ -291,7 +318,12 @@ class CameraViewModel(
         }
     }
 
-    fun currentCaptureMetadata(): CaptureMetadata {
+    fun currentCaptureMetadata(
+        topBar: Float = 0f,
+        bottomBar: Float = 0f,
+        bottomControls: Float = 0f,
+        modeSelectorTop: Float = 0f
+    ): CaptureMetadata {
         val state = _uiState.value
         val proSettings = state.proCameraSettings.takeIf {
             state.cameraMode == CameraMode.Professional
@@ -311,11 +343,20 @@ class CameraViewModel(
             horizonAngleDegrees = state.horizonAngleDegrees.takeIf { state.horizonEnabled },
             lensZoom = state.selectedZoom.label,
             flashMode = state.flashMode.label,
+            viewfinderTopBarHeightPx = topBar.takeIf { it > 0f },
+            viewfinderBottomBarHeightPx = bottomBar.takeIf { it > 0f },
+            viewfinderBottomControlsHeightPx = bottomControls.takeIf { it > 0f },
+            viewfinderModeSelectorTopPx = modeSelectorTop.takeIf { it > 0f },
         )
     }
 
-    fun currentPreviewHintMetadata(): CaptureMetadata {
-        val base = currentCaptureMetadata()
+    fun currentPreviewHintMetadata(
+        topBar: Float = 0f,
+        bottomBar: Float = 0f,
+        bottomControls: Float = 0f,
+        modeSelectorTop: Float = 0f
+    ): CaptureMetadata {
+        val base = currentCaptureMetadata(topBar, bottomBar, bottomControls, modeSelectorTop)
         val readout = _uiState.value.liveCameraReadout
         return base.copy(
             iso = base.iso ?: readout.iso,
@@ -439,7 +480,7 @@ class CameraViewModel(
                     isCameraReady = false,
                     flashMode = FlashMode.Off,
                     selectedZoom = LensZoom.OneX,
-                    availableZoomOptions = listOf(LensZoom.OneX),
+                    zoomRatio = 1.0f,
                     cameraHint = null,
                 )
             } else {
@@ -455,10 +496,12 @@ class CameraViewModel(
                 .ifEmpty { listOf(LensZoom.OneX) }
             val selectedZoom = current.selectedZoom.takeIf { it in availableZoomOptions }
                 ?: availableZoomOptions.first()
+            val zoomRatio = current.zoomRatio.coerceIn(capabilities.zoomRatioRange.min, capabilities.zoomRatioRange.max)
             current.copy(
                 cameraCapabilities = capabilities,
                 availableZoomOptions = availableZoomOptions,
                 selectedZoom = selectedZoom,
+                zoomRatio = zoomRatio,
                 flashMode = if (capabilities.flashSupported) current.flashMode else FlashMode.Off,
                 proCameraSettings = defaultProSettings(
                     current.proCameraSettings,
@@ -713,10 +756,12 @@ class CameraViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val application = checkNotNull(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]) as Application
+                val apiKeyManager = ApiKeyManager(application)
+                val geminiClient = GeminiClient(apiKeyManager)
                 val coordinator = PreviewHintCoordinator(
                     preprocessor = PreviewHintPreprocessorImpl(application),
                     previewHintRepository = PreviewHintRepositoryImpl(
-                        remote = FakeRemotePreviewHintDataSource(),
+                        remote = RemotePreviewHintDataSourceImpl(geminiClient),
                     ),
                 )
                 CameraViewModel(previewHintCoordinator = coordinator)

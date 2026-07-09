@@ -138,13 +138,20 @@ fun FunctionGridIcon(
 
     Column(
         modifier = modifier.semantics { this.contentDescription = contentDescription },
-        verticalArrangement = Arrangement.spacedBy(gap),
+        verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Box(Modifier.size(blockSize).background(tint, blockShape))
             Box(Modifier.size(blockSize).background(tint, blockShape))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Box(Modifier.size(blockSize).background(tint, blockShape))
             Box(Modifier.size(blockSize).background(tint, blockShape))
         }

@@ -57,6 +57,11 @@ class AppViewModelTest {
         analysisCoordinator = analysisCoordinator,
         dashboardProgressRepository = FakeDashboardProgressRepository(photoStore),
         analysisQueueManager = analysisQueueManager,
+        apiKeyManager = object : com.xaesthetic.app.data.local.ApiKeyProvider {
+            var key = "test_key"
+            override fun getApiKey(): String = key
+            override fun saveApiKey(key: String) { this.key = key }
+        }
     )
 
     @Test

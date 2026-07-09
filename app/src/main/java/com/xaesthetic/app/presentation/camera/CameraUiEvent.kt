@@ -23,6 +23,7 @@ sealed interface CameraUiEvent {
     data class AspectRatioSelected(val aspectRatio: AspectRatio) : CameraUiEvent
     data class CompositionGuideSelected(val guide: CompositionGuide?) : CameraUiEvent
     data class LensZoomSelected(val zoom: LensZoom) : CameraUiEvent
+    data class ZoomRatioChanged(val ratio: Float) : CameraUiEvent
     data class TimerModeSelected(val timerMode: TimerMode) : CameraUiEvent
     data class HorizonToggled(val enabled: Boolean) : CameraUiEvent
     data class HorizonAngleChanged(val degrees: Float) : CameraUiEvent

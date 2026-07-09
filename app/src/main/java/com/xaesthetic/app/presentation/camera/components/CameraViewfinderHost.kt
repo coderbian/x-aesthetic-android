@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.xaesthetic.app.presentation.camera.AspectRatio
 import com.xaesthetic.app.presentation.camera.ViewfinderFrame
@@ -27,6 +26,9 @@ import kotlin.math.roundToInt
 fun CameraViewfinderHost(
     aspectRatio: AspectRatio,
     topBarHeightPx: Float,
+    bottomBarHeightPx: Float,
+    bottomControlsHeightPx: Float,
+    modeSelectorHeightPx: Float = 0f,
     previewView: PreviewView,
     modifier: Modifier = Modifier,
     content: @Composable (frame: ViewfinderFrame, frameModifier: Modifier) -> Unit,
@@ -37,12 +39,15 @@ fun CameraViewfinderHost(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val screenWidthPx = with(density) { maxWidth.toPx() }
         val screenHeightPx = with(density) { maxHeight.toPx() }
-        val frame = remember(aspectRatio, screenWidthPx, screenHeightPx, topBarHeightPx) {
+        val frame = remember(aspectRatio, screenWidthPx, screenHeightPx, topBarHeightPx, bottomBarHeightPx, bottomControlsHeightPx, modeSelectorHeightPx) {
             computeViewfinderFrame(
                 aspectRatio = aspectRatio,
                 screenWidthPx = screenWidthPx,
                 screenHeightPx = screenHeightPx,
                 topBarHeightPx = topBarHeightPx,
+                bottomBarHeightPx = bottomBarHeightPx,
+                bottomControlsHeightPx = bottomControlsHeightPx,
+                modeSelectorHeightPx = modeSelectorHeightPx,
             )
         }
 
@@ -51,13 +56,17 @@ fun CameraViewfinderHost(
         val frameWidthDp = with(density) { frame.width.toDp() }
         val frameHeightDp = with(density) { frame.height.toDp() }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(frameTopDp)
-                .background(colors.background),
-        )
+        // Top mask cover
+        if (frame.top > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(frameTopDp)
+                    .background(colors.background),
+            )
+        }
 
+        // Left mask cover
         if (frame.left > 0f) {
             Box(
                 modifier = Modifier
@@ -68,6 +77,7 @@ fun CameraViewfinderHost(
             )
         }
 
+        // Right mask cover
         if (frame.left + frame.width < screenWidthPx) {
             val rightBarWidth = with(density) { (screenWidthPx - frame.left - frame.width).toDp() }
             Box(
@@ -79,6 +89,7 @@ fun CameraViewfinderHost(
             )
         }
 
+        // Bottom mask cover
         val bottomBarTop = frame.top + frame.height
         if (bottomBarTop < screenHeightPx) {
             val bottomHeightDp = with(density) { (screenHeightPx - bottomBarTop).toDp() }
@@ -93,6 +104,7 @@ fun CameraViewfinderHost(
             )
         }
 
+        // Viewfinder hosting AndroidView (PreviewView)
         Box(
             modifier = Modifier
                 .offset(x = frameLeftDp, y = frameTopDp)

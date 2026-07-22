@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      System splash only paints the cream background.
+      Do not put ic_x_aesthetic_launcher here: Android clips splash icons to a
+      circle/squircle, which makes corners look cut until StartupSplash appears.
+    -->
+    <style name="Theme.XAesthetic" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowSplashScreenBackground">#FFFEFC</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_transparent</item>
+    </style>
+</resources>

@@ -279,7 +279,7 @@ Bottom sheet nhỏ trong CameraDarkTheme
 | Lỗi | Hiện message ngắn; user có thể thử lại sau cooldown. |
 | Tap AI Coach lần nữa (khi đã có hint) | Policy: refresh hint (request mới) hoặc dismiss — chọn một behavior khi implement. |
 | Rời camera / viewfinder | **Clear** toàn bộ hint state; không lưu Room. |
-| Nếu đang ở PROFESSIONAL | AI trả về ISO / shutter / WB / EV có cấu trúc; user chọn **Áp dụng tất cả** hoặc **Từ chối**. AI không đề xuất focus mode/distance. |
+| Nếu đang ở PROFESSIONAL | AI theo policy auto-first: có thể giữ nguyên Auto khi ảnh đã hài hòa; nếu cần thì chỉ trả về nhóm ISO + shutter, WB, hoặc EV cần tinh chỉnh. User chọn **Áp dụng tất cả** hoặc **Từ chối** khi có setting. AI không đề xuất focus mode/distance. |
 | Nếu đang mở tray | Tap vẫn trigger hint; tray không bắt buộc đóng. |
 
 ### Metadata gửi kèm Preview Hint
@@ -310,7 +310,7 @@ Icon top bar vẫn báo trạng thái active/requesting/error; **text hint** n�
 ### MVP (Phase 8A target)
 
 - Tap AI Coach → request hint → overlay advice + bố cục đề xuất.
-- PROFESSIONAL → thêm thông số có cấu trúc; Apply All kiểm tra capability rồi chuyển control được đề xuất sang manual.
+- PROFESSIONAL → chỉ thêm thông số có cấu trúc khi Auto cần được tinh chỉnh; Apply All kiểm tra capability rồi chuyển control được đề xuất sang manual.
 - Apply All đồng thời bật lưới bố cục được đề xuất; Reject chỉ clear kết quả ephemeral.
 - Fake/debug provider cho dev (`FakeRemotePreviewHintDataSource`).
 - Clear hint khi rời camera.

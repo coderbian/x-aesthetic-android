@@ -78,16 +78,29 @@ class GeminiClient(
                 },
                 "professionalSettings": {
                   "type": "OBJECT",
-                  "description": "Chỉ trả về khi chế độ hiện tại là PROFESSIONAL.",
+                  "description": "Tùy chọn và chỉ dùng trong PROFESSIONAL. Bỏ qua object này khi Auto đã hài hòa; chỉ điền field thật sự cần thay đổi.",
                   "properties": {
-                    "iso": { "type": "INTEGER" },
-                    "exposureTimeNs": { "type": "INTEGER" },
+                    "iso": {
+                      "type": "INTEGER",
+                      "description": "ISO manual; nếu có thì exposureTimeNs cũng phải có."
+                    },
+                    "exposureTimeNs": {
+                      "type": "INTEGER",
+                      "description": "Shutter manual theo nanosecond; nếu có thì iso cũng phải có."
+                    },
                     "whiteBalanceMode": {
                       "type": "STRING",
-                      "enum": ["AUTO", "INCANDESCENT", "FLUORESCENT", "DAYLIGHT", "CLOUDY"]
+                      "enum": ["AUTO", "INCANDESCENT", "FLUORESCENT", "DAYLIGHT", "CLOUDY"],
+                      "description": "Chỉ đổi khỏi AUTO khi có color cast rõ ràng và nguồn sáng ổn định."
                     },
-                    "whiteBalanceTemperatureKelvin": { "type": "INTEGER" },
-                    "exposureCompensation": { "type": "NUMBER" }
+                    "whiteBalanceTemperatureKelvin": {
+                      "type": "INTEGER",
+                      "description": "Nhiệt độ màu tinh chỉnh nhẹ; không dùng đồng thời với preset WB."
+                    },
+                    "exposureCompensation": {
+                      "type": "NUMBER",
+                      "description": "EV đích khi giữ auto exposure; không dùng cùng ISO/shutter manual."
+                    }
                   }
                 }
               },

@@ -141,6 +141,7 @@ Goal: on-demand viewfinder hints; **never persisted** to Room.
 - [x] `PreviewSnapshotCapturer` + background snapshot
 - [x] Advice includes a recommended composition guide for the current frame
 - [x] PROFESSIONAL response includes ISO / shutter / WB / EV suggestions with Apply All / Reject
+- [x] PROFESSIONAL prompt uses auto-first, minimal-intervention guidance; ISO + shutter stay paired and EV remains an auto-exposure adjustment
 - [x] Apply All capability-checks values, switches suggested controls to manual, and applies the recommended guide
 - [x] `RemotePreviewHintDataSourceImpl` (Gemini) active in `CameraViewModel.Factory`; fake remains for tests
 - [x] Real Gemini API call — **Phase 12**

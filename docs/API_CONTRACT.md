@@ -23,10 +23,10 @@ X-Aesthetic exposes **two separate AI pipelines**. Each has its own request/resp
 | `ratio` | String? | Embedded in prompt |
 | `gridMode` | String? | Embedded in prompt |
 | `lensZoom` | String? | Embedded in prompt |
-| `flashMode` | String? | Carried internally; not embedded in the current prompt |
+| `flashMode` | String? | Embedded in prompt as current flash context |
 | `iso` | Int? | Embedded in prompt |
 | `shutterSpeedNs` | Long? | Embedded in prompt after conversion to milliseconds |
-| `whiteBalance` | String? | Carried internally; not embedded in the current prompt |
+| `whiteBalance` | String? | Embedded in prompt as the current WB mode |
 | `ev` | Float? | Embedded in prompt |
 | `focusMode` | String? | Carried internally for camera metadata; not embedded in the current prompt |
 | `focusDistance` | Float? | Carried internally for camera metadata; not embedded in the current prompt |
@@ -54,6 +54,12 @@ Mapper: `PreviewHintRequestMapper.toDto()`
 `PreviewProfessionalSettingsDto` contains nullable `iso`, `exposureTimeNs`,
 `whiteBalanceMode`, `whiteBalanceTemperatureKelvin`, and `exposureCompensation`.
 Focus mode and focus distance are intentionally not part of the AI recommendation.
+The recommendation follows an auto-first policy: when the current exposure and
+color are already balanced, `professionalSettings` is omitted. Otherwise the
+model normally recommends only one adjustment group:
+EV while retaining auto exposure, a paired ISO + shutter manual exposure, or WB.
+EV is not combined with manual ISO/shutter, and WB remains Auto unless the frame
+shows a clear cast under stable lighting.
 The app validates each value against the
 active `CameraCapabilities` before applying it. Unsupported values are skipped;
 numeric values outside the hardware range are clamped.

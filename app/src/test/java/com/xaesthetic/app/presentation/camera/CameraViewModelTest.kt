@@ -5,6 +5,10 @@ import com.xaesthetic.app.domain.FloatValueRange
 import com.xaesthetic.app.domain.IntValueRange
 import com.xaesthetic.app.domain.LiveCameraReadout
 import com.xaesthetic.app.domain.LongValueRange
+import com.xaesthetic.app.domain.PreviewCompositionGuide
+import com.xaesthetic.app.domain.PreviewHintResult
+import com.xaesthetic.app.domain.PreviewProfessionalSettings
+import com.xaesthetic.app.domain.ProFocusMode
 import com.xaesthetic.app.domain.WhiteBalanceMode
 import com.xaesthetic.app.data.local.fake.FakePreviewHintPreprocessor
 import com.xaesthetic.app.data.local.fake.FakePreviewHintRepository
@@ -199,6 +203,98 @@ class CameraViewModelTest {
 
         assertTrue(viewModel.uiState.value.previewHintState is PreviewHintUiState.Idle)
         assertFalse(viewModel.uiState.value.aiCoachActive)
+    }
+
+    @Test
+    fun previewHintApplyAll_appliesSupportedSuggestionsAndCompositionGuide() = runTest {
+        val result = PreviewHintResult(
+            message = "Thử cân bằng lại phơi sáng.",
+            recommendedCompositionGuide = PreviewCompositionGuide.DIAGONAL,
+            professionalSettings = PreviewProfessionalSettings(
+                iso = 3200,
+                exposureTimeNs = 50_000_000L,
+                whiteBalanceMode = WhiteBalanceMode.Daylight,
+                whiteBalanceTemperatureKelvin = 5600,
+                exposureCompensation = 0.7f,
+            ),
+        )
+        val viewModel = createViewModel(
+            PreviewHintCoordinator(
+                preprocessor = FakePreviewHintPreprocessor(),
+                previewHintRepository = FakePreviewHintRepository(result = result),
+            ),
+        )
+        viewModel.onEvent(
+            CameraUiEvent.CameraCapabilitiesUpdated(
+                CameraCapabilities(
+                    manualExposureSupported = true,
+                    isoRange = IntValueRange(min = 100, max = 1600),
+                    exposureTimeRangeNs = LongValueRange(min = 1_000_000L, max = 30_000_000L),
+                    whiteBalanceModes = setOf(WhiteBalanceMode.Auto, WhiteBalanceMode.Daylight),
+                    manualWhiteBalanceSupported = true,
+                    whiteBalanceTemperatureRange = IntValueRange(min = 3000, max = 6000),
+                    exposureCompensationRange = FloatValueRange(min = -1f, max = 1f),
+                    continuousFocusSupported = true,
+                ),
+            ),
+        )
+        viewModel.onEvent(CameraUiEvent.ModeSelected(CameraMode.Professional))
+        viewModel.onEvent(CameraUiEvent.AiCoachToggled)
+        viewModel.deliverPreviewSnapshot("/cache/preview_snapshot.jpg", requestId = 1)
+        advanceUntilIdle()
+
+        viewModel.onEvent(CameraUiEvent.PreviewHintApplyAll)
+
+        val state = viewModel.uiState.value
+        assertEquals(1600, state.proCameraSettings.iso)
+        assertEquals(30_000_000L, state.proCameraSettings.exposureTimeNs)
+        assertEquals(5600, state.proCameraSettings.whiteBalanceTemperatureKelvin)
+        assertEquals(0.7f, state.proCameraSettings.exposureCompensation)
+        assertEquals(CompositionGuide.Diagonal, state.compositionGuide)
+        assertTrue(state.previewHintState is PreviewHintUiState.Idle)
+    }
+
+    @Test
+    fun previewHintApplyAll_inAutoModeDoesNotApplyProfessionalSettings() = runTest {
+        val result = PreviewHintResult(
+            message = "Đề xuất thử nghiệm.",
+            professionalSettings = PreviewProfessionalSettings(iso = 400),
+        )
+        val viewModel = createViewModel(
+            PreviewHintCoordinator(
+                preprocessor = FakePreviewHintPreprocessor(),
+                previewHintRepository = FakePreviewHintRepository(result = result),
+            ),
+        )
+        viewModel.onEvent(
+            CameraUiEvent.CameraCapabilitiesUpdated(
+                CameraCapabilities(
+                    manualExposureSupported = true,
+                    isoRange = IntValueRange(min = 100, max = 1600),
+                ),
+            ),
+        )
+        viewModel.onEvent(CameraUiEvent.AiCoachToggled)
+        viewModel.deliverPreviewSnapshot("/cache/preview_snapshot.jpg", requestId = 1)
+        advanceUntilIdle()
+
+        viewModel.onEvent(CameraUiEvent.PreviewHintApplyAll)
+
+        assertNull(viewModel.uiState.value.proCameraSettings.iso)
+        assertTrue(viewModel.uiState.value.previewHintState is PreviewHintUiState.Success)
+        assertTrue(viewModel.uiState.value.cameraHint.orEmpty().contains("PROFESSIONAL"))
+    }
+
+    @Test
+    fun previewHintRejected_clearsSuggestion() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onEvent(CameraUiEvent.AiCoachToggled)
+        viewModel.deliverPreviewSnapshot("/cache/preview_snapshot.jpg", requestId = 1)
+        advanceUntilIdle()
+
+        viewModel.onEvent(CameraUiEvent.PreviewHintRejected)
+
+        assertTrue(viewModel.uiState.value.previewHintState is PreviewHintUiState.Idle)
     }
 
     @Test

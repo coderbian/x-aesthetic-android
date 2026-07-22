@@ -275,11 +275,11 @@ Bottom sheet nhỏ trong CameraDarkTheme
 |---|---|
 | Tap AI Coach | Gửi **Preview Hint request** với low-res snapshot/frame hiện tại + metadata camera hiện tại. |
 | Đang request (`Requesting`) | Disable tap hoặc cooldown; hiện loading nhẹ trên overlay. |
-| Thành công | Hiển thị hint **2–3 câu** trên viewfinder overlay. **Không** hiển thị score. |
+| Thành công | Hiển thị hint **2–3 câu**, bố cục đề xuất, và (ở PROFESSIONAL) bộ thông số đề xuất. **Không** hiển thị score. |
 | Lỗi | Hiện message ngắn; user có thể thử lại sau cooldown. |
 | Tap AI Coach lần nữa (khi đã có hint) | Policy: refresh hint (request mới) hoặc dismiss — chọn một behavior khi implement. |
 | Rời camera / viewfinder | **Clear** toàn bộ hint state; không lưu Room. |
-| Nếu đang ở PROFESSIONAL | AI vẫn hoạt động; metadata gửi kèm Pro fields khi có. |
+| Nếu đang ở PROFESSIONAL | AI trả về ISO / shutter / WB / EV có cấu trúc; user chọn **Áp dụng tất cả** hoặc **Từ chối**. AI không đề xuất focus mode/distance. |
 | Nếu đang mở tray | Tap vẫn trigger hint; tray không bắt buộc đóng. |
 
 ### Metadata gửi kèm Preview Hint
@@ -302,14 +302,16 @@ targetStyle (nếu có)
 ### AI hint hiển thị ở đâu?
 
 ```text
-Viewfinder overlay — card/panel mờ trên preview (2–3 câu, không che shutter)
+Viewfinder overlay — card/panel mờ trên preview (advice + bố cục + Pro settings, không che shutter)
 ```
 
 Icon top bar vẫn báo trạng thái active/requesting/error; **text hint** nằm trên overlay, không chỉ đổi màu icon.
 
 ### MVP (Phase 8A target)
 
-- Tap AI Coach → request hint → overlay 2–3 câu.
+- Tap AI Coach → request hint → overlay advice + bố cục đề xuất.
+- PROFESSIONAL → thêm thông số có cấu trúc; Apply All kiểm tra capability rồi chuyển control được đề xuất sang manual.
+- Apply All đồng thời bật lưới bố cục được đề xuất; Reject chỉ clear kết quả ephemeral.
 - Fake/debug provider cho dev (`FakeRemotePreviewHintDataSource`).
 - Clear hint khi rời camera.
 - Không score, không Room.
@@ -398,6 +400,10 @@ Implementation: `ViewfinderFrameCalculator.kt`, `CameraViewfinderHost.kt`.
 2–3 câu gợi ý ngắn, ví dụ:
 "Ánh sáng hơi tối ở vùng chủ thể. Thử di chuyển nhẹ về phía nguồn sáng.
 Bố cục đang lệch trái — cân bằng thêm khoảng trống bên phải khung hình."
+
+Bên dưới advice:
+- Bố cục đề xuất (một guide hợp lệ của app).
+- Ở PROFESSIONAL: chip ISO / S / EV / WB và nút **Áp dụng tất cả** / **Từ chối**.
 ```
 
 ### Quy tắc nội dung (locked)

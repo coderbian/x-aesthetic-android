@@ -8,30 +8,35 @@ X-Aesthetic exposes **two separate AI pipelines**. Each has its own request/resp
 |---|---|---|
 | **Trigger** | Tap AI Coach on viewfinder | Analyze Now / Save & Analyze Later |
 | **Persistence** | None (ephemeral UI) | Room `photo_evaluations` |
-| **Output** | 2–3 coaching sentences | Scores + comments |
+| **Output** | Advice + composition guide + optional Pro settings | Scores + comments |
 | **Remote interface** | `RemotePreviewHintDataSource` | `RemotePostCaptureAnalysisDataSource` |
-| **Fake impl** | `FakeRemotePreviewHintDataSource` | `FakeRemotePostCaptureAnalysisDataSource` |
+| **Implementations** | `RemotePreviewHintDataSourceImpl`, fake for tests | `FakeRemotePostCaptureAnalysisDataSource` |
 
 ## Preview AI Hint
 
 ### Request — `PreviewHintRequestDto`
 
-| Field | Type | Notes |
-|-------|------|-------|
-| `lowResImage` | String | Local path or future multipart/base64 payload |
-| `mode` | String? | AUTO / PROFESSIONAL |
-| `ratio` | String? | Aspect ratio |
-| `gridMode` | String? | Composition guide |
-| `lensZoom` | String? | |
-| `flashMode` | String? | |
-| `iso` | Int? | |
-| `shutterSpeedNs` | Long? | |
-| `whiteBalance` | String? | |
-| `ev` | Float? | |
-| `focusMode` | String? | |
-| `focusDistance` | Float? | |
-| `targetStyle` | String? | Optional |
-| `instruction` | String | Constant: return 2–3 short sentences, **no scores** |
+| Field | Type | Current Gemini transport |
+|-------|------|--------------------------|
+| `lowResImage` | String | Local path only; client reads it and sends JPEG Base64, never the path |
+| `mode` | String? | Embedded in prompt: AUTO / PROFESSIONAL |
+| `ratio` | String? | Embedded in prompt |
+| `gridMode` | String? | Embedded in prompt |
+| `lensZoom` | String? | Embedded in prompt |
+| `flashMode` | String? | Carried internally; not embedded in the current prompt |
+| `iso` | Int? | Embedded in prompt |
+| `shutterSpeedNs` | Long? | Embedded in prompt after conversion to milliseconds |
+| `whiteBalance` | String? | Carried internally; not embedded in the current prompt |
+| `ev` | Float? | Embedded in prompt |
+| `focusMode` | String? | Carried internally for camera metadata; not embedded in the current prompt |
+| `focusDistance` | Float? | Carried internally for camera metadata; not embedded in the current prompt |
+| `targetStyle` | String? | Carried internally; not embedded in the current prompt |
+| `instruction` | String | Appended to prompt: advice + composition; structured settings only in PROFESSIONAL; **no scores** |
+
+`PreviewHintRequestDto` is a remote-layer input model, not a JSON body sent
+wholesale. The current Gemini HTTP body contains two content parts: the generated
+text prompt and `inlineData` (`image/jpeg`, Base64), plus a structured response
+schema under `generationConfig`.
 
 Domain model after preprocessing: `PreviewHintRequest`  
 Mapper: `PreviewHintRequestMapper.toDto()`
@@ -43,6 +48,19 @@ Mapper: `PreviewHintRequestMapper.toDto()`
 | `message` | String | 2–3 actionable sentences |
 | `category` | String? | e.g. exposure, composition |
 | `confidence` | Float? | Optional model confidence |
+| `recommendedCompositionGuide` | String? | One supported guide: `RULE_OF_THIRDS`, `DIAGONAL`, `TRIANGLE`, `L_SHAPE`, `RADIAL`, `CIRCLE`, `CENTERED` |
+| `professionalSettings` | `PreviewProfessionalSettingsDto`? | Present only for a PROFESSIONAL request |
+
+`PreviewProfessionalSettingsDto` contains nullable `iso`, `exposureTimeNs`,
+`whiteBalanceMode`, `whiteBalanceTemperatureKelvin`, and `exposureCompensation`.
+Focus mode and focus distance are intentionally not part of the AI recommendation.
+The app validates each value against the
+active `CameraCapabilities` before applying it. Unsupported values are skipped;
+numeric values outside the hardware range are clamped.
+
+`Apply All` is enabled only while the camera remains in PROFESSIONAL mode. It
+applies supported recommendations as manual controls and also enables the
+recommended composition guide. `Reject` clears the ephemeral result.
 
 Domain mapping: `PreviewHintMapper.toDomain()` → `PreviewHintResult`  
 **Not** written to Room.
@@ -84,7 +102,7 @@ Persisted to Room `photo_evaluations`.
 
 Defined in `AnalysisApiInstructions`:
 
-- `PREVIEW_HINT` — score-free coaching text only
+- `PREVIEW_HINT` — score-free coaching, composition guide, and optional PROFESSIONAL settings
 - `POST_CAPTURE_ANALYSIS` — full evaluation payload
 
 When wiring a real backend, send these as system prompts or API `instruction` fields so the model behavior stays consistent.

@@ -40,6 +40,8 @@ sealed interface CameraUiEvent {
     data class FocusPointSelected(val x: Float, val y: Float) : CameraUiEvent
     data object CameraHintDismissed : CameraUiEvent
     data object PreviewHintDismissed : CameraUiEvent
+    data object PreviewHintApplyAll : CameraUiEvent
+    data object PreviewHintRejected : CameraUiEvent
 
     data object TraySettingsClicked : CameraUiEvent
     data object TrayFlashClicked : CameraUiEvent

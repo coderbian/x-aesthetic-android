@@ -1,6 +1,7 @@
 package com.xaesthetic.app.data.remote
 
 import com.xaesthetic.app.data.remote.dto.PreviewHintRequestDto
+import com.xaesthetic.app.data.remote.dto.PreviewProfessionalSettingsDto
 import com.xaesthetic.app.data.remote.dto.PreviewHintResponseDto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -19,7 +20,10 @@ class FakeRemotePreviewHintDataSource(
 
             delay(Random.nextLong(1000, 2001))
 
-            buildHint(request)
+            buildHint(request).copy(
+                recommendedCompositionGuide = recommendedCompositionGuide(request),
+                professionalSettings = professionalSettings(request),
+            )
         }
 
     private fun buildHint(request: PreviewHintRequestDto): PreviewHintResponseDto {
@@ -28,9 +32,6 @@ class FakeRemotePreviewHintDataSource(
 
         val compositionHint = compositionHintIfNeeded(request)
         if (compositionHint != null) return compositionHint
-
-        val focusHint = focusHintIfNeeded(request)
-        if (focusHint != null) return focusHint
 
         return defaultHint(request)
     }
@@ -99,22 +100,6 @@ class FakeRemotePreviewHintDataSource(
         return null
     }
 
-    private fun focusHintIfNeeded(request: PreviewHintRequestDto): PreviewHintResponseDto? {
-        val focusMode = request.focusMode?.uppercase() ?: return null
-
-        if (focusMode.contains("MANUAL") && request.focusDistance != null && request.focusDistance > 0.8f) {
-            return PreviewHintResponseDto(
-                message = "Focus manual đang hướng xa — kiểm tra xem chủ thể có nằm trong vùng nét không. " +
-                    "Thử AF-C nếu chủ thể di chuyển, hoặc tinh chỉnh khoảng cách focus. " +
-                    "Chạm vào preview để đặt điểm lấy nét nhanh hơn.",
-                category = "focus",
-                confidence = 0.74f,
-            )
-        }
-
-        return null
-    }
-
     private fun defaultHint(request: PreviewHintRequestDto): PreviewHintResponseDto {
         val modeLabel = when {
             request.mode.equals("PROFESSIONAL", ignoreCase = true) -> "PROFESSIONAL"
@@ -128,6 +113,33 @@ class FakeRemotePreviewHintDataSource(
                 "Giữ máy ổn định và kiểm tra hậu cảnh không quá rối.",
             category = "lighting",
             confidence = 0.7f,
+        )
+    }
+
+    private fun recommendedCompositionGuide(request: PreviewHintRequestDto): String = when {
+        request.gridMode?.contains("diagonal", ignoreCase = true) == true -> "DIAGONAL"
+        request.gridMode?.contains("center", ignoreCase = true) == true -> "CENTERED"
+        else -> "RULE_OF_THIRDS"
+    }
+
+    private fun professionalSettings(request: PreviewHintRequestDto): PreviewProfessionalSettingsDto? {
+        if (!request.mode.equals("PROFESSIONAL", ignoreCase = true)) return null
+
+        val currentIso = request.iso ?: 200
+        val currentShutter = request.shutterSpeedNs ?: 8_000_000L
+        return PreviewProfessionalSettingsDto(
+            iso = when {
+                currentIso < 400 && currentShutter < FAST_SHUTTER_NS -> 400
+                currentIso > 1600 -> 800
+                else -> currentIso
+            },
+            exposureTimeNs = when {
+                currentIso < 400 && currentShutter < FAST_SHUTTER_NS -> 8_000_000L
+                else -> currentShutter
+            },
+            whiteBalanceMode = "DAYLIGHT",
+            whiteBalanceTemperatureKelvin = 5200,
+            exposureCompensation = request.ev?.coerceIn(-1f, 1f) ?: 0f,
         )
     }
 

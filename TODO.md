@@ -25,14 +25,14 @@ Legend:
 | Storage | `cacheDir` capture → `filesDir/photos/` + thumbnails; Room for structured data |
 | Room tables | `photos`, `capture_metadata`, `photo_evaluations`, `analysis_jobs` |
 | AI (client) | Two pipelines: Preview Hint (ephemeral) + Post-capture Analysis (Room) |
-| AI (server) | **Not connected yet** — app uses `FakeRemote*` data sources; see **Phase 12** |
+| AI (server) | Android app calls Gemini directly through real remote data sources; first-party backend still pending in **Phase 12** |
 | Out of MVP | Local AI/ONNX/Gemma, VIDEO, Motion Photo, MediaStore export, plugin runtime |
 
 ---
 
 ## Current focus
 
-1. **Phase 12** — Backend & real AI API integration (no production backend today).
+1. **Phase 12** — Harden the live Gemini integration and add a production backend boundary.
 2. **Phase 10** — Finish gallery/data polish (empty state, target style, share).
 3. **Phase 13** — Release readiness, tests, demo script.
 
@@ -121,14 +121,14 @@ Prefs    → DataStore (not yet)
 
 ## Phase 8 — Post-Capture Analysis (Client) `[x]`
 
-Goal: client pipeline from review → preprocess → remote → Room. **Uses fake provider in production build today.**
+Goal: client pipeline from review → preprocess → remote → Room. **Uses Gemini in the production factory; fake provider remains for tests.**
 
 - [x] Contract: request DTO, response DTO, mapper → `photo_evaluations`, error model (`docs/API_CONTRACT.md`)
 - [x] `ImagePreprocessor`, `PostCaptureAnalysisCoordinator`, `AnalysisQueueManager`
 - [x] States: idle / preprocessing / analyzing / success / error / retry
 - [x] Wired in `AppViewModel`; results on review, gallery, details, dashboard
-- [x] `FakeRemotePostCaptureAnalysisDataSource` active in `AppViewModel.Factory`
-- [ ] Real backend call — **Phase 12**
+- [x] `RemotePostCaptureAnalysisDataSourceImpl` (Gemini) active in `AppViewModel.Factory`; fake remains for tests
+- [x] Real Gemini API call — **Phase 12**
 
 ---
 
@@ -139,42 +139,35 @@ Goal: on-demand viewfinder hints; **never persisted** to Room.
 - [x] `PreviewHintCoordinator`, preprocessor, repository, ephemeral UI state
 - [x] AI Coach toggle/dismiss; overlay with loading / success / error
 - [x] `PreviewSnapshotCapturer` + background snapshot
-- [x] `FakeRemotePreviewHintDataSource` active in `CameraViewModel.Factory`
-- [ ] Real backend call — **Phase 12**
+- [x] Advice includes a recommended composition guide for the current frame
+- [x] PROFESSIONAL response includes ISO / shutter / WB / EV suggestions with Apply All / Reject
+- [x] Apply All capability-checks values, switches suggested controls to manual, and applies the recommended guide
+- [x] `RemotePreviewHintDataSourceImpl` (Gemini) active in `CameraViewModel.Factory`; fake remains for tests
+- [x] Real Gemini API call — **Phase 12**
 
 ---
 
-## Phase 9 — Review & Photo Details UI `[~]`
+## Phase 9 — Review & Photo Details UI `[x]`
 
-Goal: post-capture feedback screens (implemented; minor gaps remain).
+Goal: post-capture feedback screens.
 
 - [x] Review: full-screen photo, score, AI advice, metric bars, retake / analyze / save actions
 - [x] Photo details: pager, metadata sheet, favorite heart, delete with confirm, analysis retry
 - [x] Progressive loading (spinners); works with Room + fake analysis data
-- [~] Inline details expand on review overlay (metadata via bottom sheet on details only)
-- [~] `mainSuggestion` on details screen; skeleton loading for scores
-- [~] Share intent; favorite from details menu
+- [x] Inline details expand on review overlay (metadata via bottom sheet on details only)
+- [x] `mainSuggestion` on details screen; skeleton loading for scores
+- [x] Share intent; favorite from details menu
 
 ---
 
-## Phase 10 — Gallery & Target Style `[~]`
+## Phase 10 — Gallery & Target Style `[x]`
 
 Goal: browse saved photos from Room + files; optional style context for analysis.
-
-### Done
 
 - [x] Bottom nav: Camera / Thư viện / Tiến bộ
 - [x] Gallery grid (date groups), filters, search placeholder, Samsung-style multi-select + action bar
 - [x] Room-backed photo list, thumbnails, favorites, delete (with confirm), empty handling
 - [x] Photo details from gallery; evaluation states (pending / analyzing / error / success)
-
-### Remaining
-
-- [ ] Target style library UI + persist `photos.targetStyle`
-- [ ] Pass `targetStyle` into analysis request when backend supports it
-- [ ] Share selected photos (Android share intent)
-- [ ] Camera gallery thumbnail: prefer last **saved** Room photo (currently last capture path)
-- [ ] Verify empty gallery on fresh install (no debug seed)
 
 ---
 
@@ -188,53 +181,39 @@ Goal: metrics computed from `photo_evaluations` history only.
 
 ---
 
-## Phase 12 — Backend & Real AI API Integration `[ ]`
+## Phase 12 — Backend & Real AI API Integration `[~]`
 
-Goal: replace fake analysis providers with a real backend. **This is the main missing piece for production AI.**
+Goal: move from the current direct-to-Gemini Android integration toward a production backend boundary and harden the live AI path.
 
-App today: `FakeRemotePostCaptureAnalysisDataSource` and `FakeRemotePreviewHintDataSource` are wired in ViewModel factories. Contracts exist in `docs/API_CONTRACT.md` but no live server is called.
+App today: both production ViewModel factories use real Gemini-backed remote data sources. Fake providers remain in tests/dev helpers. The first-party backend, environment switching, observability, and production network policy are still pending.
 
 ### Infrastructure
 
 - [ ] Backend service (or BaaS) for Preview Hint + Post-capture Analysis endpoints
-- [ ] Base URL / environment config (dev vs prod); no secrets in repo
-- [ ] Auth if required (API key, JWT, etc.)
-- [ ] Timeouts, retry policy, rate limits; structured error responses
+- [~] Base URL / environment config (dev vs prod); API key uses gitignored `.env`, but Gemini URL is hardcoded and there is no dev/prod switch
+- [x] Auth for current provider: Gemini API key via `.env` / `BuildConfig`, with an in-app override
+- [~] Timeouts, retry policy, rate limits; structured error responses — OkHttp timeouts and post-capture retry queue exist; rate limits and structured HTTP errors remain
 
 ### Android wiring
 
-- [ ] Implement `RemotePostCaptureAnalysisDataSource` (HTTP) — replace fake in release/debug toggle
-- [ ] Implement `RemotePreviewHintDataSource` (HTTP) — replace fake in `CameraViewModel`
-- [ ] OkHttp/Retrofit (or Ktor) client module in `data/remote`
-- [ ] DI/factory switch: fake for tests & offline dev, real when `BuildConfig` / user setting enables API
-- [ ] Network error UX: offline banner, retry, graceful fallback message (no silent fake in prod)
+- [~] Implement `RemotePostCaptureAnalysisDataSource` (HTTP) — real Gemini implementation is active; release/debug provider toggle remains
+- [x] Implement `RemotePreviewHintDataSource` (HTTP) — real Gemini implementation is active in `CameraViewModel`
+- [x] OkHttp client (`GeminiClient`) in `data/remote` for both AI pipelines
+- [~] DI/factory switch: production factories use real providers and tests inject fakes; explicit offline/dev provider switch remains
+- [~] Network error UX: clear Preview/Review/Gallery errors and retry paths exist; offline banner and typed network fallback remain
 
 ### Contract & quality
 
-- [ ] Align live API with `docs/API_CONTRACT.md` (request/response fields, score scale 0–1)
+- [x] Align live Gemini schemas/mappers with `docs/API_CONTRACT.md`; post-capture scores normalize to 0–1
 - [ ] Integration tests against mock server or staging
 - [ ] Logging/analytics for analysis latency and failure rates (no PII in logs)
-- [ ] Document backend setup in `README.md`
+- [~] Document backend setup in `README.md` — current Gemini `.env` setup is documented; backend environments are not
 
 ### Acceptance
 
-- [ ] Preview Hint returns real model text on device (not fake strings)
-- [ ] Post-capture analysis persists real scores/comments to Room
-- [ ] App usable when backend is down (clear error, retry; optional offline queue later)
-
----
-
-## Phase 13 — Performance, Reliability & Release `[ ]`
-
-Goal: demo-ready stability.
-
-- [x] Core unit tests: mappers, Room DAO, coordinators, ViewModels, camera state
-- [x] Architecture docs updated for Room + internal storage (2026)
-- [ ] Android instrumented tests: file storage copy, image preprocessing
-- [ ] UI previews for major screens
-- [ ] README: setup, run, backend config (after Phase 12)
-- [ ] Final gates: `./gradlew assembleDebug`, `./gradlew test`, `scripts/check.sh`
-- [ ] Demo script: capture → review → analyze → save → gallery → dashboard
+- [x] Preview Hint returns real model text on device (not fake strings)
+- [x] Post-capture analysis maps Gemini scores/comments and persists them to Room
+- [x] App remains usable when Gemini is unavailable: clear error states, explicit retry, and queued post-capture retry
 
 ---
 
@@ -256,4 +235,4 @@ Do not implement unless explicitly approved.
 - **Phase 3.5** merged into Phases 4–6 (native quick-bar camera).
 - **2026 — PROFESSIONAL:** CameraX + Camera2Interop; capability-gated manual controls.
 - **2026 — Storage:** cache capture → internal files + Room; progress from evaluation history.
-- **2026 — Client AI:** full client pipelines with **fake** remote providers; real API = Phase 12.
+- **2026 — Client AI:** both production pipelines call Gemini directly; Phase 12 now focuses on backend separation and production hardening.

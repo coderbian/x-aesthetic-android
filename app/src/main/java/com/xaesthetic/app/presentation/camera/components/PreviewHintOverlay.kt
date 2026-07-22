@@ -1,6 +1,7 @@
 package com.xaesthetic.app.presentation.camera.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,19 +9,27 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.xaesthetic.app.domain.PreviewCompositionGuide
+import com.xaesthetic.app.domain.PreviewHintResult
+import com.xaesthetic.app.domain.PreviewProfessionalSettings
 import com.xaesthetic.app.presentation.camera.PreviewHintUiState
+import com.xaesthetic.app.presentation.camera.formatShutterSpeed
 import com.xaesthetic.app.presentation.design.XAestheticSpacing
 import com.xaesthetic.app.presentation.design.XAestheticTextStyle
 import com.xaesthetic.app.presentation.design.cameraColors
@@ -28,15 +37,21 @@ import com.xaesthetic.app.presentation.design.cameraColors
 @Composable
 fun PreviewHintOverlay(
     state: PreviewHintUiState,
+    isProfessionalMode: Boolean,
     onDismiss: () -> Unit,
+    onApplyAll: () -> Unit,
+    onReject: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (state) {
         PreviewHintUiState.Idle -> Unit
         PreviewHintUiState.Requesting -> PreviewHintLoadingCard(modifier = modifier)
         is PreviewHintUiState.Success -> PreviewHintMessageCard(
-            message = state.result.message,
+            result = state.result,
+            isProfessionalMode = isProfessionalMode,
             onDismiss = onDismiss,
+            onApplyAll = onApplyAll,
+            onReject = onReject,
             modifier = modifier,
         )
         is PreviewHintUiState.Error -> PreviewHintErrorCard(
@@ -78,8 +93,11 @@ private fun PreviewHintLoadingCard(modifier: Modifier = Modifier) {
 
 @Composable
 private fun PreviewHintMessageCard(
-    message: String,
+    result: PreviewHintResult,
+    isProfessionalMode: Boolean,
     onDismiss: () -> Unit,
+    onApplyAll: () -> Unit,
+    onReject: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = cameraColors
@@ -115,13 +133,98 @@ private fun PreviewHintMessageCard(
             }
         }
         Text(
-            text = message,
+            text = result.message,
             color = colors.textPrimary,
             fontSize = 14.sp,
             lineHeight = 20.sp,
             modifier = Modifier.padding(end = 8.dp),
         )
+
+        result.recommendedCompositionGuide?.let { guide ->
+            Text(
+                text = "Bố cục đề xuất  •  ${guide.displayLabel()}",
+                color = colors.info,
+                style = XAestheticTextStyle.bodyStrong.copy(fontSize = 12.sp),
+                modifier = Modifier.padding(top = 10.dp, end = 8.dp),
+            )
+        }
+
+        result.professionalSettings?.takeIf { it.hasAnyValue }?.let { settings ->
+            Text(
+                text = "Thông số PROFESSIONAL đề xuất",
+                color = colors.textSecondary,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(top = 6.dp, end = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                settings.displayValues().forEach { value ->
+                    Text(
+                        text = value,
+                        color = colors.textPrimary,
+                        fontSize = 11.sp,
+                        modifier = Modifier
+                            .background(colors.surfaceSoft, RoundedCornerShape(999.dp))
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                    )
+                }
+            }
+            if (!isProfessionalMode) {
+                Text(
+                    text = "Chuyển sang PROFESSIONAL để áp dụng các thông số này.",
+                    color = colors.warning,
+                    fontSize = 11.sp,
+                    modifier = Modifier.padding(top = 6.dp, end = 8.dp),
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, end = 8.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onReject) {
+                    Text("Từ chối", color = colors.textSecondary)
+                }
+                Button(
+                    onClick = onApplyAll,
+                    enabled = isProfessionalMode,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.primary,
+                        contentColor = colors.textPrimary,
+                        disabledContainerColor = colors.surfaceSoft,
+                        disabledContentColor = colors.textDisabled,
+                    ),
+                ) {
+                    Text("Áp dụng tất cả")
+                }
+            }
+        }
     }
+}
+
+private fun PreviewProfessionalSettings.displayValues(): List<String> = buildList {
+    iso?.let { add("ISO $it") }
+    exposureTimeNs?.let { add("S ${it.formatShutterSpeed()}") }
+    exposureCompensation?.let { add("EV %+.1f".format(it)) }
+    whiteBalanceTemperatureKelvin?.let { add("WB ${it}K") }
+        ?: whiteBalanceMode?.let { add("WB ${it.label}") }
+}
+
+private fun PreviewCompositionGuide.displayLabel(): String = when (this) {
+    PreviewCompositionGuide.RULE_OF_THIRDS -> "Quy tắc 1/3"
+    PreviewCompositionGuide.DIAGONAL -> "Đường chéo"
+    PreviewCompositionGuide.TRIANGLE -> "Tam giác"
+    PreviewCompositionGuide.L_SHAPE -> "Đường chữ L"
+    PreviewCompositionGuide.RADIAL -> "Đường tỏa"
+    PreviewCompositionGuide.CIRCLE -> "Đường tròn"
+    PreviewCompositionGuide.CENTERED -> "Chính giữa"
 }
 
 @Composable

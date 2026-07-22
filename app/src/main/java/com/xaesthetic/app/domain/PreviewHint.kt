@@ -92,4 +92,35 @@ data class PreviewHintResult(
     val message: String,
     val category: PreviewHintCategory? = null,
     val confidence: Float? = null,
+    val recommendedCompositionGuide: PreviewCompositionGuide? = null,
+    val professionalSettings: PreviewProfessionalSettings? = null,
 )
+
+enum class PreviewCompositionGuide {
+    RULE_OF_THIRDS,
+    DIAGONAL,
+    TRIANGLE,
+    L_SHAPE,
+    RADIAL,
+    CIRCLE,
+    CENTERED,
+}
+
+/**
+ * Structured, ephemeral camera settings proposed by the preview AI.
+ * Values are validated against the active camera capabilities before being applied.
+ */
+data class PreviewProfessionalSettings(
+    val iso: Int? = null,
+    val exposureTimeNs: Long? = null,
+    val whiteBalanceMode: WhiteBalanceMode? = null,
+    val whiteBalanceTemperatureKelvin: Int? = null,
+    val exposureCompensation: Float? = null,
+) {
+    val hasAnyValue: Boolean
+        get() = iso != null ||
+            exposureTimeNs != null ||
+            whiteBalanceMode != null ||
+            whiteBalanceTemperatureKelvin != null ||
+            exposureCompensation != null
+}

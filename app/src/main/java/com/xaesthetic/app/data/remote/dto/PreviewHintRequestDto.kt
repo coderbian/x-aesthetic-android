@@ -1,7 +1,9 @@
 package com.xaesthetic.app.data.remote.dto
 
 /**
- * Preview AI Hint API request (viewfinder coaching).
+ * Remote-layer input for Preview AI Hint. The active remote implementation
+ * converts selected metadata into a text prompt and encodes [lowResImage] as
+ * inline JPEG data; this object is not serialized wholesale.
  * Not persisted to Room.
  */
 data class PreviewHintRequestDto(

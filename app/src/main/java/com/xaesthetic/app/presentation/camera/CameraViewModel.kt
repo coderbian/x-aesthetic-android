@@ -14,6 +14,7 @@ import com.xaesthetic.app.domain.CameraCapabilities
 import com.xaesthetic.app.domain.CameraLensFacing
 import com.xaesthetic.app.domain.CaptureMetadata
 import com.xaesthetic.app.domain.LiveCameraReadout
+import com.xaesthetic.app.domain.PreviewCompositionGuide
 import com.xaesthetic.app.domain.ProCameraSettings
 import com.xaesthetic.app.domain.ProFocusMode
 import com.xaesthetic.app.domain.WhiteBalanceMode
@@ -49,6 +50,8 @@ class CameraViewModel(
             CameraUiEvent.GridLongPressed, CameraUiEvent.TrayGridClicked -> openOverlay(CameraOverlay.GridSelector)
             CameraUiEvent.AiCoachToggled, CameraUiEvent.TrayAiGuideClicked -> toggleAiCoach()
             CameraUiEvent.PreviewHintDismissed -> clearPreviewHint()
+            CameraUiEvent.PreviewHintRejected -> clearPreviewHint()
+            CameraUiEvent.PreviewHintApplyAll -> applyPreviewHintRecommendations()
             CameraUiEvent.TraySettingsClicked -> {
                 collapseTray()
                 openOverlay(CameraOverlay.CameraSettings)
@@ -278,6 +281,85 @@ class CameraViewModel(
             it.copy(
                 previewHintState = PreviewHintUiState.Idle,
                 previewSnapshotRequestId = 0,
+            )
+        }
+    }
+
+    private fun applyPreviewHintRecommendations() {
+        val current = _uiState.value
+        val result = (current.previewHintState as? PreviewHintUiState.Success)?.result ?: return
+        val suggestion = result.professionalSettings
+
+        if (current.cameraMode != CameraMode.Professional) {
+            _uiState.update {
+                it.copy(cameraHint = "Gợi ý thông số chỉ áp dụng trong chế độ PROFESSIONAL.")
+            }
+            return
+        }
+        if (suggestion == null) {
+            _uiState.update { it.copy(cameraHint = "AI chưa đề xuất thông số để áp dụng.") }
+            return
+        }
+
+        val capabilities = current.cameraCapabilities
+        var settings = current.proCameraSettings
+        var appliedCount = 0
+
+        if (capabilities.manualExposureSupported) {
+            suggestion.iso?.let { iso ->
+                settings = settings.copy(iso = capabilities.isoRange?.clamp(iso) ?: iso)
+                appliedCount += 1
+            }
+            suggestion.exposureTimeNs?.let { exposureTimeNs ->
+                settings = settings.copy(
+                    exposureTimeNs = capabilities.exposureTimeRangeNs?.clamp(exposureTimeNs)
+                        ?: exposureTimeNs,
+                )
+                appliedCount += 1
+            }
+        }
+
+        suggestion.exposureCompensation?.let { compensation ->
+            capabilities.exposureCompensationRange?.let { range ->
+                settings = settings.copy(exposureCompensation = range.clamp(compensation))
+                appliedCount += 1
+            }
+        }
+
+        when {
+            suggestion.whiteBalanceTemperatureKelvin != null &&
+                capabilities.manualWhiteBalanceSupported -> {
+                settings = settings.copy(
+                    whiteBalanceMode = suggestion.whiteBalanceMode
+                        ?.takeIf { it in capabilities.whiteBalanceModes }
+                        ?: WhiteBalanceMode.Daylight,
+                    whiteBalanceTemperatureKelvin = capabilities.whiteBalanceTemperatureRange
+                        .clamp(suggestion.whiteBalanceTemperatureKelvin),
+                )
+                appliedCount += 1
+            }
+            suggestion.whiteBalanceMode != null &&
+                suggestion.whiteBalanceMode in capabilities.whiteBalanceModes -> {
+                settings = settings.copy(
+                    whiteBalanceMode = suggestion.whiteBalanceMode,
+                    whiteBalanceTemperatureKelvin = null,
+                )
+                appliedCount += 1
+            }
+        }
+
+        val recommendedGuide = result.recommendedCompositionGuide?.toCameraCompositionGuide()
+        clearPreviewHint()
+        _uiState.update {
+            it.copy(
+                proCameraSettings = settings.clampedTo(capabilities),
+                compositionGuide = recommendedGuide ?: it.compositionGuide,
+                activeProControl = null,
+                cameraHint = if (appliedCount > 0) {
+                    "Đã áp dụng $appliedCount thông số AI ở chế độ PROFESSIONAL."
+                } else {
+                    "Thiết bị không hỗ trợ các thông số AI đề xuất."
+                },
             )
         }
     }
@@ -768,4 +850,14 @@ class CameraViewModel(
             }
         }
     }
+}
+
+private fun PreviewCompositionGuide.toCameraCompositionGuide(): CompositionGuide = when (this) {
+    PreviewCompositionGuide.RULE_OF_THIRDS -> CompositionGuide.RuleOfThirds
+    PreviewCompositionGuide.DIAGONAL -> CompositionGuide.Diagonal
+    PreviewCompositionGuide.TRIANGLE -> CompositionGuide.Triangle
+    PreviewCompositionGuide.L_SHAPE -> CompositionGuide.LShape
+    PreviewCompositionGuide.RADIAL -> CompositionGuide.Radial
+    PreviewCompositionGuide.CIRCLE -> CompositionGuide.Circle
+    PreviewCompositionGuide.CENTERED -> CompositionGuide.Centered
 }

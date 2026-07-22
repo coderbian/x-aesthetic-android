@@ -230,7 +230,10 @@ fun CameraScreen(
             ) {
                 PreviewHintOverlay(
                     state = uiState.previewHintState,
+                    isProfessionalMode = uiState.cameraMode == CameraMode.Professional,
                     onDismiss = { viewModel.onEvent(CameraUiEvent.PreviewHintDismissed) },
+                    onApplyAll = { viewModel.onEvent(CameraUiEvent.PreviewHintApplyAll) },
+                    onReject = { viewModel.onEvent(CameraUiEvent.PreviewHintRejected) },
                 )
             }
         }

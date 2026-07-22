@@ -7,6 +7,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.xaesthetic.app.data.local.ApiKeyProvider
 import com.xaesthetic.app.data.remote.dto.PostCaptureAnalysisResponseDto
+import com.xaesthetic.app.data.remote.dto.PreviewProfessionalSettingsDto
 import com.xaesthetic.app.data.remote.dto.PreviewHintResponseDto
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -69,9 +70,28 @@ class GeminiClient(
                 },
                 "confidence": {
                   "type": "NUMBER"
+                },
+                "recommendedCompositionGuide": {
+                  "type": "STRING",
+                  "enum": ["RULE_OF_THIRDS", "DIAGONAL", "TRIANGLE", "L_SHAPE", "RADIAL", "CIRCLE", "CENTERED"],
+                  "description": "Lưới bố cục phù hợp nhất với ảnh preview hiện tại."
+                },
+                "professionalSettings": {
+                  "type": "OBJECT",
+                  "description": "Chỉ trả về khi chế độ hiện tại là PROFESSIONAL.",
+                  "properties": {
+                    "iso": { "type": "INTEGER" },
+                    "exposureTimeNs": { "type": "INTEGER" },
+                    "whiteBalanceMode": {
+                      "type": "STRING",
+                      "enum": ["AUTO", "INCANDESCENT", "FLUORESCENT", "DAYLIGHT", "CLOUDY"]
+                    },
+                    "whiteBalanceTemperatureKelvin": { "type": "INTEGER" },
+                    "exposureCompensation": { "type": "NUMBER" }
+                  }
                 }
               },
-              "required": ["message", "category", "confidence"]
+              "required": ["message", "category", "confidence", "recommendedCompositionGuide"]
             }
           }
         }
@@ -190,14 +210,29 @@ class GeminiClient(
 
         // The text contains structured JSON according to responseSchema
         val data = gson.fromJson(text, JsonObject::class.java)
-        val message = data.get("message").asString
-        val category = data.get("category").asString.lowercase()
-        val confidence = data.get("confidence").asFloat
+        val settings = data.get("professionalSettings")
+            ?.takeIf { it.isJsonObject }
+            ?.asJsonObject
+            ?.let { raw ->
+                PreviewProfessionalSettingsDto(
+                    iso = raw.get("iso")?.takeUnless { it.isJsonNull }?.asInt,
+                    exposureTimeNs = raw.get("exposureTimeNs")?.takeUnless { it.isJsonNull }?.asLong,
+                    whiteBalanceMode = raw.get("whiteBalanceMode")
+                        ?.takeUnless { it.isJsonNull }?.asString,
+                    whiteBalanceTemperatureKelvin = raw.get("whiteBalanceTemperatureKelvin")
+                        ?.takeUnless { it.isJsonNull }?.asInt,
+                    exposureCompensation = raw.get("exposureCompensation")
+                        ?.takeUnless { it.isJsonNull }?.asFloat,
+                )
+            }
 
         return PreviewHintResponseDto(
-            message = message,
-            category = category,
-            confidence = confidence
+            message = data.get("message").asString,
+            category = data.get("category").asString.lowercase(),
+            confidence = data.get("confidence").asFloat,
+            recommendedCompositionGuide = data.get("recommendedCompositionGuide")
+                ?.takeUnless { it.isJsonNull }?.asString,
+            professionalSettings = settings,
         )
     }
 

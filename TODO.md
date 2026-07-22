@@ -137,6 +137,7 @@ Goal: on-demand viewfinder hints; **never persisted** to Room.
 
 - [x] `PreviewHintCoordinator`, preprocessor, repository, ephemeral UI state
 - [x] AI Coach toggle/dismiss; overlay with loading / success / error
+- [x] In PROFESSIONAL, Preview Hint cards reserve the Pro panel slot so its actions remain unobscured
 - [x] `PreviewSnapshotCapturer` + background snapshot
 - [x] Advice includes a recommended composition guide for the current frame
 - [x] PROFESSIONAL response includes ISO / shutter / WB / EV suggestions with Apply All / Reject

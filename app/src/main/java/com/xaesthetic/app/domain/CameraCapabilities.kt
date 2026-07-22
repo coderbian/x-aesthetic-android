@@ -2,6 +2,8 @@ package com.xaesthetic.app.domain
 
 data class CameraCapabilities(
     val lensFacing: CameraLensFacing = CameraLensFacing.Back,
+    val activeCameraId: String? = null,
+    val logicalMultiCameraSupported: Boolean = false,
     val backCameraSupported: Boolean = true,
     val frontCameraSupported: Boolean = false,
     val flashSupported: Boolean = false,
@@ -19,6 +21,8 @@ data class CameraCapabilities(
     val multiFocusSupported: Boolean = false,
     val manualFocusSupported: Boolean = false,
     val focusDistanceRange: FloatValueRange? = null,
+    /** Physical rear lenses reported by Camera2, normalized against the primary lens. */
+    val opticalLensOptions: List<OpticalLensOption> = emptyList(),
 ) {
     val anyProControlSupported: Boolean
         get() = manualExposureSupported ||
@@ -50,6 +54,12 @@ data class CameraCapabilities(
         val Default = CameraCapabilities()
     }
 }
+
+data class OpticalLensOption(
+    val cameraId: String,
+    val zoomRatio: Float,
+    val usePhysicalCameraId: Boolean = false,
+)
 
 enum class CameraLensFacing {
     Back,

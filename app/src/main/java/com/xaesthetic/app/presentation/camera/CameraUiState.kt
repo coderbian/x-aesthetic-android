@@ -23,7 +23,7 @@ data class CameraUiState(
     val isFunctionTrayExpanded: Boolean = false,
     val selectedZoom: LensZoom = LensZoom.OneX,
     val zoomRatio: Float = 1.0f,
-    val availableZoomOptions: List<LensZoom> = LensZoom.entries,
+    val availableZoomOptions: List<LensZoom> = LensZoom.defaultOptions,
     val timerMode: TimerMode = TimerMode.Off,
     val horizonEnabled: Boolean = false,
     val horizonAngleDegrees: Float = 0f,

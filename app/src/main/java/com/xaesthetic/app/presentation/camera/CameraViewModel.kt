@@ -14,6 +14,7 @@ import com.xaesthetic.app.domain.CameraCapabilities
 import com.xaesthetic.app.domain.CameraLensFacing
 import com.xaesthetic.app.domain.CaptureMetadata
 import com.xaesthetic.app.domain.LiveCameraReadout
+import com.xaesthetic.app.domain.OpticalLensOption
 import com.xaesthetic.app.domain.PreviewCompositionGuide
 import com.xaesthetic.app.domain.ProCameraSettings
 import com.xaesthetic.app.domain.ProFocusMode
@@ -28,6 +29,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import kotlin.math.abs
+import kotlin.math.round
 
 class CameraViewModel(
     private val previewHintCoordinator: PreviewHintCoordinator,
@@ -110,7 +113,15 @@ class CameraViewModel(
                     if (event.zoom in current.availableZoomOptions) {
                         current.copy(
                             selectedZoom = event.zoom,
-                            zoomRatio = event.zoom.value,
+                            // A physical tele/ultra-wide lens already provides the requested
+                            // field of view. Its own CameraX zoom must remain at 1x.
+                            zoomRatio = if (
+                                event.zoom.isOptical && !event.zoom.usesLogicalZoom
+                            ) {
+                                1f
+                            } else {
+                                event.zoom.value
+                            },
                             cameraHint = null
                         )
                     } else {
@@ -281,6 +292,30 @@ class CameraViewModel(
             it.copy(
                 previewHintState = PreviewHintUiState.Idle,
                 previewSnapshotRequestId = 0,
+            )
+        }
+    }
+
+    /**
+     * The camera destination keeps its ViewModel while another destination is visible.
+     * Reset transient professional state explicitly so every new viewfinder session starts in AUTO.
+     */
+    fun resetForViewfinderExit() {
+        previewHintJob?.cancel()
+        previewHintJob = null
+        previewHintCooldownUntilMs = 0L
+        activeSnapshotRequestId = 0
+        cancelCountdown()
+        _uiState.update { current ->
+            current.copy(
+                cameraMode = CameraMode.Auto,
+                proCameraSettings = ProCameraSettings.Default,
+                activeProControl = null,
+                focusPoint = null,
+                liveCameraReadout = LiveCameraReadout.Empty,
+                previewHintState = PreviewHintUiState.Idle,
+                previewSnapshotRequestId = 0,
+                cameraHint = null,
             )
         }
     }
@@ -573,11 +608,10 @@ class CameraViewModel(
 
     private fun updateCapabilities(capabilities: CameraCapabilities) {
         _uiState.update { current ->
-            val availableZoomOptions = LensZoom.entries
-                .filter { capabilities.zoomRatioRange.max >= it.value }
-                .ifEmpty { listOf(LensZoom.OneX) }
-            val selectedZoom = current.selectedZoom.takeIf { it in availableZoomOptions }
-                ?: availableZoomOptions.first()
+            val availableZoomOptions = buildLensZoomOptions(capabilities)
+            val selectedZoom = availableZoomOptions.firstOrNull {
+                abs(it.value - current.selectedZoom.value) < ZOOM_MATCH_TOLERANCE
+            } ?: LensZoom.OneX
             val zoomRatio = current.zoomRatio.coerceIn(capabilities.zoomRatioRange.min, capabilities.zoomRatioRange.max)
             current.copy(
                 cameraCapabilities = capabilities,
@@ -851,6 +885,76 @@ class CameraViewModel(
         }
     }
 }
+
+private fun buildLensZoomOptions(capabilities: CameraCapabilities): List<LensZoom> {
+    fun closestOpticalLens(targetRatio: Float): OpticalLensOption? = capabilities.opticalLensOptions
+        .minByOrNull { abs(it.zoomRatio - targetRatio) }
+        ?.takeIf { abs(it.zoomRatio - targetRatio) / targetRatio <= OPTICAL_MATCH_TOLERANCE }
+
+    fun standardOption(default: LensZoom): LensZoom {
+        val opticalLens = closestOpticalLens(default.value)
+        val usesLogicalZoom = capabilities.logicalMultiCameraSupported &&
+            opticalLens?.usePhysicalCameraId == true
+        return default.copy(
+            cameraId = opticalLens?.cameraId?.takeUnless {
+                it == capabilities.activeCameraId || usesLogicalZoom
+            },
+            isOptical = opticalLens != null,
+            usePhysicalCameraId = opticalLens?.usePhysicalCameraId == true,
+            usesLogicalZoom = usesLogicalZoom,
+        )
+    }
+
+    val ultraWide = capabilities.opticalLensOptions
+        .filter { it.zoomRatio < ULTRA_WIDE_MAX_RATIO }
+        .map { lens ->
+            val usesLogicalZoom = capabilities.logicalMultiCameraSupported && lens.usePhysicalCameraId
+            LensZoom(
+                label = lens.zoomRatio.toLensLabel(),
+                value = lens.zoomRatio,
+                cameraId = lens.cameraId.takeUnless { usesLogicalZoom },
+                isOptical = true,
+                usePhysicalCameraId = lens.usePhysicalCameraId,
+                usesLogicalZoom = usesLogicalZoom,
+            )
+        }
+    val standard = LensZoom.defaultOptions.map(::standardOption)
+    val specialOptical = capabilities.opticalLensOptions
+        .filter { lens ->
+            lens.zoomRatio >= ULTRA_WIDE_MAX_RATIO &&
+                standard.none { option ->
+                    abs(option.value - lens.zoomRatio) / option.value <= OPTICAL_MATCH_TOLERANCE
+                }
+        }
+        .map { lens ->
+            val usesLogicalZoom = capabilities.logicalMultiCameraSupported && lens.usePhysicalCameraId
+            LensZoom(
+                label = lens.zoomRatio.toLensLabel(),
+                value = lens.zoomRatio,
+                cameraId = lens.cameraId.takeUnless { usesLogicalZoom },
+                isOptical = true,
+                usePhysicalCameraId = lens.usePhysicalCameraId,
+                usesLogicalZoom = usesLogicalZoom,
+            )
+        }
+
+    return (ultraWide + standard + specialOptical)
+        .distinctBy { it.cameraId ?: it.value }
+        .sortedBy { it.value }
+}
+
+private fun Float.toLensLabel(): String {
+    val roundedToTenth = round(this * 10f) / 10f
+    return if (abs(roundedToTenth - roundedToTenth.toInt()) < 0.01f) {
+        roundedToTenth.toInt().toString()
+    } else {
+        "%.1f".format(java.util.Locale.US, roundedToTenth)
+    }
+}
+
+private const val ULTRA_WIDE_MAX_RATIO = 0.85f
+private const val OPTICAL_MATCH_TOLERANCE = 0.16f
+private const val ZOOM_MATCH_TOLERANCE = 0.08f
 
 private fun PreviewCompositionGuide.toCameraCompositionGuide(): CompositionGuide = when (this) {
     PreviewCompositionGuide.RULE_OF_THIRDS -> CompositionGuide.RuleOfThirds

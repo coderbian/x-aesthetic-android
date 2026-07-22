@@ -416,6 +416,7 @@ Bên dưới advice:
 | Một hint active | Chỉ một block hint tại một thời điểm |
 | Cooldown | Sau request, disable tap ngắn để tránh spam API |
 | Không che capture | Overlay không che shutter / lens row |
+| PROFESSIONAL | Loading, error và advice card chừa chiều cao thực tế của Pro panel + 16dp; khi panel mở rộng, card tự nâng cao để không che chip hoặc action. |
 
 ### Style gợi ý
 
@@ -458,33 +459,36 @@ Lens selector và function tray **dùng chung một row** (`CameraLensFunctionRo
 
 **Expanded:** lens pill tạm ẩn; tray chiếm row, expand từ phải → trái (xem §7).
 
-## 6.2 Options mặc định
+## 6.2 Options mặc định và theo capability
 
 | Option | Ý nghĩa |
 |---|---|
-| `1x` | Zoom/lens mặc định |
-| `2` | Digital zoom 2x |
-| `3` | Digital zoom 3x hoặc tele nếu support |
+| `1` | Zoom/lens mặc định |
+| `2` | Digital zoom 2x, hoặc lens 2x quang học nếu có |
+| `3` | Digital zoom 3x, hoặc lens 3x quang học nếu có |
+| `0.5` / `0.6` | Chỉ hiện khi Camera2 phát hiện ultra-wide vật lý |
+| `5`, `10`, `30`, ... | Chỉ hiện khi Camera2 phát hiện lens quang học tương ứng |
 
 ## 6.3 Behavior đã chốt
 
 | Hành động | Kết quả |
 |---|---|
-| Tap `1x` | Set selected zoom = 1x. |
+| Tap `1` | Set selected zoom = 1x. |
 | Tap `2` | Set selected zoom = 2x. |
 | Tap `3` | Set selected zoom = 3x. |
 | Nếu zoom chưa wire CameraX | Chỉ update UI state, ghi limitation. |
 | Nếu CameraX zoom available | Gọi zoom ratio tương ứng. |
-| Nếu device không support | Future: disable/ẩn option không hợp lệ. |
+| Nếu device không support ultra-wide | Không hiện option; không hiện chip disabled. |
+| Tap mức có lens quang học | Với logical multi-camera, dùng CameraX zoom để HAL chuyển lens liền mạch; chỉ rebind sang `cameraId` khi máy công khai các camera rời. Các rebind cũ bị hủy khi user đổi nhanh. |
 
 ## 6.4 Capability-aware future
 
 | Capability | UI |
 |---|---|
-| Có ultra-wide | Hiển thị `0.5x` hoặc `0.6x`. |
-| Có tele optical 3x | Map option `3x` sang camera/lens phù hợp nếu có thể. |
-| Không support 3x | Disable hoặc ẩn `3x`. |
-| Chỉ có một camera | Có thể ẩn lens selector. |
+| Có ultra-wide | Hiển thị đúng mức `0.5` hoặc `0.6` được suy ra từ tiêu cự/sensor vật lý. |
+| Có tele optical 3x | Map option `3` sang camera/lens phù hợp. |
+| Có tele/periscope khác | Thêm chip theo mức quang học, ví dụ `5`, `10`, `30`. |
+| Không có lens quang học | Vẫn luôn có `1`, `2`, `3` để zoom số. |
 
 ---
 

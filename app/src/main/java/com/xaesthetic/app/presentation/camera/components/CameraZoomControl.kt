@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.xaesthetic.app.presentation.camera.CameraUiEvent
 import com.xaesthetic.app.presentation.camera.CameraUiState
 import com.xaesthetic.app.presentation.design.cameraColors
@@ -98,13 +99,18 @@ fun CameraZoomControl(
         onDispose { hideJob?.cancel() }
     }
 
-    // Single Box covering the full 80dp area.
-    // One pointerInput handles ALL gestures so nothing gets swallowed.
+    // The drag layer stays behind the preset chips. This keeps ring dragging available
+    // on empty space without stealing pointer events from the chip click targets.
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(80.dp)
-            .pointerInput(Unit) {
+            .height(80.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(minZoom, maxZoom) {
                 awaitEachGesture {
                     // Wait for the first finger down
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -137,26 +143,30 @@ fun CameraZoomControl(
                     }
                 }
             },
-        contentAlignment = Alignment.Center
-    ) {
+        )
+
         // ── Preset buttons (shown when dial is NOT active) ──────────────────
         AnimatedVisibility(
             visible = !isDialActive,
             enter = fadeIn(),
             exit = fadeOut(),
+            modifier = Modifier.zIndex(1f),
         ) {
             Row(
                 modifier = Modifier.wrapContentSize(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(
+                    if (state.availableZoomOptions.size > 4) 6.dp else 10.dp,
+                ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 state.availableZoomOptions.forEach { zoom ->
+                    val compactPicker = state.availableZoomOptions.size > 4
                     val isSelected = zoom == state.selectedZoom &&
-                        abs(state.zoomRatio - zoom.value) < 0.15f
+                        (zoom.isOptical || abs(state.zoomRatio - zoom.value) < 0.15f)
 
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(if (compactPicker) 30.dp else 36.dp)
                             .clip(CircleShape)
                             .background(
                                 if (isSelected) Color(0x80000000) else Color(0x44000000)
@@ -167,7 +177,7 @@ fun CameraZoomControl(
                         Text(
                             text = zoom.label,
                             color = if (isSelected) colors.active else Color.White,
-                            fontSize = 11.sp,
+                            fontSize = if (compactPicker) 10.sp else 11.sp,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -228,8 +238,10 @@ fun CameraZoomControl(
                         val sx = centerX + radiusPx * sinT
                         val sy = circleCenterY - radiusPx * cosT
 
-                        val isPreset = abs(z - 0.5f) < 0.05f || abs(z - 1.0f) < 0.05f ||
-                            abs(z - 2.0f) < 0.05f || abs(z - 5.0f) < 0.05f || abs(z - 10.0f) < 0.05f
+                        val preset = state.availableZoomOptions.firstOrNull {
+                            abs(z - it.value) < 0.05f
+                        }
+                        val isPreset = preset != null
                         val isInt = abs(z - z.toInt()) < 0.05f
                         val isHalf = abs(z - z.toInt() - 0.5f) < 0.05f
 
@@ -260,14 +272,7 @@ fun CameraZoomControl(
                             val lx = sx - offsetPx * sinT
                             val ly = sy + offsetPx * cosT
 
-                            val (label, sub) = when {
-                                abs(z - 0.5f)  < 0.05f -> "0,5"  to ""
-                                abs(z - 1.0f)  < 0.05f -> "1"    to "26 MM"
-                                abs(z - 2.0f)  < 0.05f -> "2"    to "52 MM"
-                                abs(z - 5.0f)  < 0.05f -> "5"    to "130 MM"
-                                abs(z - 10.0f) < 0.05f -> "10"   to "260 MM"
-                                else -> "%.0f".format(z) to ""
-                            }
+                            val label = preset?.label ?: "%.0f".format(z)
 
                             rotate(
                                 degrees = Math.toDegrees(theta.toDouble()).toFloat(),
@@ -282,16 +287,6 @@ fun CameraZoomControl(
                                 }
                                 drawContext.canvas.nativeCanvas.drawText(label, lx, ly, numPaint)
 
-                                if (sub.isNotEmpty()) {
-                                    val subPaint = Paint().apply {
-                                        color = android.graphics.Color.WHITE
-                                        this.alpha = (0.40f * 255).toInt()
-                                        textSize = 6.dp.toPx()
-                                        textAlign = Paint.Align.CENTER
-                                        typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-                                    }
-                                    drawContext.canvas.nativeCanvas.drawText(sub, lx, ly + 8.dp.toPx(), subPaint)
-                                }
                             }
                         }
                     }

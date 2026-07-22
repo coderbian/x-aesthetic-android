@@ -2,8 +2,10 @@ package com.xaesthetic.app.service.camera
 
 import android.content.Context
 import android.hardware.camera2.CameraCaptureSession
+import android.os.Build
 import android.util.Size
 import androidx.camera.camera2.interop.Camera2Interop
+import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.core.AspectRatio
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
@@ -42,6 +44,7 @@ class CameraCaptureController(
     private var liveReadoutListener: ((LiveCameraReadout) -> Unit)? = null
     private var liveReadoutMonitor: LiveCameraReadoutMonitor? = null
     private var sessionCaptureCallback: CameraCaptureSession.CaptureCallback? = null
+    private var bindingGeneration: Long = 0L
 
     fun setLiveReadoutListener(listener: ((LiveCameraReadout) -> Unit)?) {
         liveReadoutListener = listener
@@ -52,16 +55,21 @@ class CameraCaptureController(
         lifecycleOwner: LifecycleOwner,
         previewView: PreviewView,
         lensFacing: CameraLensFacing = CameraLensFacing.Back,
+        preferredCameraId: String? = null,
+        usePhysicalCameraId: Boolean = false,
         targetAspectRatio: Int? = AspectRatio.RATIO_4_3,
         onReady: () -> Unit = {},
         onCapabilitiesReady: (CameraCapabilities) -> Unit = {},
         onError: (String) -> Unit = {},
     ) {
+        val requestedGeneration = ++bindingGeneration
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
         cameraProviderFuture.addListener(
             {
+                if (requestedGeneration != bindingGeneration) return@addListener
                 try {
                     val provider = cameraProviderFuture.get()
+                    if (requestedGeneration != bindingGeneration) return@addListener
                     
                     val aspectStrategy = if (targetAspectRatio != null) {
                         AspectRatioStrategy(targetAspectRatio, AspectRatioStrategy.FALLBACK_RULE_AUTO)
@@ -85,6 +93,12 @@ class CameraCaptureController(
 
                     val previewBuilder = Preview.Builder()
                         .setResolutionSelector(previewResolutionSelector)
+                    preferredCameraId?.takeIf { usePhysicalCameraId }?.let { physicalCameraId ->
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                            Camera2Interop.Extender(previewBuilder)
+                                .setPhysicalCameraId(physicalCameraId)
+                        }
+                    }
                     val monitor = LiveCameraReadoutMonitor { readout ->
                         liveReadoutListener?.let { listener ->
                             mainExecutor.execute { listener(readout) }
@@ -98,31 +112,55 @@ class CameraCaptureController(
                         .build()
                         .also { it.surfaceProvider = previewView.surfaceProvider }
                     
-                    imageCapture = ImageCapture.Builder()
+                    val imageCaptureBuilder = ImageCapture.Builder()
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                         .setResolutionSelector(captureResolutionSelector)
-                        .build()
+                    preferredCameraId?.takeIf { usePhysicalCameraId }?.let { physicalCameraId ->
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                            Camera2Interop.Extender(imageCaptureBuilder)
+                                .setPhysicalCameraId(physicalCameraId)
+                        }
+                    }
+                    imageCapture = imageCaptureBuilder.build()
 
+                    if (requestedGeneration != bindingGeneration) return@addListener
                     provider.unbindAll()
                     this.lensFacing = lensFacing
                     camera = provider.bindToLifecycle(
                         lifecycleOwner,
-                        CameraSelector.Builder()
-                            .requireLensFacing(lensFacing.toCameraSelectorLensFacing())
-                            .build(),
+                        createCameraSelector(
+                            lensFacing = lensFacing,
+                            preferredCameraId = preferredCameraId,
+                            usePhysicalCameraId = usePhysicalCameraId,
+                        ),
                         preview,
                         imageCapture,
                     )
                     cameraProvider = provider
-                    onCapabilitiesReady(capabilitiesRepository.getCapabilities(lensFacing))
+                    if (requestedGeneration != bindingGeneration) {
+                        provider.unbindAll()
+                        return@addListener
+                    }
+                    onCapabilitiesReady(
+                        capabilitiesRepository.getCapabilities(
+                            lensFacing = lensFacing,
+                            activeCameraId = preferredCameraId,
+                        ),
+                    )
                     onReady()
                 } catch (exception: ExecutionException) {
-                    onError(exception.cause?.message ?: "Camera is unavailable.")
+                    if (requestedGeneration == bindingGeneration) {
+                        onError(exception.cause?.message ?: "Camera is unavailable.")
+                    }
                 } catch (exception: InterruptedException) {
                     Thread.currentThread().interrupt()
-                    onError("Camera initialization was interrupted.")
+                    if (requestedGeneration == bindingGeneration) {
+                        onError("Camera initialization was interrupted.")
+                    }
                 } catch (exception: Exception) {
-                    onError(exception.message ?: "Camera is unavailable.")
+                    if (requestedGeneration == bindingGeneration) {
+                        onError(exception.message ?: "Camera is unavailable.")
+                    }
                 }
             },
             ContextCompat.getMainExecutor(context),
@@ -224,6 +262,7 @@ class CameraCaptureController(
     }
 
     fun unbind() {
+        bindingGeneration += 1
         cameraProvider?.unbindAll()
         camera = null
         imageCapture = null
@@ -231,6 +270,27 @@ class CameraCaptureController(
         liveReadoutMonitor = null
         sessionCaptureCallback = null
     }
+}
+
+private fun createCameraSelector(
+    lensFacing: CameraLensFacing,
+    preferredCameraId: String?,
+    usePhysicalCameraId: Boolean,
+): CameraSelector {
+    return CameraSelector.Builder()
+        .requireLensFacing(lensFacing.toCameraSelectorLensFacing())
+        .apply {
+            preferredCameraId
+                ?.takeUnless { usePhysicalCameraId }
+                ?.let { requestedId ->
+                addCameraFilter { cameraInfos ->
+                    cameraInfos.filter { cameraInfo ->
+                        Camera2CameraInfo.from(cameraInfo).cameraId == requestedId
+                    }
+                }
+            }
+        }
+        .build()
 }
 
 private fun CameraLensFacing.toCameraSelectorLensFacing(): Int {

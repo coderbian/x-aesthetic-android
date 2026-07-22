@@ -7,10 +7,21 @@ enum class AspectRatio(val label: String) {
     Full("Full"),
 }
 
-enum class LensZoom(val label: String, val value: Float) {
-    HalfX("0,5", 0.5f),
-    OneX("1x", 1f),
-    TwoX("2", 2f),
+data class LensZoom(
+    val label: String,
+    val value: Float,
+    val cameraId: String? = null,
+    val isOptical: Boolean = false,
+    val usePhysicalCameraId: Boolean = false,
+    val usesLogicalZoom: Boolean = false,
+) {
+    companion object {
+        val OneX = LensZoom(label = "1", value = 1f)
+        val TwoX = LensZoom(label = "2", value = 2f)
+        val ThreeX = LensZoom(label = "3", value = 3f)
+
+        val defaultOptions = listOf(OneX, TwoX, ThreeX)
+    }
 }
 
 enum class CameraMode(val label: String) {

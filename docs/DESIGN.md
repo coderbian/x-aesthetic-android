@@ -534,6 +534,7 @@ When `cameraMode == Professional`, the Samsung-style pro bar (`CameraProControlP
 - Pro bar is **not** tied to the viewfinder frame bottom (avoids jitter from live readout / ratio changes)
 - Lens pill (`1x | 2 | 3`) stays in `CameraLensFunctionRow` and is always visible unless the function tray is expanded or a ratio/timer inline picker is open
 - Tap viewfinder (preview area) collapses expanded bar back to pill
+- AI loading, error, and advice overlays reserve the measured Pro panel height plus a 16dp gap, so their chips and actions remain above the Pro controls.
 
 
 

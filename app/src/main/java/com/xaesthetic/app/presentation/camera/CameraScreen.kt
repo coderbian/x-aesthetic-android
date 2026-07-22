@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
@@ -78,6 +79,14 @@ fun CameraScreen(
     var bottomBarHeightPx by remember { mutableFloatStateOf(0f) }
     var bottomControlsHeightPx by remember { mutableFloatStateOf(0f) }
     var modeSelectorTopPx by remember { mutableFloatStateOf(0f) }
+    var proPanelHeightPx by remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+
+    LaunchedEffect(uiState.proPanelVisible) {
+        if (!uiState.proPanelVisible) {
+            proPanelHeightPx = 0f
+        }
+    }
 
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -88,7 +97,8 @@ fun CameraScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            viewModel.clearPreviewHint()
+            cameraController.resetAutoControls()
+            viewModel.resetForViewfinderExit()
         }
     }
 
@@ -135,6 +145,8 @@ fun CameraScreen(
         previewView,
         uiState.lensFacing,
         uiState.aspectRatio,
+        uiState.selectedZoom.cameraId,
+        uiState.selectedZoom.usePhysicalCameraId,
     ) {
         if (uiState.hasPermission) {
             cameraController.setLiveReadoutListener { readout ->
@@ -144,6 +156,8 @@ fun CameraScreen(
                 lifecycleOwner = lifecycleOwner,
                 previewView = previewView,
                 lensFacing = uiState.lensFacing,
+                preferredCameraId = uiState.selectedZoom.cameraId,
+                usePhysicalCameraId = uiState.selectedZoom.usePhysicalCameraId,
                 targetAspectRatio = uiState.aspectRatio.toCameraXAspectRatio(),
                 onCapabilitiesReady = {
                     viewModel.onEvent(CameraUiEvent.CameraCapabilitiesUpdated(it))
@@ -228,12 +242,20 @@ fun CameraScreen(
                     .zIndex(1f),
                 contentAlignment = Alignment.BottomCenter,
             ) {
+                val previewHintModifier = if (uiState.proPanelVisible) {
+                    Modifier.padding(
+                        bottom = with(density) { proPanelHeightPx.toDp() } + XAestheticSpacing.spaceSm,
+                    )
+                } else {
+                    Modifier
+                }
                 PreviewHintOverlay(
                     state = uiState.previewHintState,
                     isProfessionalMode = uiState.cameraMode == CameraMode.Professional,
                     onDismiss = { viewModel.onEvent(CameraUiEvent.PreviewHintDismissed) },
                     onApplyAll = { viewModel.onEvent(CameraUiEvent.PreviewHintApplyAll) },
                     onReject = { viewModel.onEvent(CameraUiEvent.PreviewHintRejected) },
+                    modifier = previewHintModifier,
                 )
             }
         }
@@ -263,7 +285,11 @@ fun CameraScreen(
                 CameraProControlPanel(
                     state = uiState,
                     onEvent = viewModel::onEvent,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onGloballyPositioned { coordinates ->
+                            proPanelHeightPx = coordinates.size.height.toFloat()
+                        },
                 )
             }
 

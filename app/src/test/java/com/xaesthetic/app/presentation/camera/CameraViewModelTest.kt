@@ -5,6 +5,7 @@ import com.xaesthetic.app.domain.FloatValueRange
 import com.xaesthetic.app.domain.IntValueRange
 import com.xaesthetic.app.domain.LiveCameraReadout
 import com.xaesthetic.app.domain.LongValueRange
+import com.xaesthetic.app.domain.OpticalLensOption
 import com.xaesthetic.app.domain.PreviewCompositionGuide
 import com.xaesthetic.app.domain.PreviewHintResult
 import com.xaesthetic.app.domain.PreviewProfessionalSettings
@@ -366,7 +367,7 @@ class CameraViewModelTest {
 
         val state = viewModel.uiState.value
         assertEquals(FlashMode.Off, state.flashMode)
-        assertEquals(listOf(LensZoom.HalfX, LensZoom.OneX, LensZoom.TwoX), state.availableZoomOptions)
+        assertEquals(listOf(LensZoom.OneX, LensZoom.TwoX, LensZoom.ThreeX), state.availableZoomOptions)
         assertEquals(LensZoom.TwoX, state.selectedZoom)
     }
 
@@ -466,6 +467,102 @@ class CameraViewModelTest {
         viewModel.onEvent(CameraUiEvent.LensZoomSelected(LensZoom.TwoX))
 
         assertEquals(LensZoom.TwoX, viewModel.uiState.value.selectedZoom)
+    }
+
+    @Test
+    fun cameraCapabilitiesUpdated_showsOnlyPhysicalUltraWideAndMapsOpticalTelephoto() {
+        val viewModel = createViewModel()
+        viewModel.onEvent(
+            CameraUiEvent.CameraCapabilitiesUpdated(
+                CameraCapabilities(
+                    opticalLensOptions = listOf(
+                        OpticalLensOption(cameraId = "ultra", zoomRatio = 0.6f),
+                        OpticalLensOption(cameraId = "main", zoomRatio = 1f),
+                        OpticalLensOption(cameraId = "tele", zoomRatio = 3f),
+                        OpticalLensOption(cameraId = "periscope", zoomRatio = 5f),
+                    ),
+                ),
+            ),
+        )
+
+        val options = viewModel.uiState.value.availableZoomOptions
+        assertEquals(listOf("0.6", "1", "2", "3", "5"), options.map(LensZoom::label))
+        assertEquals("tele", options.first { it.value == 3f }.cameraId)
+        assertEquals("periscope", options.first { it.value == 5f }.cameraId)
+
+        viewModel.onEvent(CameraUiEvent.LensZoomSelected(options.first { it.value == 3f }))
+        assertEquals(1f, viewModel.uiState.value.zoomRatio)
+    }
+
+    @Test
+    fun cameraCapabilitiesUpdated_snapsNearThreeXOpticalLensToThreeXChip() {
+        val viewModel = createViewModel()
+        viewModel.onEvent(
+            CameraUiEvent.CameraCapabilitiesUpdated(
+                CameraCapabilities(
+                    opticalLensOptions = listOf(
+                        OpticalLensOption(cameraId = "main", zoomRatio = 1f),
+                        OpticalLensOption(cameraId = "tele", zoomRatio = 2.9f),
+                    ),
+                ),
+            ),
+        )
+
+        val options = viewModel.uiState.value.availableZoomOptions
+        assertEquals(listOf("1", "2", "3"), options.map(LensZoom::label))
+        assertEquals("tele", options.first { it.value == 3f }.cameraId)
+    }
+
+    @Test
+    fun logicalMultiCamera_usesCameraXZoomWithoutRebindingToPhysicalTelephoto() {
+        val viewModel = createViewModel()
+        viewModel.onEvent(
+            CameraUiEvent.CameraCapabilitiesUpdated(
+                CameraCapabilities(
+                    activeCameraId = "logical-main",
+                    logicalMultiCameraSupported = true,
+                    opticalLensOptions = listOf(
+                        OpticalLensOption(cameraId = "logical-main", zoomRatio = 1f),
+                        OpticalLensOption(
+                            cameraId = "physical-tele",
+                            zoomRatio = 3f,
+                            usePhysicalCameraId = true,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        val telephoto = viewModel.uiState.value.availableZoomOptions.first { it.value == 3f }
+        assertTrue(telephoto.usesLogicalZoom)
+        assertNull(telephoto.cameraId)
+
+        viewModel.onEvent(CameraUiEvent.LensZoomSelected(telephoto))
+        assertEquals(3f, viewModel.uiState.value.zoomRatio)
+    }
+
+    @Test
+    fun resetForViewfinderExit_clearsProfessionalStateAndReturnsToAuto() {
+        val viewModel = createViewModel()
+        viewModel.onEvent(
+            CameraUiEvent.CameraCapabilitiesUpdated(
+                CameraCapabilities(
+                    manualExposureSupported = true,
+                    isoRange = IntValueRange(min = 100, max = 1600),
+                ),
+            ),
+        )
+        viewModel.onEvent(CameraUiEvent.ModeSelected(CameraMode.Professional))
+        viewModel.onEvent(CameraUiEvent.ProIsoSelected(400))
+        viewModel.onEvent(CameraUiEvent.ProControlSelected(ProControlType.Iso))
+
+        viewModel.resetForViewfinderExit()
+
+        val state = viewModel.uiState.value
+        assertEquals(CameraMode.Auto, state.cameraMode)
+        assertEquals(com.xaesthetic.app.domain.ProCameraSettings.Default, state.proCameraSettings)
+        assertNull(state.activeProControl)
+        assertTrue(state.previewHintState is PreviewHintUiState.Idle)
     }
 
     @Test

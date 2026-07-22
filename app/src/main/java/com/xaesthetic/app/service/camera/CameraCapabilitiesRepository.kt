@@ -1,6 +1,7 @@
 package com.xaesthetic.app.service.camera
 
 import android.content.Context
+import android.os.Build
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.util.Range
@@ -9,15 +10,28 @@ import com.xaesthetic.app.domain.CameraLensFacing
 import com.xaesthetic.app.domain.FloatValueRange
 import com.xaesthetic.app.domain.IntValueRange
 import com.xaesthetic.app.domain.LongValueRange
+import com.xaesthetic.app.domain.OpticalLensOption
 import com.xaesthetic.app.domain.WhiteBalanceMode
+import kotlin.math.abs
 
 class CameraCapabilitiesRepository(
     context: Context,
 ) {
     private val cameraManager = context.getSystemService(CameraManager::class.java)
 
-    fun getCapabilities(lensFacing: CameraLensFacing): CameraCapabilities {
-        val cameraId = findCameraId(lensFacing) ?: return CameraCapabilities.Default.copy(
+    fun getCapabilities(
+        lensFacing: CameraLensFacing,
+        activeCameraId: String? = null,
+    ): CameraCapabilities {
+        val cameraId = activeCameraId
+            ?.takeIf { requestedCameraId ->
+                runCatching {
+                    cameraManager.getCameraCharacteristics(requestedCameraId)
+                        .get(CameraCharacteristics.LENS_FACING) == lensFacing.toCamera2LensFacing()
+                }.getOrDefault(false)
+            }
+            ?: findCameraId(lensFacing)
+            ?: return CameraCapabilities.Default.copy(
             lensFacing = lensFacing,
             backCameraSupported = hasCamera(CameraLensFacing.Back),
             frontCameraSupported = hasCamera(CameraLensFacing.Front),
@@ -57,6 +71,9 @@ class CameraCapabilitiesRepository(
 
         return CameraCapabilities(
             lensFacing = lensFacing,
+            activeCameraId = cameraId,
+            logicalMultiCameraSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                characteristics.physicalCameraIds.isNotEmpty(),
             backCameraSupported = hasCamera(CameraLensFacing.Back),
             frontCameraSupported = hasCamera(CameraLensFacing.Front),
             flashSupported = characteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true,
@@ -92,6 +109,7 @@ class CameraCapabilitiesRepository(
             } else {
                 null
             },
+            opticalLensOptions = findOpticalLensOptions(lensFacing),
         )
     }
 
@@ -103,7 +121,68 @@ class CameraCapabilitiesRepository(
     }
 
     private fun hasCamera(lensFacing: CameraLensFacing): Boolean = findCameraId(lensFacing) != null
+
+    private fun findOpticalLensOptions(lensFacing: CameraLensFacing): List<OpticalLensOption> {
+        val primaryCameraId = findCameraId(lensFacing) ?: return emptyList()
+        val focalLengths = cameraIdsIncludingPhysicalChildren().mapNotNull { cameraId ->
+            val characteristics = runCatching {
+                cameraManager.getCameraCharacteristics(cameraId)
+            }.getOrNull() ?: return@mapNotNull null
+            if (characteristics.get(CameraCharacteristics.LENS_FACING) != lensFacing.toCamera2LensFacing()) {
+                return@mapNotNull null
+            }
+            val focalLength = characteristics
+                .get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)
+                ?.minOrNull()
+                ?: return@mapNotNull null
+            val sensorWidth = characteristics
+                .get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
+                ?.width
+                ?.takeIf { it > 0f }
+                ?: return@mapNotNull null
+            CameraFocalLength(cameraId, focalLength / sensorWidth)
+        }
+        val primaryEquivalentFocalLength = focalLengths
+            .firstOrNull { it.cameraId == primaryCameraId }
+            ?.equivalentFocalLength
+            ?: return emptyList()
+
+        return focalLengths
+            .map { lens ->
+                OpticalLensOption(
+                    cameraId = lens.cameraId,
+                    zoomRatio = lens.equivalentFocalLength / primaryEquivalentFocalLength,
+                    usePhysicalCameraId = lens.cameraId !in cameraManager.cameraIdList,
+                )
+            }
+            .filter { it.zoomRatio in 0.3f..50f }
+            .sortedBy { it.zoomRatio }
+            .fold(mutableListOf()) { unique, option ->
+                val existingIndex = unique.indexOfFirst { abs(it.zoomRatio - option.zoomRatio) < 0.08f }
+                if (existingIndex == -1 || option.cameraId == primaryCameraId) {
+                    if (existingIndex != -1) unique.removeAt(existingIndex)
+                    unique += option
+                }
+                unique
+            }
+    }
+
+    private fun cameraIdsIncludingPhysicalChildren(): Set<String> {
+        val cameraIds = cameraManager.cameraIdList.toMutableSet()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            cameraManager.cameraIdList.forEach { cameraId ->
+                val characteristics = cameraManager.getCameraCharacteristics(cameraId)
+                cameraIds += characteristics.physicalCameraIds
+            }
+        }
+        return cameraIds
+    }
 }
+
+private data class CameraFocalLength(
+    val cameraId: String,
+    val equivalentFocalLength: Float,
+)
 
 private fun CameraLensFacing.toCamera2LensFacing(): Int {
     return when (this) {

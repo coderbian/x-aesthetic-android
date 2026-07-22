@@ -1,55 +1,44 @@
 # X-Aesthetic agent guide
 
-This is a native Android camera app. Build with Kotlin, Jetpack Compose,
+X-Aesthetic is a native Android camera app built with Kotlin, Jetpack Compose,
 CameraX, ViewModel + StateFlow, and Coroutines.
 
-## Goals and non-negotiables
+## Non-negotiables
 
-Prioritize smooth preview/capture, maintainable Kotlin, a UI faithful to the
-provided references, and background image/AI processing.
-
-- Keep business logic out of Composables.
-- Keep camera, image, and AI work off the main thread and never block camera
-  callbacks.
-- Avoid `!!`, global mutable state, unrelated rewrites, and unapproved
+- Preserve smooth preview and capture. Never block the main thread or camera
+  callbacks with image or AI work.
+- Keep business logic out of Composables. Respect the current package boundaries
+  and patterns in code.
+- Avoid `!!`, global mutable state, unrelated rewrites, and unjustified
   dependency or Gradle-version changes.
-- Prefer small, reviewable changes. Do not add local AI, ONNX, Gemma,
-  rule-based analysis, or a plugin runtime unless the user explicitly approves.
+- Do not add local AI, ONNX, Gemma, rule-based analysis, or a plugin runtime
+  unless explicitly approved.
 
-## Workflow
+## Working agreement
 
-1. Read the relevant source and the reference listed below before editing.
-2. For features, refactors, non-trivial fixes, or UI work, read `TODO.md`, map
-   the request to its phase/item, and state a short file-level plan. Propose a
-   new TODO item before expanding scope.
-3. Match local conventions and implement the smallest complete change.
-4. Update `TODO.md` (`[x]` or `[~]`) and the relevant project document only
-   when the implementation changes the documented behavior. Do not silently
-   restructure TODO phases.
-5. Run the smallest relevant check; run `./gradlew assembleDebug` for
-   non-trivial changes when possible. Report changed files, verification, and
-   any remaining issue.
+1. Read the affected code first. For non-trivial work, state a brief file-level
+   plan and map it to `TODO.md` when applicable.
+2. Make the smallest complete change and match local conventions.
+3. Update `TODO.md` and product documentation only when their stated behavior
+   changes. Do not silently restructure roadmap phases.
+4. Run the smallest relevant check; use `./gradlew assembleDebug` for
+   non-trivial Android changes when possible. Report files changed, verification,
+   and any remaining issue.
 
-Question-only and review-only requests do not require documentation updates.
+## Sources of truth
 
-## Read the right reference
-
-| When working on | Read |
-| --- | --- |
-| Kotlin, layers, state, coroutines, dependencies | `.agents/references/android-project.md` |
-| Compose screens or reusable UI | `.agents/references/compose-ui.md` |
-| CameraX, frame analysis, image or AI work | `.agents/references/camerax-ai.md` |
-| Visual design, screenshots, camera controls | `.agents/references/ocean-design.md` and `docs/DESIGN.md` |
-| Task scope, TODO, or documentation updates | `.agents/references/roadmap.md` |
-| General delivery and quality gates | `.agents/references/workflow.md` |
+- Current implementation: relevant Kotlin source files.
+- Task scope and progress: `TODO.md`.
+- UI and visual decisions: `docs/DESIGN.md`.
+- Camera interactions and capabilities: `docs/CAMERA_BEHAVIOR.md`.
+- API payloads and analysis contracts: `docs/API_CONTRACT.md`.
+- Architecture map: `.agents/references/architecture.md`.
+- Delivery workflow: `.agents/references/workflow.md`.
 
 ## Reusable workflows
 
-Use the matching skill when its task applies:
+Use a matching skill only when its workflow applies:
 
 - `.agents/skills/build-camera-screen/SKILL.md`
 - `.agents/skills/clone-ui-from-screenshots/SKILL.md`
 - `.agents/skills/debug-android-issue/SKILL.md`
-
-The files under `.agents/` are the project-local source of truth for detailed
-agent guidance. Tool-specific settings must not replace or duplicate them.

@@ -1,26 +1,19 @@
-# Delivery workflow and quality gates
+# Delivery workflow
 
-Before editing, read relevant source and references, then make a concise
-file-level plan for a large change. Match surrounding style and keep diffs
-minimal.
+Read the affected code before editing. For a feature, refactor, non-trivial fix,
+or UI work, first check `TODO.md` and state a short file-level plan.
 
-During implementation:
+Implement the smallest complete change, then use the narrowest relevant
+verification. Run `./gradlew assembleDebug` for non-trivial Android changes when
+possible; use `./gradlew test`, `./gradlew lint`, or project scripts when they
+directly cover the changed behavior.
 
-- Use Kotlin, Compose, CameraX, and Coroutines idiomatically.
-- Respect the layer boundaries in `android-project.md`.
-- Keep image and analysis work outside the main thread.
-- Do not introduce local AI, ONNX, Gemma, rule-based analysis, or a plugin
-  runtime without explicit approval.
+Update documentation only when its stated behavior changes:
 
-Prefer the smallest relevant checks. For non-trivial changes, run:
+- UI and visual decisions: `docs/DESIGN.md`
+- Camera interactions and capabilities: `docs/CAMERA_BEHAVIOR.md`
+- API payloads and analysis contracts: `docs/API_CONTRACT.md`
+- Implemented package boundaries: `docs/ANDROID_ARCHITECTURE.md`
 
-```bash
-./gradlew assembleDebug
-./gradlew test
-```
-
-Prefer `scripts/check.sh` when it exists. Do not commit secrets, generated
-build artifacts, or local-machine files unless explicitly requested.
-
-In the final handoff, state changed files, verification run, remaining issues,
-and any updated TODO or design documentation.
+Finish with changed files, verification, remaining issues, and any updated TODO
+item. Do not silently add, remove, reorder, or rename roadmap phases.

@@ -10,9 +10,9 @@ Use for implementing or modifying a CameraX screen.
 ## Read first
 
 - `AGENTS.md`
-- `.agents/references/android-project.md`
-- `.agents/references/compose-ui.md`
-- `.agents/references/camerax-ai.md`
+- `.agents/references/architecture.md`
+- `.agents/references/workflow.md`
+- `docs/CAMERA_BEHAVIOR.md`
 - Existing camera and navigation files
 
 ## Workflow
@@ -24,15 +24,12 @@ Use for implementing or modifying a CameraX screen.
    states.
 5. Run `./gradlew assembleDebug` when possible.
 
-Suggested structure, adapted to the existing project:
+Use the existing project layout rather than creating a parallel feature tree:
 
 ```text
-feature/camera/
-  CameraScreen.kt
-  CameraViewModel.kt
-  CameraUiState.kt
-  CameraController.kt
-  CameraPermissionState.kt
+presentation/camera/  # screen, ViewModel, UI state/events, components
+service/camera/       # CameraX binding, capture, capabilities, manual controls
+domain/               # camera models and contracts when shared across layers
 ```
 
 ## Completion checklist

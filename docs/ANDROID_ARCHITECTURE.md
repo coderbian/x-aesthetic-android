@@ -160,7 +160,7 @@ UI renders available options from state; capability flags come from the service 
 - **File I/O** — copy cache → internal storage, thumbnail generation, delete on photo remove
 - **DataStore** — user preferences
 - Repository implementations that compose DAO + file access
-- **No JSON file persistence** and **no mock seed in production flow** (see `docs/DEVELOPMENT_WORKFLOW.md`)
+- **No JSON file persistence** and **no mock seed in production flow**
 
 Legacy note: `LocalPhotoStoreImpl` (JSON + mock seed) is scaffold only and will be replaced by Room-backed repository.
 

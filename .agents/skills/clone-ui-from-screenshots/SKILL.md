@@ -10,9 +10,8 @@ Use when implementing camera UI from reference screenshots.
 ## Read first
 
 - `AGENTS.md`
-- `.agents/references/compose-ui.md`
-- `.agents/references/ocean-design.md`
-- `docs/DESIGN.md`, existing theme files, and the provided screenshots
+- `.agents/references/architecture.md`
+- `docs/DESIGN.md`, existing theme files, and any screenshots provided for the task
 
 ## Workflow
 

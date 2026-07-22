@@ -15,7 +15,6 @@ Legend:
 - `docs/CAMERA_BEHAVIOR.md` — camera interaction spec
 - `docs/ANDROID_ARCHITECTURE.md` — layers, storage, analysis flow
 - `docs/API_CONTRACT.md` — Preview Hint vs Post-capture Analysis DTOs
-- `docs/MIGRATION_PLAN.md`, `docs/DEVELOPMENT_WORKFLOW.md`
 
 **Locked decisions:**
 
@@ -45,7 +44,7 @@ Camera, storage, client-side analysis plumbing, review/gallery/dashboard UI shel
 Goal: buildable Kotlin/Compose project with layered packages and docs.
 
 - [x] Android Studio project, `com.xaesthetic.app`, packages `core` / `domain` / `data` / `service` / `presentation`
-- [x] Migration + architecture + workflow docs; `scripts/check.sh`, `test.sh`, `format.sh`
+- [x] Architecture and delivery guidance; `scripts/check.sh`, `test.sh`, `format.sh`
 - [x] Analysis abstractions: `AestheticRule`, `PostCaptureAnalysisRequest`, `RuleFeedback`
 - [x] Baseline `./gradlew assembleDebug` and `./gradlew test`
 

@@ -435,24 +435,6 @@ Camera popup = dark translucent panel + blur if available
 
 ## 9. Component Guidelines
 
-### Camera reference disclaimer
-
-Samsung native camera screenshots under `docs/design_reference/samsung_camera_native_reference/` are **layout and interaction references only**.
-
-Do:
-
-- Borrow interaction patterns: quick bar density, lens pill, function tray, bottom capture row, mode carousel
-- Adapt into X-Aesthetic as an **AI Photography Coach** using Camera Native Dark UI + Ocean accents
-
-Do not:
-
-- Copy Samsung branding, exact icons, labels, or unsupported features
-- Add Motion Photo, VIDEO mode, color/filter mixing, or resolution badges in the top quick bar unless explicitly approved
-
-Stitch prototype screenshots (`camera_viewfinder_settings_refined/`, etc.) remain secondary references for settings/composition popups. The **target end-state viewfinder layout** follows §9.1 below.
-
-
-
 ## 9.1 Camera Viewfinder
 
 **Behavior spec:** `docs/CAMERA_BEHAVIOR.md` — detailed tap/long-press, picker/tray placement, state model, MVP vs future, and wiring order. This section defines visual/interaction targets; the behavior doc is authoritative for wiring.
@@ -937,33 +919,7 @@ Review screen appears in current app theme
 
 
 
-## 11. Screenshot Reference Rules
-
-When implementing screens from `docs/design_reference/`:
-
-1. Use `screen.png` as the primary visual reference.
-2. Use `code.html` only for:
-  - Text labels
-  - Layout hierarchy
-  - Approximate spacing
-  - Color hints
-3. Do not translate HTML directly into Compose.
-4. Compose implementation should be native, reusable, and maintainable.
-5. Match structure and interaction before pixel-perfect styling.
-
-**Samsung native camera references** (`samsung_camera_native_reference/`):
-
-- Use for interaction and layout patterns on the viewfinder (quick bar, lens pill, function tray, bottom capture row, mode carousel)
-- Adapt to X-Aesthetic tokens and AI coach positioning — do not clone Samsung UI
-- See `NOTES.md` in that folder for included/excluded features
-
-If a screenshot uses green/organic tones, adapt it to Ocean Minimalism using this file as the source of truth.
-
----
-
-
-
-## 12. Implementation Notes for Jetpack Compose
+## 11. Implementation Notes for Jetpack Compose
 
 **Implemented in code:** `app/src/main/java/com/xaesthetic/app/presentation/design/` — tokens, `XAestheticTheme`, `CameraDarkTheme`, and shared components under `presentation/design/components/`.
 
@@ -1014,7 +970,7 @@ Do not force camera UI to follow system dark mode.
 
 
 
-## 13. Accessibility
+## 12. Accessibility
 
 All screens should support:
 
@@ -1032,7 +988,7 @@ Blue UI states should be paired with text/icons so color-blind users can still u
 
 
 
-## 14. Motion and Interaction
+## 13. Motion and Interaction
 
 Use motion lightly.
 
@@ -1055,7 +1011,7 @@ Camera interactions must feel instant.
 
 
 
-## 15. Design Summary
+## 14. Design Summary
 
 X-Aesthetic should use:
 
@@ -1078,4 +1034,3 @@ The main brand feeling is:
 ```text
 Clear, calm, blue, focused, intelligent, and educational.
 ```
-

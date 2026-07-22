@@ -35,8 +35,8 @@ class GeminiClient(
         val base64Image = encodeImageToBase64(imagePath) ?: throw PreviewHintException("Không thể đọc ảnh preview.")
         val apiKey = apiKeyManager.getApiKey()
 
-        // We use gemini-3.1-flash-lite which supports responseSchema structured output
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=$apiKey"
+        // We use gemini-3.5-flash-lite which supports responseSchema structured output
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$apiKey"
 
         val requestBodyJson = """
         {
@@ -62,7 +62,7 @@ class GeminiClient(
               "properties": {
                 "message": {
                   "type": "STRING",
-                  "description": "Chỉ dẫn ngắn gọn bằng Tiếng Việt (2-3 câu) giúp căn chỉnh góc máy, thông số (ISO, Shutter speed, EV) để chụp tốt hơn."
+                  "description": "Chỉ dẫn ngắn gọn bằng Tiếng Việt (2-3 câu) giúp căn chỉnh ánh sáng, bố cục và thông số cần thiết theo phong cách chụp đã chọn."
                 },
                 "category": {
                   "type": "STRING",
@@ -74,11 +74,11 @@ class GeminiClient(
                 "recommendedCompositionGuide": {
                   "type": "STRING",
                   "enum": ["RULE_OF_THIRDS", "DIAGONAL", "TRIANGLE", "L_SHAPE", "RADIAL", "CIRCLE", "CENTERED"],
-                  "description": "Lưới bố cục phù hợp nhất với ảnh preview hiện tại."
+                  "description": "Lưới bố cục phù hợp nhất với ảnh preview và phong cách chụp đã chọn."
                 },
                 "professionalSettings": {
                   "type": "OBJECT",
-                  "description": "Tùy chọn và chỉ dùng trong PROFESSIONAL. Bỏ qua object này khi Auto đã hài hòa; chỉ điền field thật sự cần thay đổi.",
+                  "description": "Tùy chọn và chỉ dùng trong PROFESSIONAL. Trả về khi tinh chỉnh nhẹ giúp chất lượng kỹ thuật hoặc phong cách đã chọn; bỏ qua khi không có lợi ích rõ ràng. Chỉ điền field thật sự cần thay đổi.",
                   "properties": {
                     "iso": {
                       "type": "INTEGER",
@@ -91,7 +91,7 @@ class GeminiClient(
                     "whiteBalanceMode": {
                       "type": "STRING",
                       "enum": ["AUTO", "INCANDESCENT", "FLUORESCENT", "DAYLIGHT", "CLOUDY"],
-                      "description": "Chỉ đổi khỏi AUTO khi có color cast rõ ràng và nguồn sáng ổn định."
+                      "description": "Có thể đổi nhẹ khi nguồn sáng ổn định để cải thiện màu da, ánh sáng thật hoặc phong cách; không đổi trong ánh sáng hỗn hợp/không chắc chắn."
                     },
                     "whiteBalanceTemperatureKelvin": {
                       "type": "INTEGER",
@@ -99,7 +99,7 @@ class GeminiClient(
                     },
                     "exposureCompensation": {
                       "type": "NUMBER",
-                      "description": "EV đích khi giữ auto exposure; không dùng cùng ISO/shutter manual."
+                      "description": "EV đích khi giữ auto exposure; có thể tinh chỉnh nhẹ để bảo vệ highlight hoặc hỗ trợ tonal intent của style. Không dùng cùng ISO/shutter manual."
                     }
                   }
                 }
@@ -134,7 +134,7 @@ class GeminiClient(
         val base64Image = encodeImageToBase64(imagePath) ?: throw PreviewHintException("Không thể đọc ảnh để phân tích.")
         val apiKey = apiKeyManager.getApiKey()
 
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=$apiKey"
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$apiKey"
 
         val requestBodyJson = """
         {
@@ -176,15 +176,15 @@ class GeminiClient(
                 },
                 "shortComment": {
                   "type": "STRING",
-                  "description": "Nhận xét rất ngắn gọn, súc tích (1 câu Tiếng Việt)"
+                  "description": "Nhận xét rất ngắn gọn, súc tích (1 câu Tiếng Việt), tôn trọng phong cách chụp đã chọn"
                 },
                 "detailedComment": {
                   "type": "STRING",
-                  "description": "Nhận xét chi tiết đầy đủ bằng Tiếng Việt"
+                  "description": "Nhận xét chi tiết bằng Tiếng Việt về chất lượng ảnh và mức độ phù hợp với phong cách chụp đã chọn"
                 },
                 "mainSuggestion": {
                   "type": "STRING",
-                  "description": "Một gợi ý hành động cụ thể để cải thiện lần sau bằng Tiếng Việt"
+                  "description": "Một gợi ý hành động cụ thể, phù hợp phong cách đã chọn, để cải thiện lần sau bằng Tiếng Việt"
                 },
                 "contextLabel": {
                   "type": "STRING",
@@ -274,7 +274,7 @@ class GeminiClient(
             shortComment = data.get("shortComment").asString,
             detailedComment = data.get("detailedComment").asString,
             mainSuggestion = data.get("mainSuggestion").asString,
-            provider = "gemini-3.1-flash-lite",
+            provider = "gemini-3.5-flash-lite",
             contextLabel = data.get("contextLabel")?.asString
         )
     }

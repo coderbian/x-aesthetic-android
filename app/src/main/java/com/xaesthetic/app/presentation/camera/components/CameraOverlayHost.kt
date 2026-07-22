@@ -30,6 +30,13 @@ fun CameraOverlayHost(
                     onDismiss = { onEvent(CameraUiEvent.OverlayDismissed) },
                 )
             }
+            CameraOverlay.StyleSelector -> {
+                CameraStyleSelectorDialog(
+                    selected = state.captureStyle,
+                    onSelected = { onEvent(CameraUiEvent.CaptureStyleSelected(it)) },
+                    onDismiss = { onEvent(CameraUiEvent.OverlayDismissed) },
+                )
+            }
             CameraOverlay.RatioPicker,
             CameraOverlay.TimerPicker,
             null -> Unit

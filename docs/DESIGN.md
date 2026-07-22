@@ -477,12 +477,13 @@ Primary quick actions overlaid on the viewfinder (left-to-right or balanced layo
 | **Flash** | Cycle Off → Auto → On → Off; disabled when flash unavailable (e.g. front camera) |
 | **Horizon** | Quick toggle for horizon/level guidance on the viewfinder |
 | **Grid** | **Tap** toggles Off ↔ Rule of Thirds; **long press** opens Grid Selector (`Off`, Rule of Thirds, Center, Golden Ratio, Diagonal) |
+| **Capture Style** | **Tap** opens curated presets: Natural (default), Vivid, Warm, Film, Vintage, Black & White; Palette vector sits between Grid and AI Coach and carries the selected-style badge at bottom-right |
 | **AI Coach** | **Tap** toggles coaching on/off; tray **AI Guide** opens intensity/settings (MVP: Off / On) |
 
 Do **not** include in the top quick bar:
 
 - Motion Photo
-- Color mixing / filter / magic-wand controls
+- Free-form color mixing, intensity sliders, or magic-wand controls (the curated Capture Style selector is supported)
 - Resolution badge (e.g. `12M`) — resolution belongs in function tray or deeper settings if needed
 
 
@@ -507,7 +508,7 @@ Default visible lens/zoom options:
 
 - Lens pill hidden
 - Function tray pill **overlays the row**, expanding **right → left**
-- Icon-only items: Settings, Flash, Timer, Ratio label, Grid, AI Guide, Close (`X` on the right)
+- Icon-only items: Settings, Flash, Timer, Ratio label, Grid, Capture Style, AI Guide, Close (`X` on the right)
 - Tray uses `cameraSurfaceSoft` / translucent pill styling
 
 **Capability-aware behavior (planned):**
@@ -547,6 +548,7 @@ Tray items duplicate some top quick bar controls for discoverability:
 - Timer
 - Ratio (shows current label, e.g. `3:4`)
 - Grid
+- Capture Style (giữ Palette vector và badge preset ở góc dưới-phải)
 - AI Guide
 - Close
 

@@ -28,7 +28,7 @@ Camera View được chia thành các lớp và vị trí chính:
 ```text
 ┌────────────────────────────────────┐
 │ Top Quick Bar                       │
-│ Flash | Horizon | Grid | AI Coach   │
+│ Flash | Horizon | Grid | Style | AI │
 ├────────────────────────────────────┤
 │ Camera Preview / Viewfinder         │
 │ Overlay Layer:                      │
@@ -76,6 +76,7 @@ data class CameraUiState(
     val selectedRatio: CameraRatio = CameraRatio.Ratio3x4,
     val flashMode: FlashMode = FlashMode.Off,
     val gridMode: GridMode = GridMode.Off,
+    val captureStyle: CaptureStyle = CaptureStyle.Natural,
     val aiCoachEnabled: Boolean = false,
     val previewHintState: PreviewHintState = PreviewHintState.Idle,
     val previewHintText: String? = null,
@@ -147,7 +148,7 @@ data class CameraCapabilities(
 Top Quick Bar nằm ở phía trên cùng của Camera View.
 
 ```text
-Flash     3:4     Grid     AI Coach
+Flash     Horizon     Grid     Style     AI Coach
 ```
 
 | Thuộc tính | Mô tả |
@@ -183,7 +184,7 @@ Flash     3:4     Grid     AI Coach
 
 - UI cycle state trước.
 - Nếu CameraX flash chưa wire xong, state vẫn đổi nhưng cần ghi rõ limitation.
-- Không dùng Motion Photo hoặc color/filter ở top bar.
+- Không dùng Motion Photo hoặc free-form color mixing ở top bar; curated Style selector là ngoại lệ đã wire vào capture output.
 
 ---
 
@@ -259,7 +260,28 @@ Bottom sheet nhỏ trong CameraDarkTheme
 
 ---
 
-## 4.5 AI Coach button
+## 4.5 Capture Style button
+
+Icon Style nằm chính xác giữa Grid và AI Coach. Tap mở selector gồm:
+
+```text
+Natural (default), Vivid, Warm, Film, Vintage, Black & White
+```
+
+| Hành động | Kết quả |
+|---|---|
+| Tap Style | Mở selector; style hiện tại có dấu chọn. Icon Palette giữ nguyên dạng bản vẽ và có badge ở góc dưới-phải hiển thị ký hiệu preset đang chọn. |
+| Chọn style | Cập nhật `captureStyle`, đóng selector và clear Preview Hint cũ vì advice không còn cùng ngữ cảnh. |
+| Chụp | Crop/mirror rồi áp preset lên JPEG trong background thread; Natural giữ màu gốc. |
+| Rời viewfinder | Session mới trở về Natural. |
+| Tap AI Coach | Gửi style hiện tại làm `targetStyle`; AI định hướng ánh sáng/bố cục theo style. |
+
+Film thêm hạt nhẹ; Vintage tạo tông trầm ấm; Black & White chuyển đơn sắc.
+Không có slider intensity hoặc free-form color mixing trong scope hiện tại.
+
+---
+
+## 4.6 AI Coach button
 
 | State | Gợi ý UI |
 |---|---|
@@ -273,13 +295,13 @@ Bottom sheet nhỏ trong CameraDarkTheme
 
 | Hành động | Kết quả |
 |---|---|
-| Tap AI Coach | Gửi **Preview Hint request** với low-res snapshot/frame hiện tại + metadata camera hiện tại. |
+| Tap AI Coach | Gửi **Preview Hint request** với low-res snapshot/frame hiện tại + metadata camera và capture style hiện tại. |
 | Đang request (`Requesting`) | Disable tap hoặc cooldown; hiện loading nhẹ trên overlay. |
 | Thành công | Hiển thị hint **2–3 câu**, bố cục đề xuất, và (ở PROFESSIONAL) bộ thông số đề xuất. **Không** hiển thị score. |
 | Lỗi | Hiện message ngắn; user có thể thử lại sau cooldown. |
 | Tap AI Coach lần nữa (khi đã có hint) | Policy: refresh hint (request mới) hoặc dismiss — chọn một behavior khi implement. |
 | Rời camera / viewfinder | **Clear** toàn bộ hint state; không lưu Room. |
-| Nếu đang ở PROFESSIONAL | AI theo policy auto-first: có thể giữ nguyên Auto khi ảnh đã hài hòa; nếu cần thì chỉ trả về nhóm ISO + shutter, WB, hoặc EV cần tinh chỉnh. User chọn **Áp dụng tất cả** hoặc **Từ chối** khi có setting. AI không đề xuất focus mode/distance. |
+| Nếu đang ở PROFESSIONAL | AI theo policy style-aware, auto-preferred: giữ Auto khi đã phục vụ style, nhưng được đề xuất ISO + shutter, WB và/hoặc EV tinh chỉnh nhẹ nếu điều đó cải thiện ánh sáng, motion, highlight hoặc tonal intent. User chọn **Áp dụng tất cả** hoặc **Từ chối** khi có setting. AI không đề xuất focus mode/distance. |
 | Nếu đang mở tray | Tap vẫn trigger hint; tray không bắt buộc đóng. |
 
 ### Metadata gửi kèm Preview Hint
@@ -289,7 +311,7 @@ Gần giống post-capture analysis (`CaptureMetadata` / `capture_metadata`):
 ```text
 mode, ratio, gridMode, lensZoom, flashMode,
 iso, shutterSpeedNs, whiteBalance, ev, focusMode, focusDistance,
-targetStyle (nếu có)
+targetStyle (luôn có với camera capture; mặc định Natural)
 ```
 
 ### Persistence rule (locked)
@@ -310,7 +332,8 @@ Icon top bar vẫn báo trạng thái active/requesting/error; **text hint** n�
 ### MVP (Phase 8A target)
 
 - Tap AI Coach → request hint → overlay advice + bố cục đề xuất.
-- PROFESSIONAL → chỉ thêm thông số có cấu trúc khi Auto cần được tinh chỉnh; Apply All kiểm tra capability rồi chuyển control được đề xuất sang manual.
+- Advice, bố cục và lý do chỉnh thông số bám theo style; preset màu vẫn do app áp dụng sau capture.
+- PROFESSIONAL → trả thông số có cấu trúc khi một tinh chỉnh nhẹ mang lại lợi ích kỹ thuật hoặc phục vụ style; Apply All kiểm tra capability rồi chuyển control được đề xuất sang manual.
 - Apply All đồng thời bật lưới bố cục được đề xuất; Reject chỉ clear kết quả ephemeral.
 - Fake/debug provider cho dev (`FakeRemotePreviewHintDataSource`).
 - Clear hint khi rời camera.
@@ -503,7 +526,7 @@ Lens selector và function tray **dùng chung một row** (`CameraLensFunctionRo
 **Expanded:**
 
 ```text
-Settings | Flash | Timer | Ratio | Grid | AI Guide | [X]
+Settings | Flash | Timer | Ratio | Grid | Style | AI Guide | [X]
 ```
 
 - Tray pill overlay lên vùng lens row
@@ -629,7 +652,17 @@ Tray Grid **mở Grid Type Picker**, không chỉ toggle.
 
 ---
 
-## 7.8 Tray item: AI Guide
+## 7.8 Tray item: Style
+
+| Hành động | Kết quả |
+|---|---|
+| Tap Style trong tray | Mở cùng Capture Style selector như top bar. |
+| Style đang chọn | Icon Palette trong tray hiển thị badge preset giống top bar. |
+| Chọn style | Cập nhật cùng `captureStyle` cho top bar, tray, capture output và AI context. |
+
+---
+
+## 7.9 Tray item: AI Guide
 
 | Hành động | Kết quả |
 |---|---|
@@ -644,7 +677,7 @@ Tray Grid **mở Grid Type Picker**, không chỉ toggle.
 
 ---
 
-## 7.9 Tray item: Close
+## 7.10 Tray item: Close
 
 | Hành động | Kết quả |
 |---|---|
@@ -760,7 +793,7 @@ Không có:
 ```text
 VIDEO
 MOTION PHOTO
-FILTER / COLOR MIXING
+FREE-FORM FILTER / COLOR MIXING
 ```
 
 ## 9.2 Mode options
@@ -1080,7 +1113,7 @@ Khi implement:
 - Dùng token từ `docs/DESIGN.md`.
 - Camera UI luôn dark.
 - Non-camera screens dùng Ocean Light/Dark.
-- Không thêm Video, Motion Photo, hoặc color/filter mixing.
+- Không thêm Video, Motion Photo, hoặc free-form color/filter mixing; chỉ dùng các curated capture style đã định nghĩa.
 - PROFESSIONAL manual controls: CameraX + Camera2Interop only in MVP; không implement Camera2 thuần trừ khi được approve.
 - Capability probe trước khi enable control; không hardcode range ISO/shutter.
 - Các chức năng chưa có backend thật phải được đặt tên rõ là placeholder/state-only.

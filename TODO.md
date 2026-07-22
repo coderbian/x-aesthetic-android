@@ -76,11 +76,11 @@ Goal: reusable Compose theme and primitives.
 
 Goal: full camera screen per `DESIGN.md` §9.1 and `CAMERA_BEHAVIOR.md`.
 
-- [x] Quick bar (Flash / Horizon / Grid / AI Coach), bottom controls, mode carousel (AUTO / PROFESSIONAL)
+- [x] Quick bar (Flash / Horizon / Grid / Capture Style / AI Coach), bottom controls, mode carousel (AUTO / PROFESSIONAL)
 - [x] Function tray, lens pill, ratio/grid/timer pickers, countdown overlay, gallery thumbnail
 - [x] Composition grid variants, horizon overlay, settings popup, Pro control panel shell
 - [x] Preview works behind overlays; capture flow intact
-- [-] VIDEO, Motion Photo, color/filter mixing (documented out of scope)
+- [-] VIDEO, Motion Photo, free-form color/filter mixing (documented out of scope; curated capture styles are implemented)
 - [ ] Future: NIGHT / PORTRAIT photo modes
 
 ---
@@ -142,6 +142,7 @@ Goal: on-demand viewfinder hints; **never persisted** to Room.
 - [x] Advice includes a recommended composition guide for the current frame
 - [x] PROFESSIONAL response includes ISO / shutter / WB / EV suggestions with Apply All / Reject
 - [x] PROFESSIONAL prompt uses auto-first, minimal-intervention guidance; ISO + shutter stay paired and EV remains an auto-exposure adjustment
+- [x] Preview advice and professional-setting rationale are oriented to the selected capture style without using camera settings to fake preset color
 - [x] Apply All capability-checks values, switches suggested controls to manual, and applies the recommended guide
 - [x] `RemotePreviewHintDataSourceImpl` (Gemini) active in `CameraViewModel.Factory`; fake remains for tests
 - [x] Real Gemini API call — **Phase 12**
@@ -169,6 +170,9 @@ Goal: browse saved photos from Room + files; optional style context for analysis
 - [x] Gallery grid (date groups), filters, search placeholder, Samsung-style multi-select + action bar
 - [x] Room-backed photo list, thumbnails, favorites, delete (with confirm), empty handling
 - [x] Photo details from gallery; evaluation states (pending / analyzing / error / success)
+- [x] Viewfinder capture-style selector: Natural (default), Vivid, Warm, Film, Vintage, Black & White
+- [x] Selected style is applied to the captured JPEG off the main thread and persisted as `targetStyle`
+- [x] Preview Hint and post-capture evaluation receive style intent; intentional preset traits are not treated as defects
 
 ---
 
@@ -227,7 +231,7 @@ Do not implement unless explicitly approved.
 - [ ] Cloud sync, user accounts, social features beyond share intent
 - [ ] MediaStore export to device photo library
 - [ ] RAW/DNG, histogram, NIGHT/PORTRAIT modes
-- [-] VIDEO, Motion Photo, color/filter mixing, Samsung UI cloning
+- [-] VIDEO, Motion Photo, free-form color/filter mixing, Samsung UI cloning
 
 ---
 

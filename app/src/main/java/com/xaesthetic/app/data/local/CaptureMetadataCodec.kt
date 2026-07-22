@@ -33,6 +33,7 @@ object CaptureMetadataCodec {
         val contextLabel: String? = null,
         val lensZoom: String? = null,
         val flashMode: String? = null,
+        val targetStyle: String? = null,
         val deviceModel: String? = null,
     )
 
@@ -53,6 +54,7 @@ object CaptureMetadataCodec {
         contextLabel = contextLabel,
         lensZoom = lensZoom,
         flashMode = flashMode,
+        targetStyle = targetStyle,
         deviceModel = deviceModel,
     )
 
@@ -73,6 +75,7 @@ object CaptureMetadataCodec {
         contextLabel = contextLabel,
         lensZoom = lensZoom,
         flashMode = flashMode,
+        targetStyle = targetStyle,
         deviceModel = deviceModel,
     )
 }

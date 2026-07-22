@@ -81,6 +81,7 @@ enum class ResolutionMode(val label: String) {
 enum class CameraOverlay {
     RatioPicker,
     GridSelector,
+    StyleSelector,
     TimerPicker,
     CameraSettings,
 }

@@ -299,7 +299,7 @@ class AppViewModel(
                     metadata = enrichedMetadata,
                     evaluation = PhotoEvaluation(analysisStatus = AnalysisStatus.ANALYZING),
                     isFavorite = false,
-                    targetStyle = _activeTargetStyle.value,
+                    targetStyle = enrichedMetadata.targetStyle ?: _activeTargetStyle.value,
                     source = if (_importMode.value) "import" else "camera",
                 )
                 localPhotoStore.save(basePhoto)
@@ -423,7 +423,7 @@ class AppViewModel(
                     metadata = enrichedMetadata,
                     evaluation = PhotoEvaluation(analysisStatus = AnalysisStatus.PENDING),
                     isFavorite = false,
-                    targetStyle = _activeTargetStyle.value,
+                    targetStyle = enrichedMetadata.targetStyle ?: _activeTargetStyle.value,
                     source = if (_importMode.value) "import" else "camera",
                 )
                 localPhotoStore.save(photo)

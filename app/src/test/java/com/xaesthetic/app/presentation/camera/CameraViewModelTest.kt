@@ -1,6 +1,7 @@
 package com.xaesthetic.app.presentation.camera
 
 import com.xaesthetic.app.domain.CameraCapabilities
+import com.xaesthetic.app.domain.CaptureStyle
 import com.xaesthetic.app.domain.FloatValueRange
 import com.xaesthetic.app.domain.IntValueRange
 import com.xaesthetic.app.domain.LiveCameraReadout
@@ -125,6 +126,29 @@ class CameraViewModelTest {
 
         viewModel.onEvent(CameraUiEvent.GridToggled)
         assertNull(viewModel.uiState.value.compositionGuide)
+    }
+
+    @Test
+    fun captureStyle_defaultsToNaturalAndOpensSelector() {
+        val viewModel = createViewModel()
+
+        assertEquals(CaptureStyle.Natural, viewModel.uiState.value.captureStyle)
+
+        viewModel.onEvent(CameraUiEvent.StyleClicked)
+
+        assertEquals(CameraOverlay.StyleSelector, viewModel.uiState.value.activeOverlay)
+    }
+
+    @Test
+    fun captureStyleSelected_updatesStyleAndCaptureMetadata() {
+        val viewModel = createViewModel()
+
+        viewModel.onEvent(CameraUiEvent.StyleClicked)
+        viewModel.onEvent(CameraUiEvent.CaptureStyleSelected(CaptureStyle.Film))
+
+        assertEquals(CaptureStyle.Film, viewModel.uiState.value.captureStyle)
+        assertEquals("Film", viewModel.currentCaptureMetadata().targetStyle)
+        assertNull(viewModel.uiState.value.activeOverlay)
     }
 
     @Test
@@ -553,6 +577,7 @@ class CameraViewModelTest {
             ),
         )
         viewModel.onEvent(CameraUiEvent.ModeSelected(CameraMode.Professional))
+        viewModel.onEvent(CameraUiEvent.CaptureStyleSelected(CaptureStyle.Vintage))
         viewModel.onEvent(CameraUiEvent.ProIsoSelected(400))
         viewModel.onEvent(CameraUiEvent.ProControlSelected(ProControlType.Iso))
 
@@ -560,6 +585,7 @@ class CameraViewModelTest {
 
         val state = viewModel.uiState.value
         assertEquals(CameraMode.Auto, state.cameraMode)
+        assertEquals(CaptureStyle.Natural, state.captureStyle)
         assertEquals(com.xaesthetic.app.domain.ProCameraSettings.Default, state.proCameraSettings)
         assertNull(state.activeProControl)
         assertTrue(state.previewHintState is PreviewHintUiState.Idle)

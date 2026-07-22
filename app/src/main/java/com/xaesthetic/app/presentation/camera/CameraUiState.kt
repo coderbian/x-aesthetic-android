@@ -3,6 +3,7 @@ package com.xaesthetic.app.presentation.camera
 import com.xaesthetic.app.domain.CameraCapabilities
 import com.xaesthetic.app.domain.CameraLensFacing
 import com.xaesthetic.app.domain.CaptureMetadata
+import com.xaesthetic.app.domain.CaptureStyle
 import com.xaesthetic.app.domain.LiveCameraReadout
 import com.xaesthetic.app.domain.ProCameraSettings
 
@@ -17,6 +18,7 @@ data class CameraUiState(
     val cameraMode: CameraMode = CameraMode.Auto,
     val flashMode: FlashMode = FlashMode.Off,
     val compositionGuide: CompositionGuide? = null,
+    val captureStyle: CaptureStyle = CaptureStyle.Natural,
     val previewHintState: PreviewHintUiState = PreviewHintUiState.Idle,
     val previewSnapshotRequestId: Int = 0,
     val activeOverlay: CameraOverlay? = null,

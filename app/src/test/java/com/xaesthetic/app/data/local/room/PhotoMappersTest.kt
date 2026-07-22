@@ -65,6 +65,7 @@ class PhotoMappersTest {
         assertEquals("/files/photos/thumbnails/photo-1.jpg", domain.thumbnailPath)
         assertEquals(true, domain.isFavorite)
         assertEquals("portrait", domain.targetStyle)
+        assertEquals("portrait", domain.metadata.targetStyle)
         assertEquals(true, domain.isDeleted)
         assertEquals("PROFESSIONAL", domain.metadata.captureMode)
         assertEquals("3:4", domain.metadata.aspectRatio)

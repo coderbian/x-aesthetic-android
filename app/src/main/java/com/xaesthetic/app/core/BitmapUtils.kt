@@ -22,9 +22,11 @@ object BitmapUtils {
                 ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
                 else -> return bitmap // No rotation needed
             }
-            Bitmap.createBitmap(
+            val rotated = Bitmap.createBitmap(
                 bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true
             )
+            if (rotated !== bitmap) bitmap.recycle()
+            rotated
         } catch (e: Exception) {
             e.printStackTrace()
             bitmap
@@ -39,9 +41,17 @@ object BitmapUtils {
      * Rotates the photo based on EXIF, crops it to the target aspect ratio (if not null),
      * and mirrors it horizontally if it was captured using the front camera.
      */
-    fun processCapturedPhotoFile(path: String, targetRatio: Float?, isFrontCamera: Boolean): Boolean {
+    fun processCapturedPhotoFile(
+        path: String,
+        targetRatio: Float?,
+        isFrontCamera: Boolean,
+        transform: (Bitmap) -> Bitmap = { it },
+    ): Boolean {
+        var orientedBitmap: Bitmap? = null
+        var processedBitmap: Bitmap? = null
+        var finalBitmap: Bitmap? = null
         try {
-            val orientedBitmap = loadRotatedBitmap(path) ?: return false
+            orientedBitmap = loadRotatedBitmap(path) ?: return false
 
             val w = orientedBitmap.width
             val h = orientedBitmap.height
@@ -67,7 +77,7 @@ object BitmapUtils {
                 matrix.postScale(-1f, 1f)
             }
 
-            val processedBitmap = Bitmap.createBitmap(
+            processedBitmap = Bitmap.createBitmap(
                 orientedBitmap,
                 startX,
                 startY,
@@ -76,10 +86,19 @@ object BitmapUtils {
                 matrix,
                 true
             )
+            if (orientedBitmap !== processedBitmap) {
+                orientedBitmap.recycle()
+                orientedBitmap = null
+            }
+            finalBitmap = transform(processedBitmap)
+            if (finalBitmap !== processedBitmap) {
+                processedBitmap.recycle()
+                processedBitmap = null
+            }
 
             // Save back to file
             java.io.FileOutputStream(path).use { out ->
-                processedBitmap.compress(Bitmap.CompressFormat.JPEG, 95, out)
+                finalBitmap.compress(Bitmap.CompressFormat.JPEG, 95, out)
             }
 
             // Reset orientation to normal since the image is already saved rotated
@@ -91,14 +110,20 @@ object BitmapUtils {
                 exifEx.printStackTrace()
             }
 
-            if (orientedBitmap != processedBitmap) {
-                orientedBitmap.recycle()
-            }
-            processedBitmap.recycle()
             return true
         } catch (e: Exception) {
             e.printStackTrace()
             return false
+        } finally {
+            finalBitmap?.takeUnless { it.isRecycled }?.recycle()
+            processedBitmap
+                ?.takeIf { it !== finalBitmap }
+                ?.takeUnless { it.isRecycled }
+                ?.recycle()
+            orientedBitmap
+                ?.takeIf { it !== processedBitmap && it !== finalBitmap }
+                ?.takeUnless { it.isRecycled }
+                ?.recycle()
         }
     }
 }

@@ -30,13 +30,19 @@ X-Aesthetic exposes **two separate AI pipelines**. Each has its own request/resp
 | `ev` | Float? | Embedded in prompt |
 | `focusMode` | String? | Carried internally for camera metadata; not embedded in the current prompt |
 | `focusDistance` | Float? | Carried internally for camera metadata; not embedded in the current prompt |
-| `targetStyle` | String? | Carried internally; not embedded in the current prompt |
+| `targetStyle` | String? | Embedded in prompt with style-specific capture intent; defaults to `Natural` for camera captures |
 | `instruction` | String | Appended to prompt: advice + composition; structured settings only in PROFESSIONAL; **no scores** |
 
 `PreviewHintRequestDto` is a remote-layer input model, not a JSON body sent
 wholesale. The current Gemini HTTP body contains two content parts: the generated
 text prompt and `inlineData` (`image/jpeg`, Base64), plus a structured response
 schema under `generationConfig`.
+
+Supported camera values are `Natural`, `Vivid`, `Warm`, `Film`, `Vintage`, and
+`Black & White`. Preview frames are unstyled; the prompt tells the model that
+the preset is applied after capture, so it should use ISO, shutter, EV, or WB
+for a restrained lighting, motion, highlight, and tonal foundation that supports
+the intent rather than merely reproducing the grade.
 
 Domain model after preprocessing: `PreviewHintRequest`  
 Mapper: `PreviewHintRequestMapper.toDto()`
@@ -54,12 +60,13 @@ Mapper: `PreviewHintRequestMapper.toDto()`
 `PreviewProfessionalSettingsDto` contains nullable `iso`, `exposureTimeNs`,
 `whiteBalanceMode`, `whiteBalanceTemperatureKelvin`, and `exposureCompensation`.
 Focus mode and focus distance are intentionally not part of the AI recommendation.
-The recommendation follows an auto-first policy: when the current exposure and
-color are already balanced, `professionalSettings` is omitted. Otherwise the
-model normally recommends only one adjustment group:
-EV while retaining auto exposure, a paired ISO + shutter manual exposure, or WB.
-EV is not combined with manual ISO/shutter, and WB remains Auto unless the frame
-shows a clear cast under stable lighting.
+The recommendation follows a style-aware, auto-preferred policy. Auto is kept
+when it already serves the selected style, but in PROFESSIONAL the model may
+recommend modest settings even without a technical defect when they materially
+improve tonal intent, highlight protection, motion, or stable-scene color.
+It may combine one exposure group (EV or a paired ISO + shutter manual exposure)
+with WB when they support the same intent. EV is not combined with manual
+ISO/shutter; WB stays Auto for mixed/uncertain light.
 The app validates each value against the
 active `CameraCapabilities` before applying it. Unsupported values are skipped;
 numeric values outside the hardware range are clamped.
@@ -78,10 +85,10 @@ Domain mapping: `PreviewHintMapper.toDomain()` → `PreviewHintResult`
 | Field | Type | Notes |
 |-------|------|-------|
 | `photoId` | String | Links to Room `photos.id` |
-| `image` | String | Preprocessed capture (local path in MVP) |
+| `image` | String | Preprocessed capture after the selected preset has been applied (local path in MVP) |
 | `captureMetadata` | `CaptureMetadata` | Full capture metadata snapshot |
-| `targetStyle` | String? | Optional |
-| `instruction` | String | Constant: return scores + comments |
+| `targetStyle` | String? | Selected capture style; used to interpret intentional color/grain/monochrome traits |
+| `instruction` | String | Constant: return scores + style-aware comments |
 
 Domain model: `PostCaptureAnalysisRequest`  
 Mapper: `PostCaptureAnalysisRequestMapper.toDto()`

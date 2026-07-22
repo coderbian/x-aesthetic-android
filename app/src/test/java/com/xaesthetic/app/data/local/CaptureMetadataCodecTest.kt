@@ -23,6 +23,7 @@ class CaptureMetadataCodecTest {
         horizonAngleDegrees = 2.5f,
         lensZoom = "2",
         flashMode = "Auto",
+        targetStyle = "Film",
         deviceModel = "Pixel 8",
     )
 
@@ -45,6 +46,7 @@ class CaptureMetadataCodecTest {
         assertEquals(sample.horizonAngleDegrees, decoded.horizonAngleDegrees)
         assertEquals(sample.lensZoom, decoded.lensZoom)
         assertEquals(sample.flashMode, decoded.flashMode)
+        assertEquals(sample.targetStyle, decoded.targetStyle)
         assertEquals(sample.deviceModel, decoded.deviceModel)
     }
 

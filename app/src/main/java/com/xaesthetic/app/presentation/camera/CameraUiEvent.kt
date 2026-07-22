@@ -1,6 +1,7 @@
 package com.xaesthetic.app.presentation.camera
 
 import com.xaesthetic.app.domain.CameraCapabilities
+import com.xaesthetic.app.domain.CaptureStyle
 import com.xaesthetic.app.domain.LiveCameraReadout
 import com.xaesthetic.app.domain.ProFocusMode
 import com.xaesthetic.app.domain.WhiteBalanceMode
@@ -10,6 +11,7 @@ sealed interface CameraUiEvent {
     data object HorizonClicked : CameraUiEvent
     data object GridToggled : CameraUiEvent
     data object GridLongPressed : CameraUiEvent
+    data object StyleClicked : CameraUiEvent
     data object AiCoachToggled : CameraUiEvent
     data object GalleryClicked : CameraUiEvent
     data object FlipCameraClicked : CameraUiEvent
@@ -22,6 +24,7 @@ sealed interface CameraUiEvent {
     data class ModeSelected(val mode: CameraMode) : CameraUiEvent
     data class AspectRatioSelected(val aspectRatio: AspectRatio) : CameraUiEvent
     data class CompositionGuideSelected(val guide: CompositionGuide?) : CameraUiEvent
+    data class CaptureStyleSelected(val style: CaptureStyle) : CameraUiEvent
     data class LensZoomSelected(val zoom: LensZoom) : CameraUiEvent
     data class ZoomRatioChanged(val ratio: Float) : CameraUiEvent
     data class TimerModeSelected(val timerMode: TimerMode) : CameraUiEvent
@@ -48,5 +51,6 @@ sealed interface CameraUiEvent {
     data object TrayTimerClicked : CameraUiEvent
     data object TrayRatioClicked : CameraUiEvent
     data object TrayGridClicked : CameraUiEvent
+    data object TrayStyleClicked : CameraUiEvent
     data object TrayAiGuideClicked : CameraUiEvent
 }

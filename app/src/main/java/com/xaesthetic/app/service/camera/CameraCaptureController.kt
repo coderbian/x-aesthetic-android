@@ -23,8 +23,10 @@ import androidx.lifecycle.LifecycleOwner
 import com.xaesthetic.app.domain.CameraCapabilities
 import com.xaesthetic.app.domain.CameraLensFacing
 import com.xaesthetic.app.domain.CaptureMetadata
+import com.xaesthetic.app.domain.CaptureStyle
 import com.xaesthetic.app.domain.LiveCameraReadout
 import com.xaesthetic.app.domain.ProCameraSettings
+import com.xaesthetic.app.service.image.CaptureStyleProcessor
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.ExecutionException
@@ -242,14 +244,24 @@ class CameraCaptureController(
                         }
 
                         val isFront = lensFacing == CameraLensFacing.Front
-                        com.xaesthetic.app.core.BitmapUtils.processCapturedPhotoFile(
+                        val processed = com.xaesthetic.app.core.BitmapUtils.processCapturedPhotoFile(
                             outputFile.absolutePath,
                             targetRatio,
-                            isFront
-                        )
+                            isFront,
+                        ) { bitmap ->
+                            CaptureStyleProcessor.apply(
+                                source = bitmap,
+                                style = CaptureStyle.fromValue(metadata.targetStyle),
+                            )
+                        }
 
                         ContextCompat.getMainExecutor(context).execute {
-                            onPhotoCaptured(outputFile.absolutePath, metadata)
+                            if (processed) {
+                                onPhotoCaptured(outputFile.absolutePath, metadata)
+                            } else {
+                                outputFile.delete()
+                                onError("Không thể áp dụng phong cách chụp cho ảnh.")
+                            }
                         }
                     }.start()
                 }

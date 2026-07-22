@@ -13,6 +13,7 @@ import com.xaesthetic.app.data.remote.PreviewHintRepositoryImpl
 import com.xaesthetic.app.domain.CameraCapabilities
 import com.xaesthetic.app.domain.CameraLensFacing
 import com.xaesthetic.app.domain.CaptureMetadata
+import com.xaesthetic.app.domain.CaptureStyle
 import com.xaesthetic.app.domain.LiveCameraReadout
 import com.xaesthetic.app.domain.OpticalLensOption
 import com.xaesthetic.app.domain.PreviewCompositionGuide
@@ -51,6 +52,7 @@ class CameraViewModel(
             CameraUiEvent.TrayRatioClicked -> openInlineOverlay(CameraOverlay.RatioPicker)
             CameraUiEvent.GridToggled -> toggleGridQuick()
             CameraUiEvent.GridLongPressed, CameraUiEvent.TrayGridClicked -> openOverlay(CameraOverlay.GridSelector)
+            CameraUiEvent.StyleClicked, CameraUiEvent.TrayStyleClicked -> openOverlay(CameraOverlay.StyleSelector)
             CameraUiEvent.AiCoachToggled, CameraUiEvent.TrayAiGuideClicked -> toggleAiCoach()
             CameraUiEvent.PreviewHintDismissed -> clearPreviewHint()
             CameraUiEvent.PreviewHintRejected -> clearPreviewHint()
@@ -107,6 +109,16 @@ class CameraViewModel(
             is CameraUiEvent.CompositionGuideSelected -> {
                 _uiState.update { it.copy(compositionGuide = event.guide) }
                 dismissOverlays()
+            }
+            is CameraUiEvent.CaptureStyleSelected -> {
+                clearPreviewHint()
+                _uiState.update {
+                    it.copy(
+                        captureStyle = event.style,
+                        activeOverlay = null,
+                        reopenFunctionTrayAfterOverlay = false,
+                    )
+                }
             }
             is CameraUiEvent.LensZoomSelected -> {
                 _uiState.update { current ->
@@ -237,6 +249,7 @@ class CameraViewModel(
                 val result = previewHintCoordinator.requestHintWithPhases(
                     imageFilePath = imageFilePath,
                     metadata = currentPreviewHintMetadata(topBar, bottomBar, bottomControls, modeSelectorTop),
+                    targetStyle = _uiState.value.captureStyle.displayName,
                 ) { phase ->
                     when (phase) {
                         is com.xaesthetic.app.service.analysis.PreviewHintPhase.Success -> {
@@ -309,6 +322,7 @@ class CameraViewModel(
         _uiState.update { current ->
             current.copy(
                 cameraMode = CameraMode.Auto,
+                captureStyle = CaptureStyle.Natural,
                 proCameraSettings = ProCameraSettings.Default,
                 activeProControl = null,
                 focusPoint = null,
@@ -460,6 +474,7 @@ class CameraViewModel(
             horizonAngleDegrees = state.horizonAngleDegrees.takeIf { state.horizonEnabled },
             lensZoom = state.selectedZoom.label,
             flashMode = state.flashMode.label,
+            targetStyle = state.captureStyle.displayName,
             viewfinderTopBarHeightPx = topBar.takeIf { it > 0f },
             viewfinderBottomBarHeightPx = bottomBar.takeIf { it > 0f },
             viewfinderBottomControlsHeightPx = bottomControls.takeIf { it > 0f },

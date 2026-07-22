@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.xaesthetic.app.domain.CaptureStyle
 import com.xaesthetic.app.presentation.camera.AspectRatio
 import com.xaesthetic.app.presentation.camera.CameraOverlay
 import com.xaesthetic.app.presentation.camera.CameraUiEvent
@@ -177,6 +178,10 @@ private fun CameraExpandedFunctionTray(
                 active = state.gridActive,
                 onClick = { onEvent(CameraUiEvent.TrayGridClicked) },
             )
+            TrayStyleButton(
+                style = state.captureStyle,
+                onClick = { onEvent(CameraUiEvent.TrayStyleClicked) },
+            )
             TrayAiButton(
                 active = state.aiCoachActive,
                 onClick = { onEvent(CameraUiEvent.TrayAiGuideClicked) },
@@ -184,6 +189,32 @@ private fun CameraExpandedFunctionTray(
         }
 
         TrayCloseButton(onClick = { onEvent(CameraUiEvent.FunctionTrayClosed) })
+    }
+}
+
+@Composable
+private fun TrayStyleButton(
+    style: CaptureStyle,
+    onClick: () -> Unit,
+) {
+    val colors = cameraColors
+    val active = style != CaptureStyle.Natural
+    val tint = if (active) colors.primary else colors.textPrimary
+
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(if (active) colors.primary.copy(alpha = 0.18f) else Color.Transparent)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        CaptureStyleIcon(
+            style = style,
+            tint = tint,
+            contentDescription = "Phong cách chụp: ${style.displayName}",
+            modifier = Modifier.size(22.dp),
+        )
     }
 }
 

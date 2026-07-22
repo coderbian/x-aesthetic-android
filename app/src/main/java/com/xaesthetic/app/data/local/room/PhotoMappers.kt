@@ -9,9 +9,10 @@ import java.util.UUID
 object PhotoMappers {
     fun toDomain(details: PhotoWithDetails): CapturedPhoto {
         val photo = details.photo
-        val metadata = details.metadata?.toDomain(photo.createdAt) ?: CaptureMetadata(
-            capturedAt = Instant.ofEpochMilli(photo.createdAt),
-        )
+        val metadata = (details.metadata?.toDomain(photo.createdAt) ?: CaptureMetadata(
+                capturedAt = Instant.ofEpochMilli(photo.createdAt),
+            )
+        ).copy(targetStyle = photo.targetStyle)
         val evaluation = details.evaluations.firstOrNull()?.toDomain()?.copy(
             contextLabel = metadata.contextLabel
         )

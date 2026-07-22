@@ -1,6 +1,7 @@
 package com.xaesthetic.app.data.local
 
 import android.content.Context
+import com.xaesthetic.app.BuildConfig
 
 class ApiKeyManager(context: Context) : ApiKeyProvider {
     private val prefs = context.getSharedPreferences("xaesthetic_settings", Context.MODE_PRIVATE)
@@ -14,6 +15,6 @@ class ApiKeyManager(context: Context) : ApiKeyProvider {
     }
 
     companion object {
-        const val DEFAULT_KEY = ""
+        val DEFAULT_KEY: String = BuildConfig.GEMINI_API_KEY
     }
 }

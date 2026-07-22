@@ -5,6 +5,28 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+fun loadDotEnv(): Map<String, String> {
+    val envFile = rootProject.file(".env")
+    if (!envFile.exists()) return emptyMap()
+
+    return envFile.readLines()
+        .asSequence()
+        .map { it.trim() }
+        .filter { it.isNotEmpty() && !it.startsWith("#") }
+        .mapNotNull { line ->
+            val separatorIndex = line.indexOf('=')
+            if (separatorIndex <= 0) {
+                null
+            } else {
+                line.substring(0, separatorIndex).trim() to line.substring(separatorIndex + 1).trim()
+            }
+        }
+        .toMap()
+}
+
+val dotEnv = loadDotEnv()
+val geminiApiKey = dotEnv["GEMINI_API_KEY"].orEmpty()
+
 android {
     namespace = "com.xaesthetic.app"
     compileSdk {
@@ -19,6 +41,8 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
     }
 
     buildTypes {
@@ -39,6 +63,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

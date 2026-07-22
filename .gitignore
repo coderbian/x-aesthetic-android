@@ -1,6 +1,5 @@
-.cursor
-AGENTS.md
 .kotlin
+.shared
 
 .idea/
 *.iml

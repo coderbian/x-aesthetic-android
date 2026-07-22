@@ -1,0 +1,4 @@
+interface:
+  display_name: "Camera Screen Builder"
+  short_description: "Build lifecycle-safe CameraX screens"
+  default_prompt: "Use $build-camera-screen to implement a CameraX screen for this project."

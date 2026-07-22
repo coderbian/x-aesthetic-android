@@ -1,0 +1,4 @@
+interface:
+  display_name: "Screenshot UI Cloner"
+  short_description: "Recreate camera UI from screenshots"
+  default_prompt: "Use $clone-ui-from-screenshots to implement the supplied camera UI reference."

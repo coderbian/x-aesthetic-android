@@ -1,0 +1,4 @@
+interface:
+  display_name: "Android Issue Debugger"
+  short_description: "Diagnose Android build and camera bugs"
+  default_prompt: "Use $debug-android-issue to diagnose and safely fix this Android issue."

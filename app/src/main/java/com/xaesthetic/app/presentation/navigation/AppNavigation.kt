@@ -1,8 +1,13 @@
 package com.xaesthetic.app.presentation.navigation
 
+import android.Manifest
 import android.app.Activity
+import android.content.pm.PackageManager
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,7 +27,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.core.content.ContextCompat
 import com.xaesthetic.app.domain.CaptureMetadata
 import com.xaesthetic.app.presentation.camera.CameraScreen
 import com.xaesthetic.app.presentation.design.CameraDarkTheme
@@ -57,6 +67,56 @@ fun AppNavigation(
     val activeDestination by viewModel.activeDestination.collectAsStateWithLifecycle()
     val isDetailActive by viewModel.isDetailActive.collectAsStateWithLifecycle()
     val importMode by viewModel.importMode.collectAsStateWithLifecycle()
+    var pendingExportPhotoIds by remember { mutableStateOf<List<String>>(emptyList()) }
+    val storagePermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            viewModel.exportPhotos(pendingExportPhotoIds)
+        } else {
+            Toast.makeText(
+                context,
+                "Cần quyền truy cập bộ nhớ để lưu ảnh về máy.",
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+        pendingExportPhotoIds = emptyList()
+    }
+    val exportSelectedPhotos: (List<String>) -> Unit = { photoIds ->
+        when {
+            photoIds.isEmpty() -> Unit
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                ) == PackageManager.PERMISSION_GRANTED -> {
+                viewModel.exportPhotos(photoIds)
+            }
+            else -> {
+                pendingExportPhotoIds = photoIds
+                storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            }
+        }
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.galleryExportResults.collect { result ->
+            val message = when {
+                result.failedCount == 0 && result.exportedCount > 0 ->
+                    "Đã lưu ${result.exportedCount} ảnh về máy"
+                result.failedCount == 0 ->
+                    "${result.alreadyDownloadedCount} ảnh đã được lưu về máy trước đó"
+                result.exportedCount > 0 ->
+                    "Đã lưu ${result.exportedCount} ảnh, ${result.failedCount} ảnh không thể lưu"
+                else ->
+                    "Không thể lưu ${result.failedCount} ảnh về máy"
+            }
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            if (result.failedCount == 0) {
+                viewModel.exitGallerySelectMode()
+            }
+        }
+    }
 
     BackHandler {
         if (!viewModel.handleSystemBack()) {
@@ -110,6 +170,9 @@ fun AppNavigation(
                                         hasSelection = gallerySelectedPhotoIds.isNotEmpty(),
                                         selectedCount = gallerySelectedPhotoIds.size,
                                         onShare = {},
+                                        onSaveToDevice = {
+                                            exportSelectedPhotos(gallerySelectedPhotoIds.toList())
+                                        },
                                         onDelete = {
                                             val count = gallerySelectedPhotoIds.size
                                             viewModel.deletePhotos(gallerySelectedPhotoIds.toList())

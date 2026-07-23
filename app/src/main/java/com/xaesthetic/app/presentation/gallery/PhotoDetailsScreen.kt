@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
@@ -407,6 +408,38 @@ fun PhotoDetailsContent(
                 .padding(XAestheticSpacing.spaceMd)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm)) {
+                if (!isFromTrash) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (photo.isDownloaded) {
+                            Box(
+                                modifier = Modifier.size(36.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.DownloadDone,
+                                    contentDescription = "Đã lưu về máy",
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = { onToggleFavorite(photo.id) },
+                            modifier = Modifier.size(36.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (photo.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = if (photo.isFavorite) "Bỏ yêu thích" else "Yêu thích",
+                                tint = if (photo.isFavorite) colors.danger else colors.textSecondary,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                }
                 when {
                     photo.evaluation.isSuccessfulAnalysis() -> {
                         val eval = photo.evaluation!!
@@ -440,19 +473,6 @@ fun PhotoDetailsContent(
                                         text = translateCategory(category),
                                         onClick = {},
                                         variant = XChipVariant.Default
-                                    )
-                                }
-                            }
-                            if (!isFromTrash) {
-                                IconButton(
-                                    onClick = { onToggleFavorite(photo.id) },
-                                    modifier = Modifier.size(36.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = if (photo.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                        contentDescription = if (photo.isFavorite) "Bỏ yêu thích" else "Yêu thích",
-                                        tint = if (photo.isFavorite) colors.danger else colors.textSecondary,
-                                        modifier = Modifier.size(22.dp),
                                     )
                                 }
                             }

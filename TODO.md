@@ -25,7 +25,7 @@ Legend:
 | Room tables | `photos`, `capture_metadata`, `photo_evaluations`, `analysis_jobs` |
 | AI (client) | Two pipelines: Preview Hint (ephemeral) + Post-capture Analysis (Room) |
 | AI (server) | Android app calls Gemini directly through real remote data sources; first-party backend still pending in **Phase 12** |
-| Out of MVP | Local AI/ONNX/Gemma, VIDEO, Motion Photo, MediaStore export, plugin runtime |
+| Out of MVP | Local AI/ONNX/Gemma, VIDEO, Motion Photo, plugin runtime |
 
 ---
 
@@ -169,6 +169,7 @@ Goal: browse saved photos from Room + files; optional style context for analysis
 - [x] Bottom nav: Camera / Thư viện / Tiến bộ
 - [x] Gallery grid (date groups), filters, search placeholder, Samsung-style multi-select + action bar
 - [x] Room-backed photo list, thumbnails, favorites, delete (with confirm), empty handling
+- [x] Export one or more selected photos to the device gallery through MediaStore, with persistent downloaded indicators
 - [x] Photo details from gallery; evaluation states (pending / analyzing / error / success)
 - [x] Viewfinder capture-style selector: None (default), Natural, Vivid, Warm, Film, Vintage, Black & White; top-bar quick toggle and synchronized tray selector
 - [x] Selected style is applied to the captured JPEG off the main thread and persisted as `targetStyle`
@@ -229,7 +230,6 @@ Do not implement unless explicitly approved.
 - [ ] Plugin runtime, rule-based offline evaluator, saliency/heatmap overlay
 - [ ] Local AI (ONNX, TFLite, Gemma), realtime frame streaming analysis
 - [ ] Cloud sync, user accounts, social features beyond share intent
-- [ ] MediaStore export to device photo library
 - [ ] RAW/DNG, histogram, NIGHT/PORTRAIT modes
 - [-] VIDEO, Motion Photo, free-form color/filter mixing, Samsung UI cloning
 

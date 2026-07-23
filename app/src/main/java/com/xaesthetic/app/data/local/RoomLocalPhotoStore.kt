@@ -61,6 +61,10 @@ class RoomLocalPhotoStore(
             .map { PhotoMappers.toDomain(it) }
     }
 
+    override suspend fun markDownloaded(id: String): Unit = withContext(Dispatchers.IO) {
+        database.photoDao().markDownloaded(id)
+    }
+
     override suspend fun delete(id: String): Unit = withContext(Dispatchers.IO) {
         val existing = database.photoDao().getById(id)
         if (existing != null) {

@@ -141,6 +141,22 @@ class PhotoDaoTest {
         assertEquals(1, flowResults.size)
     }
 
+    @Test
+    fun markDownloaded_updatesPersistentPhotoStatus() = runBlocking {
+        val photoDao = database.photoDao()
+        photoDao.insert(
+            PhotoEntity(
+                id = "photo-1",
+                filePath = "/files/photos/photo-1.jpg",
+                createdAt = 1_700_000_000_000L,
+            ),
+        )
+
+        photoDao.markDownloaded("photo-1")
+
+        assertTrue(photoDao.getById("photo-1")?.isDownloaded == true)
+    }
+
     private suspend fun CaptureMetadataDao.getByPhotoId(photoId: String): CaptureMetadataEntity? {
         return database.photoDao().getWithDetails(photoId)?.metadata
     }

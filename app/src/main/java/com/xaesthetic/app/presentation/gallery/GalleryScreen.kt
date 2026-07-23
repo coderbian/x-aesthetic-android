@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GridOn
@@ -624,22 +625,44 @@ private fun PhotoGridItem(
                     },
                 )
 
-                Box(
+                Row(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(XAestheticSpacing.spaceXs)
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.35f))
-                        .clickable { onToggleFavorite(photo.id) },
-                    contentAlignment = Alignment.Center,
+                        .padding(XAestheticSpacing.spaceXs),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = if (photo.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = if (photo.isFavorite) "Bỏ yêu thích" else "Yêu thích",
-                        tint = if (photo.isFavorite) colors.danger else Color.White.copy(alpha = 0.95f),
-                        modifier = Modifier.size(16.dp),
-                    )
+                    if (photo.isDownloaded) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.35f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DownloadDone,
+                                contentDescription = "Đã lưu về máy",
+                                tint = Color.White.copy(alpha = 0.95f),
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.35f))
+                            .clickable { onToggleFavorite(photo.id) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (photo.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = if (photo.isFavorite) "Bỏ yêu thích" else "Yêu thích",
+                            tint = if (photo.isFavorite) colors.danger else Color.White.copy(alpha = 0.95f),
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
             }
         }
@@ -647,4 +670,3 @@ private fun PhotoGridItem(
 }
 
 // Smartphone-like swipeable horizontal pager screen
-

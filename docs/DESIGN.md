@@ -777,8 +777,14 @@ Gallery items may show:
 - Date
 - Score
 - Small improvement badge
+- Read-only downloaded icon immediately to the left of the favorite heart after
+  a successful device-gallery export
 
 Use blue score chips or aqua badges instead of green badges.
+
+When one or more photos are selected, the bottom action row includes
+`Chia sẻ`, `Lưu về máy`, `Xóa`, and `Yêu thích`. `Lưu về máy` uses a download
+icon and remains disabled until the selection is non-empty.
 
 ---
 
@@ -798,6 +804,9 @@ Recommended sections:
 - Metadata
 - Options menu
 - Retake / improve action
+
+For a photo that has already been exported, show the same read-only downloaded
+icon immediately before the favorite heart.
 
 Use ocean-blue cards for AI insight sections and neutral blue-gray surfaces for metadata.
 

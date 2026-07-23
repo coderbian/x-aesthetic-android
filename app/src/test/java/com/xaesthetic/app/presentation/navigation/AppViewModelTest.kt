@@ -2,6 +2,7 @@ package com.xaesthetic.app.presentation.navigation
 
 import androidx.lifecycle.SavedStateHandle
 import com.xaesthetic.app.data.local.fake.FakeDashboardProgressRepository
+import com.xaesthetic.app.data.local.fake.FakeDeviceGalleryExporter
 import com.xaesthetic.app.data.local.fake.FakeLocalPhotoStore
 import com.xaesthetic.app.data.local.fake.FakePhotoFileStorage
 import com.xaesthetic.app.data.local.fake.createFakeAnalysisCoordinator
@@ -17,6 +18,7 @@ import com.xaesthetic.app.service.analysis.PostCaptureAnalysisCoordinator
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -50,6 +52,7 @@ class AppViewModelTest {
         fileStorage: FakePhotoFileStorage = FakePhotoFileStorage(),
         analysisCoordinator: PostCaptureAnalysisCoordinator = createFakeAnalysisCoordinator(photoStore),
         analysisQueueManager: AnalysisQueueManager = createFakeAnalysisQueueManager(photoStore),
+        deviceGalleryExporter: FakeDeviceGalleryExporter = FakeDeviceGalleryExporter(),
     ) = AppViewModel(
         savedStateHandle = savedStateHandle,
         localPhotoStore = photoStore,
@@ -61,7 +64,8 @@ class AppViewModelTest {
             var key = "test_key"
             override fun getApiKey(): String = key
             override fun saveApiKey(key: String) { this.key = key }
-        }
+        },
+        deviceGalleryExporter = deviceGalleryExporter,
     )
 
     @Test
@@ -242,6 +246,91 @@ class AppViewModelTest {
         advanceUntilIdle()
 
         assertTrue(viewModel.dashboardProgress.value is DashboardProgressState.Empty)
+    }
+
+    @Test
+    fun exportPhotos_exportsOnlyNewPhotosAndMarksThemDownloaded() = runTest {
+        val photoStore = FakeLocalPhotoStore(
+            initialPhotos = listOf(
+                CapturedPhoto(
+                    id = "photo-new",
+                    filePath = "/files/photos/photo-new.jpg",
+                ),
+                CapturedPhoto(
+                    id = "photo-downloaded",
+                    filePath = "/files/photos/photo-downloaded.jpg",
+                    isDownloaded = true,
+                ),
+            ),
+        )
+        val exporter = FakeDeviceGalleryExporter()
+        val viewModel = createViewModel(
+            photoStore = photoStore,
+            deviceGalleryExporter = exporter,
+        )
+        advanceUntilIdle()
+
+        viewModel.exportPhotos(listOf("photo-new", "photo-downloaded"))
+        advanceUntilIdle()
+        val result = viewModel.galleryExportResults.first()
+
+        assertEquals(listOf("photo-new"), exporter.exportedPhotoIds)
+        assertTrue(photoStore.getAll().first { it.id == "photo-new" }.isDownloaded)
+        assertEquals(1, result.exportedCount)
+        assertEquals(1, result.alreadyDownloadedCount)
+        assertEquals(0, result.failedCount)
+    }
+
+    @Test
+    fun exportPhotos_whenExporterFails_doesNotMarkPhotoDownloaded() = runTest {
+        val photoStore = FakeLocalPhotoStore(
+            initialPhotos = listOf(
+                CapturedPhoto(
+                    id = "photo-failed",
+                    filePath = "/files/photos/photo-failed.jpg",
+                ),
+            ),
+        )
+        val exporter = FakeDeviceGalleryExporter(
+            failingPhotoIds = setOf("photo-failed"),
+        )
+        val viewModel = createViewModel(
+            photoStore = photoStore,
+            deviceGalleryExporter = exporter,
+        )
+        advanceUntilIdle()
+
+        viewModel.exportPhotos(listOf("photo-failed"))
+        advanceUntilIdle()
+        val result = viewModel.galleryExportResults.first()
+
+        assertFalse(photoStore.getAll().single().isDownloaded)
+        assertEquals(0, result.exportedCount)
+        assertEquals(1, result.failedCount)
+    }
+
+    @Test
+    fun exportPhotos_whileBatchIsRunning_ignoresDuplicateRequest() = runTest {
+        val photoStore = FakeLocalPhotoStore(
+            initialPhotos = listOf(
+                CapturedPhoto(
+                    id = "photo-1",
+                    filePath = "/files/photos/photo-1.jpg",
+                ),
+            ),
+        )
+        val exporter = FakeDeviceGalleryExporter()
+        val viewModel = createViewModel(
+            photoStore = photoStore,
+            deviceGalleryExporter = exporter,
+        )
+        advanceUntilIdle()
+
+        viewModel.exportPhotos(listOf("photo-1"))
+        viewModel.exportPhotos(listOf("photo-1"))
+        advanceUntilIdle()
+
+        assertEquals(listOf("photo-1"), exporter.exportedPhotoIds)
     }
 
     @Test

@@ -22,6 +22,9 @@ interface PhotoDao {
     @Query("DELETE FROM photos WHERE id = :photoId")
     suspend fun deleteById(photoId: String)
 
+    @Query("UPDATE photos SET isDownloaded = 1 WHERE id = :photoId")
+    suspend fun markDownloaded(photoId: String)
+
     @Transaction
     @Query("SELECT * FROM photos WHERE isDeleted = 0 ORDER BY createdAt DESC")
     fun getAllWithDetails(): Flow<List<PhotoWithDetails>>

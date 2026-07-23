@@ -30,6 +30,13 @@ class FakeLocalPhotoStore(
 
     override suspend fun getDeleted(): List<CapturedPhoto> = photos.filter { it.isDeleted }
 
+    override suspend fun markDownloaded(id: String) {
+        val index = photos.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            photos[index] = photos[index].copy(isDownloaded = true)
+        }
+    }
+
     override suspend fun delete(id: String) {
         val index = photos.indexOfFirst { it.id == id }
         if (index >= 0) {

@@ -13,4 +13,5 @@ data class CapturedPhoto(
     val targetStyle: String? = null,
     val source: String? = "camera",
     val isDeleted: Boolean = false,
+    val isDownloaded: Boolean = false,
 )

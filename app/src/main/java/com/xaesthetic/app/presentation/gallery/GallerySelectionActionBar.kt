@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -33,6 +34,7 @@ fun GallerySelectionActionBar(
     hasSelection: Boolean,
     selectedCount: Int,
     onShare: () -> Unit,
+    onSaveToDevice: () -> Unit,
     onDelete: () -> Unit,
     onFavorite: () -> Unit,
     modifier: Modifier = Modifier,
@@ -96,6 +98,13 @@ fun GallerySelectionActionBar(
             },
         )
         GallerySelectionActionItem(
+            icon = Icons.Default.Download,
+            label = "Lưu về máy",
+            tint = if (hasSelection) colors.primary else colors.textMuted,
+            onClick = onSaveToDevice,
+            enabled = hasSelection,
+        )
+        GallerySelectionActionItem(
             icon = Icons.Default.Delete,
             label = "Xóa",
             tint = if (hasSelection) colors.danger else colors.textMuted,
@@ -123,7 +132,7 @@ private fun GallerySelectionActionItem(
     Column(
         modifier = Modifier
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

@@ -11,7 +11,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.xaesthetic.app.data.local.CaptureMetadataCodec
+import com.xaesthetic.app.data.local.DeviceGalleryExporter
 import com.xaesthetic.app.data.local.LocalPhotoStore
+import com.xaesthetic.app.data.local.MediaStoreDeviceGalleryExporter
 import com.xaesthetic.app.data.local.PhotoFileStorage
 import com.xaesthetic.app.data.local.PhotoFileStorageImpl
 import com.xaesthetic.app.data.local.RoomDashboardProgressRepository
@@ -34,15 +36,23 @@ import com.xaesthetic.app.service.analysis.AnalysisPhase
 import com.xaesthetic.app.service.analysis.AnalysisQueueManager
 import com.xaesthetic.app.service.analysis.PostCaptureAnalysisCoordinator
 import com.xaesthetic.app.service.image.ImagePreprocessorImpl
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
+
+data class GalleryExportResult(
+    val exportedCount: Int,
+    val alreadyDownloadedCount: Int,
+    val failedCount: Int,
+)
 
 class AppViewModel(
     private val savedStateHandle: SavedStateHandle,
@@ -52,6 +62,7 @@ class AppViewModel(
     private val dashboardProgressRepository: DashboardProgressRepository,
     private val analysisQueueManager: AnalysisQueueManager,
     private val apiKeyManager: ApiKeyProvider,
+    private val deviceGalleryExporter: DeviceGalleryExporter,
 ) : ViewModel() {
 
     val capturedPhotoPath: StateFlow<String?> =
@@ -66,6 +77,7 @@ class AppViewModel(
     val reviewAnalysisState: StateFlow<ReviewAnalysisUiState> = _reviewAnalysisState.asStateFlow()
 
     private var analysisJob: Job? = null
+    private var galleryExportJob: Job? = null
 
     val activeDestination: StateFlow<AppDestination> =
         savedStateHandle.getStateFlow(KEY_ACTIVE_DESTINATION, AppDestination.Progress)
@@ -78,6 +90,9 @@ class AppViewModel(
 
     private val _gallerySelectedPhotoIds = MutableStateFlow<Set<String>>(emptySet())
     val gallerySelectedPhotoIds: StateFlow<Set<String>> = _gallerySelectedPhotoIds.asStateFlow()
+
+    private val galleryExportResultChannel = Channel<GalleryExportResult>(Channel.BUFFERED)
+    val galleryExportResults = galleryExportResultChannel.receiveAsFlow()
 
     private val _deletedPhotos = MutableStateFlow<List<CapturedPhoto>>(emptyList())
     val deletedPhotos: StateFlow<List<CapturedPhoto>> = _deletedPhotos.asStateFlow()
@@ -491,6 +506,45 @@ class AppViewModel(
         }
     }
 
+    fun exportPhotos(photoIds: List<String>) {
+        val requestedIds = photoIds.distinct()
+        if (requestedIds.isEmpty() || galleryExportJob?.isActive == true) return
+
+        galleryExportJob = viewModelScope.launch {
+            var exportedCount = 0
+            var alreadyDownloadedCount = 0
+            var failedCount = 0
+
+            requestedIds.forEach { id ->
+                val photo = _photos.value.find { it.id == id }
+                when {
+                    photo == null -> failedCount += 1
+                    photo.isDownloaded -> alreadyDownloadedCount += 1
+                    else -> {
+                        try {
+                            deviceGalleryExporter.export(photo)
+                            localPhotoStore.markDownloaded(photo.id)
+                            exportedCount += 1
+                        } catch (_: Exception) {
+                            failedCount += 1
+                        }
+                    }
+                }
+            }
+
+            if (exportedCount > 0) {
+                loadPhotos()
+            }
+            galleryExportResultChannel.send(
+                GalleryExportResult(
+                    exportedCount = exportedCount,
+                    alreadyDownloadedCount = alreadyDownloadedCount,
+                    failedCount = failedCount,
+                ),
+            )
+        }
+    }
+
     fun deletePhotos(photoIds: List<String>) {
         viewModelScope.launch {
             photoIds.forEach { id ->
@@ -576,6 +630,8 @@ class AppViewModel(
                 val localPhotoStore: LocalPhotoStore = RoomLocalPhotoStore(database)
                 val analysisJobRepository = RoomAnalysisJobRepository(database.analysisJobDao())
                 val photoFileStorage: PhotoFileStorage = PhotoFileStorageImpl(application)
+                val deviceGalleryExporter: DeviceGalleryExporter =
+                    MediaStoreDeviceGalleryExporter(application)
                 val dashboardProgressRepository: DashboardProgressRepository = RoomDashboardProgressRepository(
                     localPhotoStore = localPhotoStore,
                 )
@@ -603,6 +659,7 @@ class AppViewModel(
                     dashboardProgressRepository = dashboardProgressRepository,
                     analysisQueueManager = analysisQueueManager,
                     apiKeyManager = apiKeyManager,
+                    deviceGalleryExporter = deviceGalleryExporter,
                 )
             }
         }

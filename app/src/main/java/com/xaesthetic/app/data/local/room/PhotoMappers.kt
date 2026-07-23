@@ -27,6 +27,7 @@ object PhotoMappers {
             targetStyle = photo.targetStyle,
             source = photo.source,
             isDeleted = photo.isDeleted,
+            isDownloaded = photo.isDownloaded,
         )
     }
 
@@ -40,6 +41,7 @@ object PhotoMappers {
             targetStyle = photo.targetStyle,
             source = photo.source,
             isDeleted = photo.isDeleted,
+            isDownloaded = photo.isDownloaded,
         )
     }
 

@@ -1,5 +1,6 @@
 package com.xaesthetic.app.data.local.room
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -13,4 +14,6 @@ data class PhotoEntity(
     val targetStyle: String? = null,
     val source: String? = "camera",
     val isDeleted: Boolean = false,
+    @ColumnInfo(defaultValue = "0")
+    val isDownloaded: Boolean = false,
 )

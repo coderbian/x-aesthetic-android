@@ -47,8 +47,10 @@ Rules:
 
 - `photoId` is a stable UUID assigned at Save time.
 - Retake or abandon before Save deletes the cache file only — no Room write.
-- Delete photo removes full image, thumbnail, and all related Room rows.
-- **MediaStore / export to device gallery** is future work, not MVP.
+- Permanently deleting an app photo removes its private full image, thumbnail,
+  and related Room rows; an exported MediaStore copy remains independent.
+- Export copies the selected app-private image to `Pictures/X-Aesthetic` through MediaStore.
+- A successful export marks the Room photo as downloaded; repeated export requests skip that photo.
 
 ### Room Database (MVP tables)
 
@@ -65,6 +67,7 @@ No separate feedback table. AI comments and scores live in `photo_evaluations`.
 | `favorite` | Boolean |
 | `targetStyle` | Optional style context for analysis |
 | `source` | e.g. `camera`, `import` (future) |
+| `isDownloaded` | Whether the photo has been exported successfully to the device gallery |
 
 #### `capture_metadata`
 
@@ -109,6 +112,18 @@ Small, key-value preferences only — not photo or evaluation data:
 - default camera mode (AUTO / PROFESSIONAL)
 - default aspect ratio
 - AI Coach default on/off
+
+### Device gallery export
+
+`DeviceGalleryExporter` owns MediaStore writes and performs file I/O on
+`Dispatchers.IO`. `AppViewModel` exports selected photos sequentially, marks
+each successful item through `LocalPhotoStore`, and reports aggregate success,
+already-downloaded, and failure counts to the UI.
+
+- Android 10+ uses `RELATIVE_PATH` and `IS_PENDING`; no storage permission is required.
+- Android 8–9 requests `WRITE_EXTERNAL_STORAGE` before starting the export.
+- The downloaded indicator records a successful export by this app. It does not
+  monitor later deletion of the exported copy outside X-Aesthetic.
 
 ### Progress / dashboard
 
@@ -157,7 +172,7 @@ UI renders available options from state; capability flags come from the service 
 ### `data/local`
 
 - **Room** — `photos`, `capture_metadata`, `photo_evaluations` entities, DAOs, database
-- **File I/O** — copy cache → internal storage, thumbnail generation, delete on photo remove
+- **File I/O** — copy cache → internal storage, thumbnail generation, MediaStore export, delete on photo remove
 - **DataStore** — user preferences
 - Repository implementations that compose DAO + file access
 - **No JSON file persistence** and **no mock seed in production flow**
@@ -332,7 +347,6 @@ The following are intentionally not implemented yet:
 - **Preview AI Hint** backend wiring on viewfinder (Phase 8A — contract documented, implementation pending)
 - local AI inference
 - plugin runtime management
-- MediaStore export to device photo library
 - separate feedback/comment tables in Room
 - raw Camera2 `CameraDevice` session (fallback only if Camera2Interop is insufficient)
 - continuous realtime frame analysis / streaming coaching (preview hints are **on-demand per tap**, not live stream)

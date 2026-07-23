@@ -62,7 +62,7 @@ class GeminiClient(
               "properties": {
                 "message": {
                   "type": "STRING",
-                  "description": "Chỉ dẫn ngắn gọn bằng Tiếng Việt (2-3 câu) giúp căn chỉnh ánh sáng, bố cục và thông số cần thiết theo phong cách chụp đã chọn."
+                  "description": "Tối đa 2 câu Tiếng Việt, dành cho ánh sáng, góc máy, chủ thể, hậu cảnh hoặc thông số cần thiết. Không nhắc tên hay lặp lại recommendedCompositionGuide vì app hiển thị lưới ở dòng riêng."
                 },
                 "category": {
                   "type": "STRING",

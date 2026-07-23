@@ -103,7 +103,7 @@ private fun StyleOptionRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = style.emoji,
+            text = style.emoji.ifBlank { "—" },
             fontSize = 20.sp,
             modifier = Modifier.size(34.dp),
         )

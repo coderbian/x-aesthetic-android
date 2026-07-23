@@ -45,6 +45,7 @@ internal fun buildPostCaptureAnalysisPrompt(
     val captureStyle = targetStyle
         ?.takeIf { it.isNotBlank() }
         ?.let { CaptureStyle.fromValue(it) }
+        ?.takeUnless(CaptureStyle::isNone)
     val styleContext = captureStyle?.let { style ->
         """
         - Phong cách chụp: ${style.displayName} ${style.emoji}

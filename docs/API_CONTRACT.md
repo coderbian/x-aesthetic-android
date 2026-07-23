@@ -51,7 +51,7 @@ Mapper: `PreviewHintRequestMapper.toDto()`
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `message` | String | 2–3 actionable sentences |
+| `message` | String | At most 2 concise actionable sentences; does not repeat the composition guide |
 | `category` | String? | e.g. exposure, composition |
 | `confidence` | Float? | Optional model confidence |
 | `recommendedCompositionGuide` | String? | One supported guide: `RULE_OF_THIRDS`, `DIAGONAL`, `TRIANGLE`, `L_SHAPE`, `RADIAL`, `CIRCLE`, `CENTERED` |
@@ -61,7 +61,8 @@ Mapper: `PreviewHintRequestMapper.toDto()`
 `whiteBalanceMode`, `whiteBalanceTemperatureKelvin`, and `exposureCompensation`.
 Focus mode and focus distance are intentionally not part of the AI recommendation.
 The recommendation follows a style-aware, auto-preferred policy. Auto is kept
-when it already serves the selected style, but in PROFESSIONAL the model may
+when it already serves the selected style. When no style is selected, the model
+keeps advice and professional settings neutral and technical-only. In PROFESSIONAL it may
 recommend modest settings even without a technical defect when they materially
 improve tonal intent, highlight protection, motion, or stable-scene color.
 It may combine one exposure group (EV or a paired ISO + shutter manual exposure)

@@ -52,7 +52,8 @@ class CameraViewModel(
             CameraUiEvent.TrayRatioClicked -> openInlineOverlay(CameraOverlay.RatioPicker)
             CameraUiEvent.GridToggled -> toggleGridQuick()
             CameraUiEvent.GridLongPressed, CameraUiEvent.TrayGridClicked -> openOverlay(CameraOverlay.GridSelector)
-            CameraUiEvent.StyleClicked, CameraUiEvent.TrayStyleClicked -> openOverlay(CameraOverlay.StyleSelector)
+            CameraUiEvent.StyleClicked -> toggleCaptureStyle()
+            CameraUiEvent.StyleLongPressed, CameraUiEvent.TrayStyleClicked -> openOverlay(CameraOverlay.StyleSelector)
             CameraUiEvent.AiCoachToggled, CameraUiEvent.TrayAiGuideClicked -> toggleAiCoach()
             CameraUiEvent.PreviewHintDismissed -> clearPreviewHint()
             CameraUiEvent.PreviewHintRejected -> clearPreviewHint()
@@ -249,7 +250,7 @@ class CameraViewModel(
                 val result = previewHintCoordinator.requestHintWithPhases(
                     imageFilePath = imageFilePath,
                     metadata = currentPreviewHintMetadata(topBar, bottomBar, bottomControls, modeSelectorTop),
-                    targetStyle = _uiState.value.captureStyle.displayName,
+                    targetStyle = _uiState.value.captureStyle.takeUnless(CaptureStyle::isNone)?.displayName,
                 ) { phase ->
                     when (phase) {
                         is com.xaesthetic.app.service.analysis.PreviewHintPhase.Success -> {
@@ -322,7 +323,7 @@ class CameraViewModel(
         _uiState.update { current ->
             current.copy(
                 cameraMode = CameraMode.Auto,
-                captureStyle = CaptureStyle.Natural,
+                captureStyle = CaptureStyle.None,
                 proCameraSettings = ProCameraSettings.Default,
                 activeProControl = null,
                 focusPoint = null,
@@ -353,13 +354,15 @@ class CameraViewModel(
         val capabilities = current.cameraCapabilities
         var settings = current.proCameraSettings
         var appliedCount = 0
+        val suggestedWhiteBalanceMode = suggestion?.whiteBalanceMode
+        val suggestedWhiteBalanceTemperature = suggestion?.whiteBalanceTemperatureKelvin
 
         if (capabilities.manualExposureSupported) {
-            suggestion.iso?.let { iso ->
+            suggestion?.iso?.let { iso ->
                 settings = settings.copy(iso = capabilities.isoRange?.clamp(iso) ?: iso)
                 appliedCount += 1
             }
-            suggestion.exposureTimeNs?.let { exposureTimeNs ->
+            suggestion?.exposureTimeNs?.let { exposureTimeNs ->
                 settings = settings.copy(
                     exposureTimeNs = capabilities.exposureTimeRangeNs?.clamp(exposureTimeNs)
                         ?: exposureTimeNs,
@@ -368,7 +371,7 @@ class CameraViewModel(
             }
         }
 
-        suggestion.exposureCompensation?.let { compensation ->
+        suggestion?.exposureCompensation?.let { compensation ->
             capabilities.exposureCompensationRange?.let { range ->
                 settings = settings.copy(exposureCompensation = range.clamp(compensation))
                 appliedCount += 1
@@ -376,21 +379,21 @@ class CameraViewModel(
         }
 
         when {
-            suggestion.whiteBalanceTemperatureKelvin != null &&
+            suggestedWhiteBalanceTemperature != null &&
                 capabilities.manualWhiteBalanceSupported -> {
                 settings = settings.copy(
-                    whiteBalanceMode = suggestion.whiteBalanceMode
+                    whiteBalanceMode = suggestedWhiteBalanceMode
                         ?.takeIf { it in capabilities.whiteBalanceModes }
                         ?: WhiteBalanceMode.Daylight,
                     whiteBalanceTemperatureKelvin = capabilities.whiteBalanceTemperatureRange
-                        .clamp(suggestion.whiteBalanceTemperatureKelvin),
+                        .clamp(suggestedWhiteBalanceTemperature),
                 )
                 appliedCount += 1
             }
-            suggestion.whiteBalanceMode != null &&
-                suggestion.whiteBalanceMode in capabilities.whiteBalanceModes -> {
+            suggestedWhiteBalanceMode != null &&
+                suggestedWhiteBalanceMode in capabilities.whiteBalanceModes -> {
                 settings = settings.copy(
-                    whiteBalanceMode = suggestion.whiteBalanceMode,
+                    whiteBalanceMode = suggestedWhiteBalanceMode,
                     whiteBalanceTemperatureKelvin = null,
                 )
                 appliedCount += 1
@@ -474,7 +477,7 @@ class CameraViewModel(
             horizonAngleDegrees = state.horizonAngleDegrees.takeIf { state.horizonEnabled },
             lensZoom = state.selectedZoom.label,
             flashMode = state.flashMode.label,
-            targetStyle = state.captureStyle.displayName,
+            targetStyle = state.captureStyle.takeUnless(CaptureStyle::isNone)?.displayName,
             viewfinderTopBarHeightPx = topBar.takeIf { it > 0f },
             viewfinderBottomBarHeightPx = bottomBar.takeIf { it > 0f },
             viewfinderBottomControlsHeightPx = bottomControls.takeIf { it > 0f },
@@ -589,6 +592,19 @@ class CameraViewModel(
                 null
             }
             current.copy(compositionGuide = nextGuide)
+        }
+    }
+
+    private fun toggleCaptureStyle() {
+        clearPreviewHint()
+        _uiState.update { current ->
+            current.copy(
+                captureStyle = if (current.captureStyle.isNone) {
+                    CaptureStyle.Natural
+                } else {
+                    CaptureStyle.None
+                },
+            )
         }
     }
 

@@ -5,8 +5,10 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -160,17 +162,17 @@ private fun PreviewHintMessageCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(top = 6.dp, end = 8.dp),
+                    .padding(top = 4.dp, end = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 settings.displayValues().forEach { value ->
                     Text(
                         text = value,
                         color = colors.textPrimary,
-                        fontSize = 11.sp,
+                        fontSize = 10.sp,
                         modifier = Modifier
-                            .background(colors.surfaceSoft, RoundedCornerShape(999.dp))
-                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                            .background(colors.surfaceSoft, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 6.dp, vertical = 0.dp),
                     )
                 }
             }
@@ -189,12 +191,18 @@ private fun PreviewHintMessageCard(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onReject) {
-                    Text("Từ chối", color = colors.textSecondary)
+                TextButton(
+                    onClick = onReject,
+                    modifier = Modifier.height(36.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                ) {
+                    Text("Từ chối", color = colors.textSecondary, fontSize = 12.sp)
                 }
                 Button(
                     onClick = onApplyAll,
                     enabled = isProfessionalMode,
+                    modifier = Modifier.height(36.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.primary,
                         contentColor = colors.textPrimary,
@@ -202,7 +210,7 @@ private fun PreviewHintMessageCard(
                         disabledContentColor = colors.textDisabled,
                     ),
                 ) {
-                    Text("Áp dụng tất cả")
+                    Text("Áp dụng", fontSize = 12.sp)
                 }
             }
         }

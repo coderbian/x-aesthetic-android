@@ -5,9 +5,9 @@ import org.junit.Test
 
 class CaptureStyleTest {
     @Test
-    fun fromValue_defaultsToNatural() {
-        assertEquals(CaptureStyle.Natural, CaptureStyle.fromValue(null))
-        assertEquals(CaptureStyle.Natural, CaptureStyle.fromValue("unknown"))
+    fun fromValue_defaultsToNone() {
+        assertEquals(CaptureStyle.None, CaptureStyle.fromValue(null))
+        assertEquals(CaptureStyle.None, CaptureStyle.fromValue("unknown"))
     }
 
     @Test

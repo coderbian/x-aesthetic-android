@@ -6,6 +6,12 @@ enum class CaptureStyle(
     val description: String,
     val llmIntent: String,
 ) {
+    None(
+        displayName = "None",
+        emoji = "",
+        description = "Không áp preset",
+        llmIntent = "Chưa có phong cách được chọn. Đánh giá khung hình trung tính, không đề xuất phong cách.",
+    ),
     Natural(
         displayName = "Natural",
         emoji = "🌿",
@@ -38,18 +44,21 @@ enum class CaptureStyle(
     ),
     BlackAndWhite(
         displayName = "Black & White",
-        emoji = "⚫⚪",
+        emoji = "◐",
         description = "Đơn sắc, nhấn ánh sáng và bố cục",
         llmIntent = "Bỏ qua độ rực màu và ưu tiên tương phản sáng tối, hình khối, texture cùng bố cục rõ ràng.",
     );
 
+    val isNone: Boolean
+        get() = this == None
+
     companion object {
         fun fromValue(value: String?): CaptureStyle {
-            if (value.isNullOrBlank()) return Natural
+            if (value.isNullOrBlank()) return None
             return entries.firstOrNull {
                 it.name.equals(value, ignoreCase = true) ||
                     it.displayName.equals(value, ignoreCase = true)
-            } ?: Natural
+            } ?: None
         }
     }
 }

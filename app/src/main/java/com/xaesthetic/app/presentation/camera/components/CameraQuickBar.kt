@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import com.xaesthetic.app.domain.CaptureStyle
 import com.xaesthetic.app.presentation.camera.CameraUiEvent
 import com.xaesthetic.app.presentation.camera.CameraUiState
 import com.xaesthetic.app.presentation.camera.PreviewHintUiState
@@ -109,16 +108,24 @@ fun CameraQuickBar(
             )
         }
 
-        QuickBarIconButton(
-            onClick = { onEvent(CameraUiEvent.StyleClicked) },
-            contentDescription = "Phong cách chụp: ${state.captureStyle.displayName}",
-            active = state.captureStyle != CaptureStyle.Natural,
-            activeColor = colors.primary,
+        val styleActive = !state.captureStyle.isNone
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(
+                    if (styleActive) colors.primary.copy(alpha = 0.18f) else colors.surfaceSoft,
+                )
+                .combinedClickable(
+                    onClick = { onEvent(CameraUiEvent.StyleClicked) },
+                    onLongClick = { onEvent(CameraUiEvent.StyleLongPressed) },
+                ),
+            contentAlignment = Alignment.Center,
         ) {
             CaptureStyleIcon(
                 style = state.captureStyle,
                 contentDescription = "Phong cách chụp: ${state.captureStyle.displayName}",
-                tint = if (state.captureStyle != CaptureStyle.Natural) {
+                tint = if (styleActive) {
                     colors.primary
                 } else {
                     colors.textPrimary

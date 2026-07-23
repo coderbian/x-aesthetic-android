@@ -226,7 +226,7 @@ CameraViewModel (tap AI Coach)
 ```
 
 - **Input:** low-res frame + live metadata snapshot (`mode`, `ratio`, `gridMode`, `lensZoom`, `flashMode`, Pro fields when set, optional `targetStyle`).
-- **Output:** 2–3 sentence hint string only — **no scores**, no factor metrics.
+- **Output:** At most 2 concise hint sentences plus a separate composition guide — **no scores**, no factor metrics.
 - **Persistence:** none; temp snapshot files deleted after request; no `photos` / `photo_evaluations` writes.
 
 #### PostCaptureAnalysisPipeline (Phase 8 — implemented)
@@ -250,7 +250,7 @@ flowchart TD
     snapshot --> meta[Live CaptureMetadata snapshot]
     meta --> preHint[PreviewHintPreprocessor]
     preHint --> remoteHint[RemotePreviewHintDataSource]
-    remoteHint --> overlay[Viewfinder hint overlay 2-3 sentences]
+    remoteHint --> overlay[Viewfinder hint overlay up to 2 sentences plus guide]
     overlay --> leave[User leaves camera]
     leave --> clear[Clear hint state - no Room write]
 ```
@@ -296,7 +296,7 @@ X-Aesthetic has **two AI contracts**. Only post-capture analysis uses the `photo
 | Trigger | User taps AI Coach on viewfinder |
 | Image | Low-res preview snapshot / frame |
 | Metadata | Same fields as post-capture where available: `mode`, `ratio`, `gridMode`, `lensZoom`, `flashMode`, Pro fields, optional `targetStyle` |
-| Response | Hint text only — **2–3 sentences**, Vietnamese or app locale |
+| Response | Hint text — **at most 2 sentences** — plus a separate composition guide, Vietnamese or app locale |
 | Scores | **None** |
 | Persistence | **None** — cleared when leaving camera; no Room tables |
 

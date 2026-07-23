@@ -129,12 +129,22 @@ class CameraViewModelTest {
     }
 
     @Test
-    fun captureStyle_defaultsToNaturalAndOpensSelector() {
+    fun captureStyle_defaultsToNone_togglesNaturalAndOpensSelectorOnLongPress() {
         val viewModel = createViewModel()
 
-        assertEquals(CaptureStyle.Natural, viewModel.uiState.value.captureStyle)
+        assertEquals(CaptureStyle.None, viewModel.uiState.value.captureStyle)
+        assertNull(viewModel.currentCaptureMetadata().targetStyle)
 
         viewModel.onEvent(CameraUiEvent.StyleClicked)
+
+        assertEquals(CaptureStyle.Natural, viewModel.uiState.value.captureStyle)
+        assertNull(viewModel.uiState.value.activeOverlay)
+
+        viewModel.onEvent(CameraUiEvent.StyleClicked)
+
+        assertEquals(CaptureStyle.None, viewModel.uiState.value.captureStyle)
+
+        viewModel.onEvent(CameraUiEvent.StyleLongPressed)
 
         assertEquals(CameraOverlay.StyleSelector, viewModel.uiState.value.activeOverlay)
     }
@@ -143,7 +153,7 @@ class CameraViewModelTest {
     fun captureStyleSelected_updatesStyleAndCaptureMetadata() {
         val viewModel = createViewModel()
 
-        viewModel.onEvent(CameraUiEvent.StyleClicked)
+        viewModel.onEvent(CameraUiEvent.StyleLongPressed)
         viewModel.onEvent(CameraUiEvent.CaptureStyleSelected(CaptureStyle.Film))
 
         assertEquals(CaptureStyle.Film, viewModel.uiState.value.captureStyle)
@@ -585,7 +595,7 @@ class CameraViewModelTest {
 
         val state = viewModel.uiState.value
         assertEquals(CameraMode.Auto, state.cameraMode)
-        assertEquals(CaptureStyle.Natural, state.captureStyle)
+        assertEquals(CaptureStyle.None, state.captureStyle)
         assertEquals(com.xaesthetic.app.domain.ProCameraSettings.Default, state.proCameraSettings)
         assertNull(state.activeProControl)
         assertTrue(state.previewHintState is PreviewHintUiState.Idle)

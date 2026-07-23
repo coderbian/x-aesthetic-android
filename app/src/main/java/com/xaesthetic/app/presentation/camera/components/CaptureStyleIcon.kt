@@ -36,19 +36,21 @@ fun CaptureStyleIcon(
                 .size(20.dp)
                 .align(Alignment.Center),
         )
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .size(14.dp)
-                .clip(CircleShape)
-                .background(colors.surface),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = style.emoji,
-                fontSize = 9.sp,
-                lineHeight = 9.sp,
-            )
+        if (!style.isNone) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(colors.surface),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = style.emoji,
+                    fontSize = 9.sp,
+                    lineHeight = 9.sp,
+                )
+            }
         }
     }
 }

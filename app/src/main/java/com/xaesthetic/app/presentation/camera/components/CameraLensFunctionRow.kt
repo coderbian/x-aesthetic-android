@@ -198,7 +198,7 @@ private fun TrayStyleButton(
     onClick: () -> Unit,
 ) {
     val colors = cameraColors
-    val active = style != CaptureStyle.Natural
+    val active = !style.isNone
     val tint = if (active) colors.primary else colors.textPrimary
 
     Box(

@@ -11,7 +11,7 @@ import kotlin.random.Random
 
 object CaptureStyleProcessor {
     fun apply(source: Bitmap, style: CaptureStyle): Bitmap {
-        if (style == CaptureStyle.Natural) return source
+        if (style == CaptureStyle.None || style == CaptureStyle.Natural) return source
 
         val output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(output)
@@ -29,6 +29,7 @@ object CaptureStyleProcessor {
     private fun colorMatrixFor(style: CaptureStyle): ColorMatrix {
         val matrix = ColorMatrix()
         when (style) {
+            CaptureStyle.None,
             CaptureStyle.Natural -> Unit
             CaptureStyle.Vivid -> {
                 matrix.setSaturation(1.22f)

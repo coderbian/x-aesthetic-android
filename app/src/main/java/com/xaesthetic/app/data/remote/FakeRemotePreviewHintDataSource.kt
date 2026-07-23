@@ -44,8 +44,7 @@ class FakeRemotePreviewHintDataSource(
         if (isPro && iso < 400 && shutterNs != null && shutterNs < FAST_SHUTTER_NS) {
             return PreviewHintResponseDto(
                 message = "Khung hình đang hơi tối với ISO thấp và tốc độ màn trập nhanh. " +
-                    "Thử tăng ISO lên một nấc hoặc giảm tốc độ màn trập để sáng hơn. " +
-                    "Giữ máy ổn định nếu bạn chọn tốc chậm hơn.",
+                    "Thử tăng ISO lên một nấc hoặc giảm tốc độ màn trập, đồng thời giữ máy ổn định nếu chọn tốc chậm hơn.",
                 category = "exposure",
                 confidence = 0.82f,
             )
@@ -54,8 +53,7 @@ class FakeRemotePreviewHintDataSource(
         if (iso > 1600) {
             return PreviewHintResponseDto(
                 message = "ISO đang khá cao, ảnh có thể nhiễu hạt nếu chụp ngay. " +
-                    "Tìm thêm ánh sáng tự nhiên hoặc bật flash nếu phù hợp. " +
-                    "Nếu ở PROFESSIONAL, thử giảm ISO và tăng thời gian phơi sáng một chút.",
+                    "Tìm thêm ánh sáng tự nhiên hoặc bật flash; ở PROFESSIONAL, thử giảm ISO và tăng thời gian phơi sáng một chút.",
                 category = "exposure",
                 confidence = 0.78f,
             )
@@ -64,8 +62,7 @@ class FakeRemotePreviewHintDataSource(
         if (request.ev != null && request.ev < -1f) {
             return PreviewHintResponseDto(
                 message = "EV đang thiên về tối, chủ thể có thể bị underexpose. " +
-                    "Thử tăng bù sáng hoặc di chuyển gần nguồn sáng hơn. " +
-                    "Kiểm tra lại vùng sáng tối trước khi chụp.",
+                    "Thử tăng bù sáng hoặc di chuyển gần nguồn sáng hơn, rồi kiểm tra lại vùng sáng tối trước khi chụp.",
                 category = "exposure",
                 confidence = 0.75f,
             )
@@ -79,9 +76,8 @@ class FakeRemotePreviewHintDataSource(
 
         if (grid.contains("third") || grid.contains("rule")) {
             return PreviewHintResponseDto(
-                message = "Bạn đang dùng lưới tam phân — thử đặt chủ thể giao với một điểm lưới. " +
-                    "Để thêm khoảng trống về phía nhìn của chủ thể sẽ tự nhiên hơn. " +
-                    "Giữ đường chân trời ngang nếu có để khung hình cân bằng.",
+                message = "Giữ đường chân trời ngang nếu có để khung hình cân bằng. " +
+                    "Quan sát hậu cảnh và thêm khoảng trống về phía nhìn của chủ thể nếu cần.",
                 category = "composition",
                 confidence = 0.8f,
             )
@@ -89,8 +85,7 @@ class FakeRemotePreviewHintDataSource(
 
         if (grid.contains("golden")) {
             return PreviewHintResponseDto(
-                message = "Lưới tỷ lệ vàng giúp bố cục hài hòa — đặt điểm nhấn gần đường spiral. " +
-                    "Tránh để chủ thể quá sát mép khung. " +
+                message = "Tránh để chủ thể quá sát mép khung. " +
                     "Thử lùi một bước để có thêm không gian thở quanh chủ thể.",
                 category = "composition",
                 confidence = 0.77f,
@@ -109,8 +104,7 @@ class FakeRemotePreviewHintDataSource(
 
         return PreviewHintResponseDto(
             message = "Khung hình $modeLabel trông ổn để chụp — quan sát ánh sáng trên chủ thể trước khi bấm màn trập. " +
-                "Thử căn chủ thể lệch nhẹ khỏi tâm để bố cục sinh động hơn.$styleNote " +
-                "Giữ máy ổn định và kiểm tra hậu cảnh không quá rối.",
+                "Giữ máy ổn định và kiểm tra hậu cảnh không quá rối.$styleNote",
             category = "lighting",
             confidence = 0.7f,
         )

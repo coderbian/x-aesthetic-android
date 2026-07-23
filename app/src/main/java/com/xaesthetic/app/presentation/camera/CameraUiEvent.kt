@@ -12,6 +12,7 @@ sealed interface CameraUiEvent {
     data object GridToggled : CameraUiEvent
     data object GridLongPressed : CameraUiEvent
     data object StyleClicked : CameraUiEvent
+    data object StyleLongPressed : CameraUiEvent
     data object AiCoachToggled : CameraUiEvent
     data object GalleryClicked : CameraUiEvent
     data object FlipCameraClicked : CameraUiEvent

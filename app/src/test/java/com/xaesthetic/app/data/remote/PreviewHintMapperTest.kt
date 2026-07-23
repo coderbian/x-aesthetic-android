@@ -50,7 +50,7 @@ class PreviewHintRequestMapperTest {
         )
 
         assertEquals("/cache/preview.jpg", dto.lowResImage)
-        assertTrue(dto.instruction.contains("2-3"))
+        assertTrue(dto.instruction.contains("at most 2"))
         assertTrue(dto.instruction.contains("Do not include scores"))
     }
 }
@@ -99,6 +99,6 @@ class FakeRemotePreviewHintDataSourceTest {
         val dto = dataSource.requestHint(request)
 
         assertEquals("composition", dto.category)
-        assertTrue(dto.message.contains("lưới"))
+        assertTrue(dto.message.contains("hậu cảnh"))
     }
 }

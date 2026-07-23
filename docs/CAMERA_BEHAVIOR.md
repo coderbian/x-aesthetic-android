@@ -76,7 +76,7 @@ data class CameraUiState(
     val selectedRatio: CameraRatio = CameraRatio.Ratio3x4,
     val flashMode: FlashMode = FlashMode.Off,
     val gridMode: GridMode = GridMode.Off,
-    val captureStyle: CaptureStyle = CaptureStyle.Natural,
+    val captureStyle: CaptureStyle = CaptureStyle.None,
     val aiCoachEnabled: Boolean = false,
     val previewHintState: PreviewHintState = PreviewHintState.Idle,
     val previewHintText: String? = null,
@@ -262,19 +262,22 @@ Bottom sheet nhỏ trong CameraDarkTheme
 
 ## 4.5 Capture Style button
 
-Icon Style nằm chính xác giữa Grid và AI Coach. Tap mở selector gồm:
+Icon Style nằm chính xác giữa Grid và AI Coach. Selector gồm:
 
 ```text
-Natural (default), Vivid, Warm, Film, Vintage, Black & White
+None (default), Natural, Vivid, Warm, Film, Vintage, Black & White
 ```
 
 | Hành động | Kết quả |
 |---|---|
-| Tap Style | Mở selector; style hiện tại có dấu chọn. Icon Palette giữ nguyên dạng bản vẽ và có badge ở góc dưới-phải hiển thị ký hiệu preset đang chọn. |
+| Tap Style ở top bar | Bật/tắt nhanh `None` ↔ `Natural`. |
+| Long press Style ở top bar | Mở selector; style hiện tại có dấu chọn. |
+| Tap Style trong tray | Mở selector. |
 | Chọn style | Cập nhật `captureStyle`, đóng selector và clear Preview Hint cũ vì advice không còn cùng ngữ cảnh. |
-| Chụp | Crop/mirror rồi áp preset lên JPEG trong background thread; Natural giữ màu gốc. |
-| Rời viewfinder | Session mới trở về Natural. |
-| Tap AI Coach | Gửi style hiện tại làm `targetStyle`; AI định hướng ánh sáng/bố cục theo style. |
+| `None` | Palette giữ hình bản vẽ mặc định, không có badge/emoji và không có highlight xanh. Không áp preset, không gửi `targetStyle`. |
+| Chụp | Crop/mirror rồi áp preset lên JPEG trong background thread; `None` và Natural giữ màu gốc. |
+| Rời viewfinder | Session mới trở về `None`. |
+| Tap AI Coach | Nếu style đã chọn, gửi style đó làm `targetStyle`; nếu `None`, AI chỉ đưa advice/bố cục trung tính và không gợi ý phong cách. |
 
 Film thêm hạt nhẹ; Vintage tạo tông trầm ấm; Black & White chuyển đơn sắc.
 Không có slider intensity hoặc free-form color mixing trong scope hiện tại.
@@ -297,11 +300,11 @@ Không có slider intensity hoặc free-form color mixing trong scope hiện t�
 |---|---|
 | Tap AI Coach | Gửi **Preview Hint request** với low-res snapshot/frame hiện tại + metadata camera và capture style hiện tại. |
 | Đang request (`Requesting`) | Disable tap hoặc cooldown; hiện loading nhẹ trên overlay. |
-| Thành công | Hiển thị hint **2–3 câu**, bố cục đề xuất, và (ở PROFESSIONAL) bộ thông số đề xuất. **Không** hiển thị score. |
+| Thành công | Hiển thị hint **tối đa 2 câu**, bố cục đề xuất ở dòng riêng, và (ở PROFESSIONAL) bộ thông số đề xuất. Khi style là `None`, advice hoàn toàn trung tính và không đề xuất phong cách. **Không** hiển thị score. |
 | Lỗi | Hiện message ngắn; user có thể thử lại sau cooldown. |
 | Tap AI Coach lần nữa (khi đã có hint) | Policy: refresh hint (request mới) hoặc dismiss — chọn một behavior khi implement. |
 | Rời camera / viewfinder | **Clear** toàn bộ hint state; không lưu Room. |
-| Nếu đang ở PROFESSIONAL | AI theo policy style-aware, auto-preferred: giữ Auto khi đã phục vụ style, nhưng được đề xuất ISO + shutter, WB và/hoặc EV tinh chỉnh nhẹ nếu điều đó cải thiện ánh sáng, motion, highlight hoặc tonal intent. User chọn **Áp dụng tất cả** hoặc **Từ chối** khi có setting. AI không đề xuất focus mode/distance. |
+| Nếu đang ở PROFESSIONAL | Khi có style được chọn, AI theo policy style-aware, auto-preferred: giữ Auto khi đã phục vụ style, nhưng được đề xuất ISO + shutter, WB và/hoặc EV tinh chỉnh nhẹ nếu điều đó cải thiện ánh sáng, motion, highlight hoặc tonal intent. Khi `None`, AI chỉ đề xuất settings khi có lợi ích kỹ thuật rõ ràng và không đề xuất phong cách. User chọn **Áp dụng tất cả** hoặc **Từ chối** khi có setting. AI không đề xuất focus mode/distance. |
 | Nếu đang mở tray | Tap vẫn trigger hint; tray không bắt buộc đóng. |
 
 ### Metadata gửi kèm Preview Hint
@@ -311,7 +314,7 @@ Gần giống post-capture analysis (`CaptureMetadata` / `capture_metadata`):
 ```text
 mode, ratio, gridMode, lensZoom, flashMode,
 iso, shutterSpeedNs, whiteBalance, ev, focusMode, focusDistance,
-targetStyle (luôn có với camera capture; mặc định Natural)
+targetStyle (null khi capture style là None; ngược lại là style user đã chọn)
 ```
 
 ### Persistence rule (locked)
@@ -332,7 +335,7 @@ Icon top bar vẫn báo trạng thái active/requesting/error; **text hint** n�
 ### MVP (Phase 8A target)
 
 - Tap AI Coach → request hint → overlay advice + bố cục đề xuất.
-- Advice, bố cục và lý do chỉnh thông số bám theo style; preset màu vẫn do app áp dụng sau capture.
+- Khi có style được chọn, advice, bố cục và lý do chỉnh thông số bám theo style; khi `None`, toàn bộ advice trung tính. Preset màu vẫn do app áp dụng sau capture.
 - PROFESSIONAL → trả thông số có cấu trúc khi một tinh chỉnh nhẹ mang lại lợi ích kỹ thuật hoặc phục vụ style; Apply All kiểm tra capability rồi chuyển control được đề xuất sang manual.
 - Apply All đồng thời bật lưới bố cục được đề xuất; Reject chỉ clear kết quả ephemeral.
 - Fake/debug provider cho dev (`FakeRemotePreviewHintDataSource`).
@@ -408,7 +411,7 @@ Implementation: `ViewfinderFrameCalculator.kt`, `CameraViewfinderHost.kt`.
 
 | Điều kiện | Hiển thị |
 |---|---|
-| `previewHintState = Success` | Có — text hint 2–3 câu |
+| `previewHintState = Success` | Có — text hint tối đa 2 câu |
 | `previewHintState = Requesting` | Loading nhẹ (spinner/skeleton trên overlay) |
 | `previewHintState = Error` | Message lỗi ngắn + optional retry |
 | `previewHintState = Idle` | Không |
@@ -420,9 +423,8 @@ Implementation: `ViewfinderFrameCalculator.kt`, `CameraViewfinderHost.kt`.
 ### Nội dung (Phase 8A)
 
 ```text
-2–3 câu gợi ý ngắn, ví dụ:
-"Ánh sáng hơi tối ở vùng chủ thể. Thử di chuyển nhẹ về phía nguồn sáng.
-Bố cục đang lệch trái — cân bằng thêm khoảng trống bên phải khung hình."
+Tối đa 2 câu gợi ý ngắn, ví dụ:
+"Ánh sáng hơi tối ở vùng chủ thể. Thử di chuyển nhẹ về phía nguồn sáng trước khi chụp."
 
 Bên dưới advice:
 - Bố cục đề xuất (một guide hợp lệ của app).
@@ -433,7 +435,8 @@ Bên dưới advice:
 
 | Rule | Mô tả |
 |---|---|
-| Độ dài | **2–3 câu** — không paragraph dài |
+| Độ dài | **Tối đa 2 câu** — không paragraph dài |
+| Bố cục | Không lặp lại tên lưới/guide trong advice; app hiển thị guide ở dòng riêng |
 | Không score | Không hiển thị overall/factor scores trên viewfinder |
 | Không lưu | Hint không ghi vào Room; clear khi rời camera |
 | Một hint active | Chỉ một block hint tại một thời điểm |
@@ -656,8 +659,8 @@ Tray Grid **mở Grid Type Picker**, không chỉ toggle.
 
 | Hành động | Kết quả |
 |---|---|
-| Tap Style trong tray | Mở cùng Capture Style selector như top bar. |
-| Style đang chọn | Icon Palette trong tray hiển thị badge preset giống top bar. |
+| Tap Style trong tray | Mở selector, không bật/tắt nhanh. |
+| Style đang chọn | Icon Palette trong tray hiển thị badge preset giống top bar; khi `None` không có badge hoặc highlight xanh. |
 | Chọn style | Cập nhật cùng `captureStyle` cho top bar, tray, capture output và AI context. |
 
 ---
@@ -1045,7 +1048,7 @@ Behavior:
 | Flash | Cycle Off/Auto/On ở UI state; wire CameraX nếu khả thi. |
 | Ratio | Mở picker, update state. |
 | Grid | Tap on/off; long press/tray mở selector. |
-| AI Coach | Tap → Preview Hint request; overlay 2–3 câu; clear on leave camera. |
+| AI Coach | Tap → Preview Hint request; overlay tối đa 2 câu + guide riêng; clear on leave camera. |
 | Lens selector | Chọn 1x/2/3; wire CameraX zoom nếu khả thi. |
 | Tray | Expand/collapse, mở picker/settings. |
 | Timer | Picker + countdown + capture. |

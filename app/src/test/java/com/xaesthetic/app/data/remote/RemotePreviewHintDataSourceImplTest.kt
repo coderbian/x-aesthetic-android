@@ -33,6 +33,7 @@ class RemotePreviewHintDataSourceImplTest {
         assertTrue(prompt.contains("Phong cách chụp đã chọn: Film"))
         assertTrue(prompt.contains("underexposure nhẹ để giữ highlight"))
         assertTrue(prompt.contains("Không dùng thông số camera chỉ để sao chép filter"))
+        assertTrue(prompt.contains("Không nhắc tên hay lặp lại lưới trong recommendedCompositionGuide"))
     }
 
     @Test
@@ -61,5 +62,23 @@ class RemotePreviewHintDataSourceImplTest {
 
         assertTrue(prompt.contains("Không trả về professionalSettings"))
         assertFalse(prompt.contains("STYLE-AWARE, AUTO-PREFERRED"))
+    }
+
+    @Test
+    fun unspecifiedStylePrompt_staysNeutralAndForbidsStyleRecommendation() {
+        val prompt = buildPreviewHintPrompt(
+            PreviewHintRequestDto(
+                lowResImage = "preview.jpg",
+                mode = "PROFESSIONAL",
+            ),
+        )
+
+        assertTrue(prompt.contains("Phong cách chụp: None"))
+        assertTrue(prompt.contains("Không đề xuất, không so sánh và không nhắc đến"))
+        assertTrue(prompt.contains("NEUTRAL, TECHNICAL-ONLY"))
+        assertTrue(prompt.contains("Không nhắc tên hay lặp lại lưới trong recommendedCompositionGuide"))
+        assertFalse(prompt.contains("recommendedCaptureStyle"))
+        assertFalse(prompt.contains("Natural"))
+        assertFalse(prompt.contains("Film"))
     }
 }

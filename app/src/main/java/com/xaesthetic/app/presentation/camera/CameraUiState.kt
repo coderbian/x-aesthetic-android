@@ -18,7 +18,7 @@ data class CameraUiState(
     val cameraMode: CameraMode = CameraMode.Auto,
     val flashMode: FlashMode = FlashMode.Off,
     val compositionGuide: CompositionGuide? = null,
-    val captureStyle: CaptureStyle = CaptureStyle.Natural,
+    val captureStyle: CaptureStyle = CaptureStyle.None,
     val previewHintState: PreviewHintUiState = PreviewHintUiState.Idle,
     val previewSnapshotRequestId: Int = 0,
     val activeOverlay: CameraOverlay? = null,

@@ -1,0 +1,247 @@
+\section{Advanced Tech}
+\label{sec:advanced-tech}
+
+Khác với các ứng dụng camera thông thường chủ yếu tập trung vào thao tác chụp
+ảnh, áp dụng bộ lọc và lưu ảnh, X-Aesthetic xây dựng một quy trình hỗ trợ nhiếp
+ảnh khép kín bằng trí tuệ nhân tạo. Ứng dụng không chỉ giúp người dùng tạo ra
+một bức ảnh mà còn đóng vai trò như một \textit{AI Photography Coach}: quan sát
+khung hình, hướng dẫn trước khi chụp, hỗ trợ áp dụng thông số camera, đánh giá
+kết quả và theo dõi sự tiến bộ của người dùng.
+
+\begin{center}
+\begin{tabular}{c}
+Quan sát khung hình \\
+$\downarrow$ \\
+Đưa ra hướng dẫn trước khi chụp \\
+$\downarrow$ \\
+Đề xuất và áp dụng thông số phù hợp \\
+$\downarrow$ \\
+Chụp và đánh giá ảnh \\
+$\downarrow$ \\
+Tổng hợp lịch sử để theo dõi tiến bộ
+\end{tabular}
+\end{center}
+
+Điểm nổi bật của hệ thống không nằm ở việc chỉ gọi một AI API, mà ở cách kết
+hợp \textit{multimodal AI}, thông tin camera, giới hạn phần cứng và dữ liệu lịch
+sử thành một trải nghiệm huấn luyện nhiếp ảnh có tính thực tiễn.
+
+\subsection{Multimodal AI Photography Coach}
+
+X-Aesthetic tích hợp Gemini 3.5 Flash-Lite như một
+\textit{Multimodal Large Language Model} (MLLM). Mỗi yêu cầu có thể bao gồm cả
+ảnh JPEG và ngữ cảnh dạng văn bản như chế độ chụp, tỷ lệ khung hình, mức zoom,
+lưới bố cục, flash, ISO, \textit{shutter speed}, \textit{white balance}, EV và
+phong cách ảnh đang được chọn.
+
+Gemini 3.5 Flash-Lite hỗ trợ đầu vào đa phương thức và
+\textit{structured output}, đồng thời phù hợp với các tác vụ cần độ trễ thấp và
+chi phí xử lý hợp lý. Thay vì sử dụng AI như một chatbot độc lập, X-Aesthetic
+biến AI thành một thành phần hiểu ngữ cảnh của toàn bộ quá trình chụp ảnh.
+
+\subsection{Hai AI pipeline cho hai thời điểm khác nhau}
+
+Hệ thống chia chức năng AI thành hai pipeline độc lập: \textit{Preview AI Hint}
+trước khi chụp và \textit{Post-capture Analysis} sau khi chụp.
+
+\subsubsection{Preview AI Hint}
+
+\textit{Preview AI Hint} hoạt động theo yêu cầu ngay tại viewfinder. Ứng dụng
+tạo một ảnh preview có kích thước nhỏ, kết hợp ảnh với metadata camera và gửi
+đến Gemini. AI trả về:
+
+\begin{itemize}
+    \item Hướng dẫn ngắn, có thể thực hiện ngay;
+    \item Nhóm vấn đề như lighting, composition hoặc exposure;
+    \item Composition guide phù hợp với khung hình;
+    \item Các thông số PROFESSIONAL được đề xuất khi cần thiết.
+\end{itemize}
+
+Kết quả của pipeline này chỉ tồn tại trong camera session và không được lưu vào
+Room. Đây là một quyết định thiết kế nhằm giữ trải nghiệm nhanh, tránh lưu trữ
+dữ liệu tạm thời không cần thiết và phân biệt rõ hướng dẫn trước khi chụp với
+đánh giá kết quả. Cơ chế hiện tại là \textit{on-demand preview analysis}, không
+phải continuous real-time frame streaming.
+
+\subsubsection{Post-capture Analysis}
+
+\textit{Post-capture Analysis} xử lý ảnh sau khi chụp. AI đánh giá bốn yếu tố:
+
+\begin{itemize}
+    \item Lighting;
+    \item Composition;
+    \item Subject;
+    \item Background.
+\end{itemize}
+
+Ngoài điểm số được chuẩn hóa, AI còn cung cấp nhận xét ngắn, phân tích chi tiết
+và một gợi ý hành động cho lần chụp tiếp theo. Kết quả được lưu vào Room để hiển
+thị tại Review, Gallery, Photo Details và Progress Dashboard.
+
+Việc tách hai pipeline giúp hệ thống cân bằng giữa tốc độ và chiều sâu: preview
+ưu tiên phản hồi nhanh, trong khi post-capture ưu tiên đánh giá đầy đủ và khả
+năng lưu trữ lâu dài.
+
+\subsection{Từ lời khuyên AI đến camera action}
+
+Điểm sáng tạo đáng chú ý nhất của X-Aesthetic là AI không chỉ sinh ra văn bản.
+Trong chế độ PROFESSIONAL, AI có thể trả về các
+\textit{structured recommendations} gồm:
+
+\begin{itemize}
+    \item ISO;
+    \item Exposure time hoặc shutter speed;
+    \item White balance preset hoặc color temperature;
+    \item Exposure compensation;
+    \item Composition guide.
+\end{itemize}
+
+Người dùng vẫn giữ quyền quyết định thông qua cơ chế
+\textit{human-in-the-loop} với hai lựa chọn ``Áp dụng tất cả'' và ``Từ chối''.
+Trước khi áp dụng, ứng dụng kiểm tra từng giá trị với
+\texttt{CameraCapabilities} của thiết bị. Giá trị vượt ngoài giới hạn phần cứng
+sẽ được giới hạn về miền hợp lệ; thông số không được thiết bị hỗ trợ sẽ bị bỏ
+qua. AI cũng không được quyền điều chỉnh focus mode hoặc focus distance.
+
+\begin{center}
+\begin{tabular}{c}
+AI recommendation \\
+$\downarrow$ \\
+Structured schema \\
+$\downarrow$ \\
+Application validation \\
+$\downarrow$ \\
+Hardware capability check \\
+$\downarrow$ \\
+User confirmation \\
+$\downarrow$ \\
+Camera2Interop execution
+\end{tabular}
+\end{center}
+
+Cơ chế trên tạo thành một lớp \textit{hardware-aware AI safety boundary}. AI
+không có quyền điều khiển camera một cách tùy ý; mọi đề xuất đều phải đi qua
+schema xác định, kiểm tra nghiệp vụ, giới hạn phần cứng và xác nhận của người
+dùng. Đây là sự kết hợp giữa khả năng suy luận của LLM và các quy tắc xác định
+của ứng dụng.
+
+\subsection{Style-aware nhưng không đánh đồng filter với camera setting}
+
+X-Aesthetic cung cấp các capture style như Natural, Vivid, Warm, Film, Vintage
+và Black \& White. Khi người dùng chọn style, hiệu ứng màu được GPU render trực
+tiếp trên live preview thông qua \texttt{PreviewView} ở chế độ
+\texttt{COMPATIBLE}. Cơ chế này không cần rebind CameraX và không xử lý từng
+frame trên CPU. Sau khi chụp, \texttt{CaptureStyleProcessor} tiếp tục áp dụng
+preset hoàn chỉnh lên JPEG trên background thread. None và Natural giữ nguyên
+màu ảnh nguồn; riêng Film hiển thị tone màu trên preview và bổ sung film grain
+vào ảnh cuối.
+
+Style cũng được đưa vào cả hai AI pipeline. Preview AI Hint nhận snapshot gốc
+cùng \texttt{targetStyle} để đưa ra hướng dẫn phù hợp với ý đồ chụp.
+Post-capture Analysis nhận ảnh đã áp preset cùng style context, nhờ đó không xem
+film grain, màu sắc đặc trưng hoặc ảnh đơn sắc là lỗi. Tuy nhiên, AI không sử
+dụng ISO, shutter hay white balance chỉ để giả lập filter.
+
+Hệ thống giữ rõ trách nhiệm giữa các thành phần:
+
+\begin{itemize}
+    \item Viewfinder render tức thời hiệu ứng màu bằng GPU;
+    \item Capture Style Processor xử lý preset hoàn chỉnh trên JPEG;
+    \item AI Coach tập trung vào ánh sáng, bố cục và thông số camera;
+    \item Post-capture Analysis đánh giá ảnh theo đúng phong cách đã chọn.
+\end{itemize}
+
+Đây là một dạng \textit{context-aware aesthetic reasoning}, giúp phản hồi phù
+hợp với ý đồ thẩm mỹ thay vì áp dụng một tiêu chuẩn cố định cho mọi bức ảnh.
+
+\subsection{Capability-aware computational photography}
+
+Camera layer kết hợp CameraX với Camera2Interop. CameraX quản lý lifecycle,
+preview và capture, trong khi Camera2Interop cung cấp khả năng điều khiển thủ
+công như ISO, exposure time, white balance, EV và focus trên những thiết bị hỗ
+trợ.
+
+Ứng dụng không giả định mọi điện thoại có cùng camera hardware. Hệ thống truy
+vấn \texttt{CameraCharacteristics}, xác định range và capability thực tế, sau
+đó chỉ hiển thị hoặc kích hoạt các chức năng tương ứng.
+
+Lens selector cũng được xây dựng từ focal length, sensor size và physical
+camera IDs. Trên logical multi-camera device, ứng dụng ưu tiên chuyển lens bằng
+CameraX zoom để giữ preview ổn định; trường hợp camera được expose riêng mới sử
+dụng controlled rebind. Nhờ đó, giao diện camera thích nghi theo thiết bị thay
+vì cung cấp những lựa chọn không hoạt động.
+
+\subsection{Personalized learning loop}
+
+Sau mỗi lần phân tích, kết quả được lưu cùng ảnh và capture metadata. Progress
+Dashboard tổng hợp lịch sử để tính:
+
+\begin{itemize}
+    \item Điểm trung bình tổng thể;
+    \item Điểm Lighting, Composition, Subject và Background;
+    \item Kỹ năng yếu nhất;
+    \item Xu hướng cải thiện;
+    \item So sánh theo tuần;
+    \item Chuỗi ngày luyện tập.
+\end{itemize}
+
+Vì vậy, X-Aesthetic không chỉ trả lời câu hỏi ``ảnh này có đẹp không?'' mà còn
+trả lời ``người dùng đang tiến bộ như thế nào?''. Đây là yếu tố chuyển sản phẩm
+từ một camera utility thành một
+\textit{personalized photography learning system}.
+
+\subsection{Hiệu năng và khả năng phục hồi}
+
+Các tác vụ resize, compress, xử lý capture style và chuẩn bị ảnh cho AI được
+chạy ngoài main thread nhằm bảo vệ độ mượt của camera preview.
+
+Post-capture analysis sử dụng persistent job state, retry và resume pending
+jobs. Khi kết nối AI thất bại, ảnh vẫn được lưu và người dùng có thể thử phân
+tích lại. Thiết kế này giúp tính năng AI bổ sung giá trị nhưng không làm mất
+chức năng camera cốt lõi.
+
+\subsection{Model strategy và fine-tuning}
+
+Phiên bản hiện tại không fine-tune model, không chứa on-device LLM và không
+triển khai plugin runtime. Gemini được tích hợp thông qua API như một
+\textit{third-party AI service}.
+
+Khả năng chuyên môn hóa hiện được thực hiện bằng:
+
+\begin{itemize}
+    \item Multimodal prompt engineering;
+    \item Camera metadata injection;
+    \item Capture-style context;
+    \item JSON schema-constrained output;
+    \item Domain validation và hardware capability checks;
+    \item Lưu trữ lịch sử đánh giá để tạo progress analytics.
+\end{itemize}
+
+Cách tiếp cận này có thể được mô tả là
+\textit{domain specialization without model fine-tuning}. Fine-tuning một
+vision model riêng có thể là hướng phát triển tương lai sau khi dự án có bộ dữ
+liệu ảnh được gán nhãn, sự đồng ý của người dùng và bộ tiêu chí đánh giá độ nhất
+quán.
+
+Ở phiên bản hiện tại, ứng dụng gọi Gemini trực tiếp từ Android. Kiến trúc này
+phù hợp với phạm vi MVP và demo; một phiên bản production cần bổ sung first-party
+backend, secret management, rate limiting, environment configuration và
+observability.
+
+\subsection{Tính đổi mới của X-Aesthetic}
+
+Tính đổi mới của X-Aesthetic đến từ việc kết nối ba lĩnh vực thường tồn tại
+riêng biệt:
+
+\begin{enumerate}
+    \item \textbf{Multimodal AI reasoning} để hiểu ảnh và ngữ cảnh chụp;
+    \item \textbf{Capability-aware camera control} để biến đề xuất thành hành
+          động an toàn;
+    \item \textbf{Longitudinal learning analytics} để theo dõi sự tiến bộ qua
+          nhiều lần chụp.
+\end{enumerate}
+
+\begin{quote}
+Camera app thông thường giúp người dùng tạo ra một bức ảnh. X-Aesthetic hướng
+đến việc giúp người dùng trở thành một người chụp ảnh tốt hơn.
+\end{quote}

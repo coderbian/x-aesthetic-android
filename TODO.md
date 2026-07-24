@@ -172,6 +172,7 @@ Goal: browse saved photos from Room + files; optional style context for analysis
 - [x] Export one or more selected photos to the device gallery through MediaStore, with persistent downloaded indicators
 - [x] Photo details from gallery; evaluation states (pending / analyzing / error / success)
 - [x] Viewfinder capture-style selector: None (default), Natural, Vivid, Warm, Film, Vintage, Black & White; top-bar quick toggle and synchronized tray selector
+- [x] Selected style color effect is rendered directly on the live preview without rebinding CameraX
 - [x] Selected style is applied to the captured JPEG off the main thread and persisted as `targetStyle`
 - [x] Preview Hint and post-capture evaluation receive style intent; intentional preset traits are not treated as defects
 

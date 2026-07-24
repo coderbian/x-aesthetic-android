@@ -408,49 +408,23 @@ fun PhotoDetailsContent(
                 .padding(XAestheticSpacing.spaceMd)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(XAestheticSpacing.spaceSm)) {
-                if (!isFromTrash) {
-                    Row(
+                val hasSuccessfulAnalysis = photo.evaluation.isSuccessfulAnalysis()
+                if (!isFromTrash && !hasSuccessfulAnalysis) {
+                    PhotoDetailActions(
+                        photo = photo,
+                        onToggleFavorite = onToggleFavorite,
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (photo.isDownloaded) {
-                            Box(
-                                modifier = Modifier.size(36.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.DownloadDone,
-                                    contentDescription = "Đã lưu về máy",
-                                    tint = colors.primary,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                            }
-                        }
-                        IconButton(
-                            onClick = { onToggleFavorite(photo.id) },
-                            modifier = Modifier.size(36.dp),
-                        ) {
-                            Icon(
-                                imageVector = if (photo.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = if (photo.isFavorite) "Bỏ yêu thích" else "Yêu thích",
-                                tint = if (photo.isFavorite) colors.danger else colors.textSecondary,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                    }
+                    )
                 }
                 when {
-                    photo.evaluation.isSuccessfulAnalysis() -> {
+                    hasSuccessfulAnalysis -> {
                         val eval = photo.evaluation!!
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = XAestheticSpacing.spaceXs),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Row(
+                                modifier = Modifier.weight(1f),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
@@ -475,6 +449,12 @@ fun PhotoDetailsContent(
                                         variant = XChipVariant.Default
                                     )
                                 }
+                            }
+                            if (!isFromTrash) {
+                                PhotoDetailActions(
+                                    photo = photo,
+                                    onToggleFavorite = onToggleFavorite,
+                                )
                             }
                         }
 
@@ -654,6 +634,45 @@ fun PhotoDetailsContent(
                     Spacer(modifier = Modifier.height(24.dp))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PhotoDetailActions(
+    photo: CapturedPhoto,
+    onToggleFavorite: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = xSurfaceColors
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (photo.isDownloaded) {
+            Box(
+                modifier = Modifier.size(36.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DownloadDone,
+                    contentDescription = "Đã lưu về máy",
+                    tint = colors.primary,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+        IconButton(
+            onClick = { onToggleFavorite(photo.id) },
+            modifier = Modifier.size(36.dp),
+        ) {
+            Icon(
+                imageVector = if (photo.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                contentDescription = if (photo.isFavorite) "Bỏ yêu thích" else "Yêu thích",
+                tint = if (photo.isFavorite) colors.danger else colors.textSecondary,
+                modifier = Modifier.size(22.dp),
+            )
         }
     }
 }

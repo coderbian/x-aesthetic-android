@@ -273,13 +273,17 @@ None (default), Natural, Vivid, Warm, Film, Vintage, Black & White
 | Tap Style ở top bar | Bật/tắt nhanh `None` ↔ `Natural`. |
 | Long press Style ở top bar | Mở selector; style hiện tại có dấu chọn. |
 | Tap Style trong tray | Mở selector. |
-| Chọn style | Cập nhật `captureStyle`, đóng selector và clear Preview Hint cũ vì advice không còn cùng ngữ cảnh. |
+| Chọn style | Cập nhật `captureStyle`, render color effect trực tiếp lên live preview, đóng selector và clear Preview Hint cũ vì advice không còn cùng ngữ cảnh. |
 | `None` | Palette giữ hình bản vẽ mặc định, không có badge/emoji và không có highlight xanh. Không áp preset, không gửi `targetStyle`. |
-| Chụp | Crop/mirror rồi áp preset lên JPEG trong background thread; `None` và Natural giữ màu gốc. |
+| Chụp | Crop/mirror rồi áp preset hoàn chỉnh lên JPEG trong background thread; `None` và Natural giữ màu gốc. |
 | Rời viewfinder | Session mới trở về `None`. |
 | Tap AI Coach | Nếu style đã chọn, gửi style đó làm `targetStyle`; nếu `None`, AI chỉ đưa advice/bố cục trung tính và không gợi ý phong cách. |
 
-Film thêm hạt nhẹ; Vintage tạo tông trầm ấm; Black & White chuyển đơn sắc.
+Live preview dùng cùng color matrix với captured JPEG và được GPU render trên
+`PreviewView` ở chế độ `COMPATIBLE`, nên đổi style không rebind CameraX và
+không xử lý từng frame trên CPU. Film hiển thị tone màu ngay trên preview; hạt
+film được hoàn thiện khi xử lý JPEG. Vintage tạo tông trầm ấm; Black & White
+chuyển đơn sắc.
 Không có slider intensity hoặc free-form color mixing trong scope hiện tại.
 
 ---
@@ -335,7 +339,7 @@ Icon top bar vẫn báo trạng thái active/requesting/error; **text hint** n�
 ### MVP (Phase 8A target)
 
 - Tap AI Coach → request hint → overlay advice + bố cục đề xuất.
-- Khi có style được chọn, advice, bố cục và lý do chỉnh thông số bám theo style; khi `None`, toàn bộ advice trung tính. Preset màu vẫn do app áp dụng sau capture.
+- Khi có style được chọn, advice, bố cục và lý do chỉnh thông số bám theo style; khi `None`, toàn bộ advice trung tính. Viewfinder preview render color effect tức thời, còn preset hoàn chỉnh vẫn được áp lên JPEG sau capture.
 - PROFESSIONAL → trả thông số có cấu trúc khi một tinh chỉnh nhẹ mang lại lợi ích kỹ thuật hoặc phục vụ style; Apply All kiểm tra capability rồi chuyển control được đề xuất sang manual.
 - Apply All đồng thời bật lưới bố cục được đề xuất; Reject chỉ clear kết quả ephemeral.
 - Fake/debug provider cho dev (`FakeRemotePreviewHintDataSource`).
@@ -354,7 +358,7 @@ Trước Phase 8A, MVP chỉ toggle `aiCoachEnabled` và đổi màu icon — **
 
 | Thành phần | Behavior |
 |---|---|
-| Camera preview | Hiển thị live CameraX preview trong **viewfinder frame** theo ratio đã chọn. |
+| Camera preview | Hiển thị live CameraX preview trong **viewfinder frame** theo ratio đã chọn; render color effect của capture style đang chọn. |
 | Tap preview | Future/MVP nếu có: focus tại điểm tap. |
 | Pinch zoom | Future: đổi zoom ratio, đồng bộ lens selector. |
 | Overlay | Grid / AI hint / focus ring nằm **trong frame** preview. |
@@ -370,6 +374,7 @@ Trước Phase 8A, MVP chỉ toggle `aiCoachEnabled` và đổi màu icon — **
 
 - Vùng ngoài frame: **letterbox đen solid** (`cameraColors.background`).
 - Bottom chrome (lens row, shutter, mode carousel) luôn overlay; không cắt height frame theo vùng Column.
+- Style preview dùng GPU color filter trên `TextureView`; không rebind camera khi đổi preset.
 - Capture output crop khớp frame UI: follow-up Phase 6+ (CameraX target ratio only trong MVP).
 
 Implementation: `ViewfinderFrameCalculator.kt`, `CameraViewfinderHost.kt`.

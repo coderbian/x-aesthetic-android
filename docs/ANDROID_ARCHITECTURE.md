@@ -188,6 +188,7 @@ Legacy note: `LocalPhotoStoreImpl` (JSON + mock seed) is scaffold only and will 
 ### `service/image`
 
 - post-capture image preparation (resize/compress for API upload)
+- shared capture-style color matrix for GPU live preview and captured-JPEG processing
 - thumbnail generation on Save
 
 ### `service/camera`

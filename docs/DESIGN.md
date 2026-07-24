@@ -477,7 +477,7 @@ Primary quick actions overlaid on the viewfinder (left-to-right or balanced layo
 | **Flash** | Cycle Off → Auto → On → Off; disabled when flash unavailable (e.g. front camera) |
 | **Horizon** | Quick toggle for horizon/level guidance on the viewfinder |
 | **Grid** | **Tap** toggles Off ↔ Rule of Thirds; **long press** opens Grid Selector (`Off`, Rule of Thirds, Center, Golden Ratio, Diagonal) |
-| **Capture Style** | Default is `None`: Palette has no badge or blue highlight. **Tap** toggles `None` ↔ Natural; **long press** opens curated presets (None, Natural, Vivid, Warm, Film, Vintage, Black & White). Palette sits between Grid and AI Coach and carries a selected-style badge only when a style is active. |
+| **Capture Style** | Default is `None`: Palette has no badge or blue highlight. **Tap** toggles `None` ↔ Natural; **long press** opens curated presets (None, Natural, Vivid, Warm, Film, Vintage, Black & White). Palette sits between Grid and AI Coach, carries a selected-style badge only when a style is active, and updates the live preview immediately. |
 | **AI Coach** | **Tap** toggles coaching on/off; tray **AI Guide** opens intensity/settings (MVP: Off / On) |
 
 Do **not** include in the top quick bar:

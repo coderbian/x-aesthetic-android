@@ -70,6 +70,7 @@ fun CameraScreen(
     val previewView = remember {
         PreviewView(context).apply {
             scaleType = PreviewView.ScaleType.FILL_CENTER
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
         }
     }
     val cameraController = remember(context) {
@@ -220,6 +221,7 @@ fun CameraScreen(
             bottomControlsHeightPx = bottomControlsHeightPx,
             modeSelectorHeightPx = modeSelectorTopPx,
             previewView = previewView,
+            captureStyle = uiState.captureStyle,
         ) { _, frameModifier ->
             CameraViewfinderOverlay(
                 compositionGuide = uiState.compositionGuide,

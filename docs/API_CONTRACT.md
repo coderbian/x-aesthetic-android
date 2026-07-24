@@ -39,10 +39,12 @@ text prompt and `inlineData` (`image/jpeg`, Base64), plus a structured response
 schema under `generationConfig`.
 
 Supported camera values are `Natural`, `Vivid`, `Warm`, `Film`, `Vintage`, and
-`Black & White`. Preview frames are unstyled; the prompt tells the model that
-the preset is applied after capture, so it should use ISO, shutter, EV, or WB
-for a restrained lighting, motion, highlight, and tonal foundation that supports
-the intent rather than merely reproducing the grade.
+`Black & White`. The on-screen viewfinder renders the selected style as a
+presentation-layer GPU color effect, while the Preview Hint snapshot remains an
+unstyled camera frame accompanied by `targetStyle`. The prompt tells the model
+that the final preset is applied to the captured JPEG, so it should use ISO,
+shutter, EV, or WB for a restrained lighting, motion, highlight, and tonal
+foundation that supports the intent rather than merely reproducing the grade.
 
 Domain model after preprocessing: `PreviewHintRequest`  
 Mapper: `PreviewHintRequestMapper.toDto()`

@@ -11,12 +11,12 @@ import kotlin.random.Random
 
 object CaptureStyleProcessor {
     fun apply(source: Bitmap, style: CaptureStyle): Bitmap {
-        if (style == CaptureStyle.None || style == CaptureStyle.Natural) return source
+        val styleColorFilter = colorFilterFor(style) ?: return source
 
         val output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(output)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-            colorFilter = ColorMatrixColorFilter(colorMatrixFor(style))
+            colorFilter = styleColorFilter
         }
         canvas.drawBitmap(source, 0f, 0f, paint)
 
@@ -24,6 +24,11 @@ object CaptureStyleProcessor {
             addFilmGrain(canvas, source.width, source.height)
         }
         return output
+    }
+
+    fun colorFilterFor(style: CaptureStyle): ColorMatrixColorFilter? {
+        if (style == CaptureStyle.None || style == CaptureStyle.Natural) return null
+        return ColorMatrixColorFilter(colorMatrixFor(style))
     }
 
     private fun colorMatrixFor(style: CaptureStyle): ColorMatrix {

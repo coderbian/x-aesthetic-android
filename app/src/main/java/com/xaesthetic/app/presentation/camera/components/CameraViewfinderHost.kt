@@ -1,5 +1,7 @@
 package com.xaesthetic.app.presentation.camera.components
 
+import android.graphics.Paint
+import android.view.View
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -16,10 +18,12 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.viewinterop.AndroidView
+import com.xaesthetic.app.domain.CaptureStyle
 import com.xaesthetic.app.presentation.camera.AspectRatio
 import com.xaesthetic.app.presentation.camera.ViewfinderFrame
 import com.xaesthetic.app.presentation.camera.computeViewfinderFrame
 import com.xaesthetic.app.presentation.design.cameraColors
+import com.xaesthetic.app.service.image.CaptureStyleProcessor
 import kotlin.math.roundToInt
 
 @Composable
@@ -30,11 +34,19 @@ fun CameraViewfinderHost(
     bottomControlsHeightPx: Float,
     modeSelectorHeightPx: Float = 0f,
     previewView: PreviewView,
+    captureStyle: CaptureStyle,
     modifier: Modifier = Modifier,
     content: @Composable (frame: ViewfinderFrame, frameModifier: Modifier) -> Unit,
 ) {
     val colors = cameraColors
     val density = LocalDensity.current
+    val previewLayerPaint = remember(captureStyle) {
+        CaptureStyleProcessor.colorFilterFor(captureStyle)?.let { colorFilter ->
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                this.colorFilter = colorFilter
+            }
+        }
+    }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val screenWidthPx = with(density) { maxWidth.toPx() }
@@ -114,6 +126,13 @@ fun CameraViewfinderHost(
         ) {
             AndroidView(
                 factory = { previewView },
+                update = { view ->
+                    if (previewLayerPaint == null) {
+                        view.setLayerType(View.LAYER_TYPE_NONE, null)
+                    } else {
+                        view.setLayerType(View.LAYER_TYPE_HARDWARE, previewLayerPaint)
+                    }
+                },
                 modifier = Modifier.fillMaxSize(),
             )
 
